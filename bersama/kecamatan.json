@@ -1,0 +1,596 @@
+[
+ {
+  "kode": "52.01.01",
+  "nama": "Gerung",
+  "kabupaten": "Lombok Barat",
+  "lon": 116.1211,
+  "lat": -8.6911,
+  "wakil": {
+   "desa": "52.01.01.1011",
+   "nama": "Gerung Selatan"
+  }
+ },
+ {
+  "kode": "52.01.02",
+  "nama": "Kediri",
+  "kabupaten": "Lombok Barat",
+  "lon": 116.1424,
+  "lat": -8.6451,
+  "wakil": {
+   "desa": "52.01.02.2001",
+   "nama": "Kediri"
+  }
+ },
+ {
+  "kode": "52.01.03",
+  "nama": "Narmada",
+  "kabupaten": "Lombok Barat",
+  "lon": 116.2582,
+  "lat": -8.5288,
+  "wakil": {
+   "desa": "52.01.03.2021",
+   "nama": "Narmada"
+  }
+ },
+ {
+  "kode": "52.01.07",
+  "nama": "Sekotong",
+  "kabupaten": "Lombok Barat",
+  "lon": 115.9732,
+  "lat": -8.8038,
+  "wakil": {
+   "desa": "52.01.07.2005",
+   "nama": "Kedaro"
+  }
+ },
+ {
+  "kode": "52.01.08",
+  "nama": "Labuapi",
+  "kabupaten": "Lombok Barat",
+  "lon": 116.115,
+  "lat": -8.6305,
+  "wakil": {
+   "desa": "52.01.08.2010",
+   "nama": "Labuapi"
+  }
+ },
+ {
+  "kode": "52.01.09",
+  "nama": "Gunungsari",
+  "kabupaten": "Lombok Barat",
+  "lon": 116.1333,
+  "lat": -8.5041,
+  "wakil": {
+   "desa": "52.01.09.2001",
+   "nama": "Gunungsari"
+  }
+ },
+ {
+  "kode": "52.01.12",
+  "nama": "Lingsar",
+  "kabupaten": "Lombok Barat",
+  "lon": 116.2016,
+  "lat": -8.5236,
+  "wakil": {
+   "desa": "52.01.12.2001",
+   "nama": "Lingsar"
+  }
+ },
+ {
+  "kode": "52.01.13",
+  "nama": "Lembar",
+  "kabupaten": "Lombok Barat",
+  "lon": 116.0951,
+  "lat": -8.7466,
+  "wakil": {
+   "desa": "52.01.13.2001",
+   "nama": "Lembar"
+  }
+ },
+ {
+  "kode": "52.01.14",
+  "nama": "Batu Layar",
+  "kabupaten": "Lombok Barat",
+  "lon": 116.0726,
+  "lat": -8.5028,
+  "wakil": {
+   "desa": "52.01.14.2001",
+   "nama": "Batulayar"
+  }
+ },
+ {
+  "kode": "52.01.15",
+  "nama": "Kuripan",
+  "kabupaten": "Lombok Barat",
+  "lon": 116.1698,
+  "lat": -8.6782,
+  "wakil": {
+   "desa": "52.01.15.2001",
+   "nama": "Kuripan"
+  }
+ },
+ {
+  "kode": "52.02.01",
+  "nama": "Praya",
+  "kabupaten": "Lombok Tengah",
+  "lon": 116.2814,
+  "lat": -8.6841,
+  "wakil": {
+   "desa": "52.02.01.1001",
+   "nama": "Praya"
+  }
+ },
+ {
+  "kode": "52.02.02",
+  "nama": "Jonggat",
+  "kabupaten": "Lombok Tengah",
+  "lon": 116.2209,
+  "lat": -8.671,
+  "wakil": {
+   "desa": "52.02.02.2003",
+   "nama": "Jelantik"
+  }
+ },
+ {
+  "kode": "52.02.03",
+  "nama": "Batukliang",
+  "kabupaten": "Lombok Tengah",
+  "lon": 116.3099,
+  "lat": -8.618,
+  "wakil": {
+   "desa": "52.02.03.2004",
+   "nama": "Mantang"
+  }
+ },
+ {
+  "kode": "52.02.04",
+  "nama": "Pujut",
+  "kabupaten": "Lombok Tengah",
+  "lon": 116.3093,
+  "lat": -8.8514,
+  "wakil": {
+   "desa": "52.02.04.2001",
+   "nama": "Sengkol"
+  }
+ },
+ {
+  "kode": "52.02.05",
+  "nama": "Praya Barat",
+  "kabupaten": "Lombok Tengah",
+  "lon": 116.2068,
+  "lat": -8.8223,
+  "wakil": {
+   "desa": "52.02.05.2003",
+   "nama": "Mangkung"
+  }
+ },
+ {
+  "kode": "52.02.06",
+  "nama": "Praya Timur",
+  "kabupaten": "Lombok Tengah",
+  "lon": 116.3818,
+  "lat": -8.7867,
+  "wakil": {
+   "desa": "52.02.06.2005",
+   "nama": "Landah"
+  }
+ },
+ {
+  "kode": "52.02.07",
+  "nama": "Janapria",
+  "kabupaten": "Lombok Tengah",
+  "lon": 116.3936,
+  "lat": -8.7089,
+  "wakil": {
+   "desa": "52.02.07.2003",
+   "nama": "Janapria"
+  }
+ },
+ {
+  "kode": "52.02.08",
+  "nama": "Pringgarata",
+  "kabupaten": "Lombok Tengah",
+  "lon": 116.2407,
+  "lat": -8.6073,
+  "wakil": {
+   "desa": "52.02.08.2001",
+   "nama": "Pringgarata"
+  }
+ },
+ {
+  "kode": "52.02.09",
+  "nama": "Kopang",
+  "kabupaten": "Lombok Tengah",
+  "lon": 116.3615,
+  "lat": -8.607,
+  "wakil": {
+   "desa": "52.02.09.2004",
+   "nama": "Bebuak"
+  }
+ },
+ {
+  "kode": "52.02.10",
+  "nama": "Praya Tengah",
+  "kabupaten": "Lombok Tengah",
+  "lon": 116.32,
+  "lat": -8.7282,
+  "wakil": {
+   "desa": "52.02.10.2006",
+   "nama": "Batunyala"
+  }
+ },
+ {
+  "kode": "52.02.11",
+  "nama": "Praya Barat Daya",
+  "kabupaten": "Lombok Tengah",
+  "lon": 116.1647,
+  "lat": -8.7802,
+  "wakil": {
+   "desa": "52.02.11.2003",
+   "nama": "Kabul"
+  }
+ },
+ {
+  "kode": "52.02.12",
+  "nama": "Batukliang Utara",
+  "kabupaten": "Lombok Tengah",
+  "lon": 116.3428,
+  "lat": -8.5036,
+  "wakil": {
+   "desa": "52.02.12.2001",
+   "nama": "Lantan"
+  }
+ },
+ {
+  "kode": "52.03.01",
+  "nama": "Keruak",
+  "kabupaten": "Lombok Timur",
+  "lon": 116.4837,
+  "lat": -8.7603,
+  "wakil": {
+   "desa": "52.03.01.2007",
+   "nama": "Keruak"
+  }
+ },
+ {
+  "kode": "52.03.02",
+  "nama": "Sakra",
+  "kabupaten": "Lombok Timur",
+  "lon": 116.4751,
+  "lat": -8.6802,
+  "wakil": {
+   "desa": "52.03.02.2002",
+   "nama": "Sakra"
+  }
+ },
+ {
+  "kode": "52.03.03",
+  "nama": "Terara",
+  "kabupaten": "Lombok Timur",
+  "lon": 116.4053,
+  "lat": -8.651,
+  "wakil": {
+   "desa": "52.03.03.2005",
+   "nama": "Terara"
+  }
+ },
+ {
+  "kode": "52.03.04",
+  "nama": "Sikur",
+  "kabupaten": "Lombok Timur",
+  "lon": 116.4265,
+  "lat": -8.5651,
+  "wakil": {
+   "desa": "52.03.04.2002",
+   "nama": "Sikur"
+  }
+ },
+ {
+  "kode": "52.03.05",
+  "nama": "Masbagik",
+  "kabupaten": "Lombok Timur",
+  "lon": 116.4553,
+  "lat": -8.6041,
+  "wakil": {
+   "desa": "52.03.05.2006",
+   "nama": "Danger"
+  }
+ },
+ {
+  "kode": "52.03.06",
+  "nama": "Sukamulia",
+  "kabupaten": "Lombok Timur",
+  "lon": 116.4916,
+  "lat": -8.6402,
+  "wakil": {
+   "desa": "52.03.06.2005",
+   "nama": "Sukamulia"
+  }
+ },
+ {
+  "kode": "52.03.07",
+  "nama": "Selong",
+  "kabupaten": "Lombok Timur",
+  "lon": 116.5332,
+  "lat": -8.66,
+  "wakil": {
+   "desa": "52.03.07.1002",
+   "nama": "Selong"
+  }
+ },
+ {
+  "kode": "52.03.08",
+  "nama": "Pringgabaya",
+  "kabupaten": "Lombok Timur",
+  "lon": 116.6375,
+  "lat": -8.5087,
+  "wakil": {
+   "desa": "52.03.08.2006",
+   "nama": "Pringgabaya"
+  }
+ },
+ {
+  "kode": "52.03.09",
+  "nama": "Aikmel",
+  "kabupaten": "Lombok Timur",
+  "lon": 116.5055,
+  "lat": -8.5118,
+  "wakil": {
+   "desa": "52.03.09.2002",
+   "nama": "Aikmel"
+  }
+ },
+ {
+  "kode": "52.03.10",
+  "nama": "Sambelia",
+  "kabupaten": "Lombok Timur",
+  "lon": 116.6227,
+  "lat": -8.3472,
+  "wakil": {
+   "desa": "52.03.10.2006",
+   "nama": "Darakunci"
+  }
+ },
+ {
+  "kode": "52.03.11",
+  "nama": "Montong Gading",
+  "kabupaten": "Lombok Timur",
+  "lon": 116.3972,
+  "lat": -8.5561,
+  "wakil": {
+   "desa": "52.03.11.2007",
+   "nama": "Pesanggrahan"
+  }
+ },
+ {
+  "kode": "52.03.12",
+  "nama": "Pringgasela",
+  "kabupaten": "Lombok Timur",
+  "lon": 116.4555,
+  "lat": -8.5314,
+  "wakil": {
+   "desa": "52.03.12.2002",
+   "nama": "Pringgasela"
+  }
+ },
+ {
+  "kode": "52.03.13",
+  "nama": "Suralaga",
+  "kabupaten": "Lombok Timur",
+  "lon": 116.5411,
+  "lat": -8.6189,
+  "wakil": {
+   "desa": "52.03.13.2005",
+   "nama": "Suralaga"
+  }
+ },
+ {
+  "kode": "52.03.14",
+  "nama": "Wanasaba",
+  "kabupaten": "Lombok Timur",
+  "lon": 116.5431,
+  "lat": -8.5184,
+  "wakil": {
+   "desa": "52.03.14.2003",
+   "nama": "Wanasaba"
+  }
+ },
+ {
+  "kode": "52.03.15",
+  "nama": "Sembalun",
+  "kabupaten": "Lombok Timur",
+  "lon": 116.4972,
+  "lat": -8.3692,
+  "wakil": {
+   "desa": "52.03.15.2005",
+   "nama": "Sembalun"
+  }
+ },
+ {
+  "kode": "52.03.16",
+  "nama": "Suwela",
+  "kabupaten": "Lombok Timur",
+  "lon": 116.5858,
+  "lat": -8.4831,
+  "wakil": {
+   "desa": "52.03.16.2007",
+   "nama": "Mekar Sari"
+  }
+ },
+ {
+  "kode": "52.03.17",
+  "nama": "Labuhan Haji",
+  "kabupaten": "Lombok Timur",
+  "lon": 116.5824,
+  "lat": -8.6529,
+  "wakil": {
+   "desa": "52.03.17.2001",
+   "nama": "Labuhan Haji"
+  }
+ },
+ {
+  "kode": "52.03.18",
+  "nama": "Sakra Timur",
+  "kabupaten": "Lombok Timur",
+  "lon": 116.5237,
+  "lat": -8.7144,
+  "wakil": {
+   "desa": "52.03.18.2007",
+   "nama": "Lepak Timur"
+  }
+ },
+ {
+  "kode": "52.03.19",
+  "nama": "Sakra Barat",
+  "kabupaten": "Lombok Timur",
+  "lon": 116.4746,
+  "lat": -8.7236,
+  "wakil": {
+   "desa": "52.03.19.2003",
+   "nama": "Rensing"
+  }
+ },
+ {
+  "kode": "52.03.20",
+  "nama": "Jerowaru",
+  "kabupaten": "Lombok Timur",
+  "lon": 116.4809,
+  "lat": -8.8456,
+  "wakil": {
+   "desa": "52.03.20.2003",
+   "nama": "Jerowaru"
+  }
+ },
+ {
+  "kode": "52.03.21",
+  "nama": "Lenek",
+  "kabupaten": "Lombok Timur",
+  "lon": 116.491,
+  "lat": -8.5277,
+  "wakil": {
+   "desa": "52.03.21.2001",
+   "nama": "Lenek"
+  }
+ },
+ {
+  "kode": "52.08.01",
+  "nama": "Tanjung",
+  "kabupaten": "Lombok Utara",
+  "lon": 116.1726,
+  "lat": -8.4167,
+  "wakil": {
+   "desa": "52.08.01.2001",
+   "nama": "Tanjung"
+  }
+ },
+ {
+  "kode": "52.08.02",
+  "nama": "Gangga",
+  "kabupaten": "Lombok Utara",
+  "lon": 116.2523,
+  "lat": -8.3652,
+  "wakil": {
+   "desa": "52.08.02.2007",
+   "nama": "Rempek Darussalam"
+  }
+ },
+ {
+  "kode": "52.08.03",
+  "nama": "Kayangan",
+  "kabupaten": "Lombok Utara",
+  "lon": 116.3191,
+  "lat": -8.3169,
+  "wakil": {
+   "desa": "52.08.03.2001",
+   "nama": "Kayangan"
+  }
+ },
+ {
+  "kode": "52.08.04",
+  "nama": "Bayan",
+  "kabupaten": "Lombok Utara",
+  "lon": 116.4044,
+  "lat": -8.2952,
+  "wakil": {
+   "desa": "52.08.04.2001",
+   "nama": "Bayan"
+  }
+ },
+ {
+  "kode": "52.08.05",
+  "nama": "Pemenang",
+  "kabupaten": "Lombok Utara",
+  "lon": 116.0809,
+  "lat": -8.428,
+  "wakil": {
+   "desa": "52.08.05.2002",
+   "nama": "Pemenang Barat"
+  }
+ },
+ {
+  "kode": "52.71.01",
+  "nama": "Ampenan",
+  "kabupaten": "Kota Mataram",
+  "lon": 116.0839,
+  "lat": -8.5707,
+  "wakil": {
+   "desa": "52.71.01.1012",
+   "nama": "Dayan Peken"
+  }
+ },
+ {
+  "kode": "52.71.02",
+  "nama": "Mataram",
+  "kabupaten": "Kota Mataram",
+  "lon": 116.1106,
+  "lat": -8.6013,
+  "wakil": {
+   "desa": "52.71.02.1010",
+   "nama": "Pagesangan Timur"
+  }
+ },
+ {
+  "kode": "52.71.03",
+  "nama": "Cakranegara",
+  "kabupaten": "Kota Mataram",
+  "lon": 116.1304,
+  "lat": -8.5841,
+  "wakil": {
+   "desa": "52.71.03.1007",
+   "nama": "Cakranegara Utara"
+  }
+ },
+ {
+  "kode": "52.71.04",
+  "nama": "Sekarbela",
+  "kabupaten": "Kota Mataram",
+  "lon": 116.0871,
+  "lat": -8.608,
+  "wakil": {
+   "desa": "52.71.04.1003",
+   "nama": "Jempong Baru"
+  }
+ },
+ {
+  "kode": "52.71.05",
+  "nama": "Selaparang",
+  "kabupaten": "Kota Mataram",
+  "lon": 116.1067,
+  "lat": -8.5728,
+  "wakil": {
+   "desa": "52.71.05.1009",
+   "nama": "Monjok Barat"
+  }
+ },
+ {
+  "kode": "52.71.06",
+  "nama": "Sandubaya",
+  "kabupaten": "Kota Mataram",
+  "lon": 116.1448,
+  "lat": -8.5978,
+  "wakil": {
+   "desa": "52.71.06.1006",
+   "nama": "Turida"
+  }
+ }
+]
