@@ -238,6 +238,26 @@ test("semua sumber gagal tetap memberi jalan keluar", async ({ page }) => {
   await potret(page, "data-gagal");
 });
 
+test("tanpa salinan server, kecamatan utama diambil langsung dari BMKG", async ({ page }) => {
+  await pasangContoh(page, "gagal");
+  await page.route("https://www.bmkg.go.id/publik/cuaca/**", (rute) =>
+    rute.fulfill({
+      headers: { "access-control-allow-origin": "*" },
+      json: { data: [{ cuaca: [[{ datetime: "2026-12-27T04:00:00Z", t: 29, weather: 3, weather_desc: "Berawan", hu: 77, ws: 9, wd: "W", tcc: 80, analysis_date: "2026-12-26T12:00:00" }]] }] },
+    }),
+  );
+  await page.goto("/");
+  await expect(page.locator("#bacaan-lembar")).toHaveText("29°", { timeout: 10_000 });
+  await expect(page.locator("#ket-lembar")).toHaveText("Tanpa hujan di 9 kecamatan yang ada datanya", { timeout: 20_000 });
+});
+
+test("halaman yang tidak ada memberi jalan pulang", async ({ page }) => {
+  await page.goto("/404");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Halaman tidak ditemukan");
+  await page.getByRole("link", { name: "Buka peta Lombok" }).click();
+  await expect(page.locator("#penggeser")).toBeVisible();
+});
+
 test("hujan hanya saat prakiraan hujan, dan diam bila gerak dikurangi", async ({ page }) => {
   await buka(page);
   await page.locator("#buka-atur").click();

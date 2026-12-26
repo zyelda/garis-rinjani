@@ -4,7 +4,9 @@ const KERANGKA = `kerangka-${VERSI}`;
 const DATA = "data-terakhir";
 
 self.addEventListener("install", (e) => {
-  e.waitUntil(caches.open(KERANGKA).then((c) => c.addAll(BERKAS)).then(() => self.skipWaiting()));
+  // Satu berkas yang belum tersebar di server menggagalkan pemasangan, lalu browser mencobanya lagi di kunjungan berikutnya.
+  const segar = BERKAS.map((b) => new Request(b, { cache: "reload" }));
+  e.waitUntil(caches.open(KERANGKA).then((c) => c.addAll(segar)).then(() => self.skipWaiting()));
 });
 
 self.addEventListener("activate", (e) => {

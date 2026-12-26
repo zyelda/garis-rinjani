@@ -2,6 +2,7 @@ import type { Feature } from "geojson";
 import type { ExpressionSpecification, GeoJSONSource, Map as PetaMapLibre } from "maplibre-gl";
 import { KECAMATAN } from "../bersama/bmkg";
 import type { Gempa } from "../bersama/tipe";
+import { KECAMATAN_UTAMA } from "./nama";
 import { gempaDekat, kunciGempa, langkahPada, peringatanPada } from "./data";
 import { IKON, ikonCuaca, type NamaIkon } from "./ikon";
 
@@ -12,8 +13,6 @@ const ISI_LAPISAN: Record<NamaLapisan, string[]> = {
   peringatan: ["peringatan-isi", "peringatan-garis"],
 };
 const IKON_CUACA: NamaIkon[] = ["cerah", "cerah-malam", "cerah-berawan", "cerah-berawan-malam", "berawan", "kabut", "hujan-ringan", "hujan", "petir"];
-// Pusat kabupaten dan tujuan ramai didahulukan saat label berebut tempat.
-const UTAMA = ["52.71.02", "52.02.01", "52.03.07", "52.08.01", "52.01.01", "52.03.15", "52.02.04", "52.01.07", "52.08.04"];
 const HANGAT = { siaga: "#f58a3c", awas: "#ff6b57" };
 const HURUF = ["Noto Sans Regular"];
 const KOSONG = { type: "FeatureCollection" as const, features: [] };
@@ -77,7 +76,7 @@ export function isiLapisan(peta: PetaMapLibre, waktu: Date, malam: boolean): voi
     KECAMATAN.flatMap((k) => {
       const l = langkahPada(k.kode, waktu);
       if (l?.[1] == null) return [];
-      const utama = UTAMA.indexOf(k.kode);
+      const utama = KECAMATAN_UTAMA.indexOf(k.kode);
       return { type: "Feature", properties: { kode: k.kode, nama: k.nama, suhu: `${l[1]}°`, ikon: ikonCuaca(l[2], malam), urut: utama < 0 ? 50 : utama }, geometry: { type: "Point", coordinates: [k.lon, k.lat] } };
     }),
   );

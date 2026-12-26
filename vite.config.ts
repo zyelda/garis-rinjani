@@ -11,7 +11,7 @@ function pekerjaLuring(): Plugin {
     name: "pekerja-luring",
     apply: "build",
     closeBundle() {
-      const berkas = isiFolder("dist").filter((b) => b !== "sw.js" && !b.includes("-512"));
+      const berkas = isiFolder("dist").filter((b) => !["sw.js", "404.html"].includes(b) && !b.includes("-512"));
       const sidik = createHash("sha256");
       for (const b of berkas) sidik.update(b).update(readFileSync(`dist/${b}`));
       const alamat = berkas.map((b) => (b === "index.html" ? "/" : `/${b.replace(/\.html$/, "")}`));
@@ -23,6 +23,6 @@ function pekerjaLuring(): Plugin {
 
 export default defineConfig({
   plugins: [pekerjaLuring()],
-  build: { target: "es2022", sourcemap: false, rollupOptions: { input: ["index.html", "sumber.html"] } },
+  build: { target: "es2022", sourcemap: false, rollupOptions: { input: ["index.html", "sumber.html", "404.html"] } },
   server: { proxy: { "/api": "http://127.0.0.1:8787" } },
 });

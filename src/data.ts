@@ -1,5 +1,6 @@
 import { ALAMAT, ATRIBUSI_BMKG, JEDA_BMKG_MS, KECAMATAN, gabungGempa, tautanPeringatanNtb, uraiGempa, uraiPeringatan, uraiPrakiraan } from "../bersama/bmkg";
 import type { CatatanArsip, Gempa, Hasil, Langkah, Peringatan, Prakiraan, StatusData } from "../bersama/tipe";
+import { KECAMATAN_UTAMA } from "./nama";
 
 const MENIT = 60_000;
 export const JARAK_DEKAT_KM = 500;
@@ -95,6 +96,7 @@ async function perbarui(jenis: Jenis): Promise<void> {
       .catch(() => {});
   }
   keadaan.sedang.delete(jenis);
+  if (jenis === "prakiraan" && !keadaan.prakiraan) for (const kode of KECAMATAN_UTAMA) void lengkapiPrakiraan(kode);
   kabari(jenis);
 }
 
