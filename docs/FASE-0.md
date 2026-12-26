@@ -1,6 +1,6 @@
 # Fase 0, uji kelayakan
 
-Status per 27 Desember 2026, 04.30 WITA: **berjalan**. Situs dan Worker sudah online, tetapi alamat workers.dev dibelokkan DNS di jaringan pemilik proyek.
+Status per 27 Desember 2026, 04.20 WITA: **berjalan**. Situs dan Worker sudah online, tetapi alamat workers.dev dibelokkan DNS di jaringan pemilik proyek.
 
 ## Hasil
 

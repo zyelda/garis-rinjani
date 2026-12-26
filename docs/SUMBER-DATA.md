@@ -1,6 +1,6 @@
 # Sumber data
 
-Diuji 27 Desember 2026, sekitar 03.20 sampai 04.30 WITA, dari laptop. Ulangi dengan `npm run uji:sumber`.
+Diuji 27 Desember 2026, sekitar 03.20 sampai 04.20 WITA, dari laptop. Ulangi dengan `npm run uji:sumber`.
 Kolom "Browser" menunjukkan apakah browser pengunjung boleh mengambil langsung (CORS).
 
 | Sumber | Status | Browser | Batas | Lisensi dan atribusi |
