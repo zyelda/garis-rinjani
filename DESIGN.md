@@ -130,13 +130,16 @@ Huruf kalimat biasa di semua tempat. Tidak ada kapital semua dengan jarak huruf 
 
 ## Layout
 
-HP dirancang lebih dulu, 360px ke atas. Peta memenuhi layar. Tiga zona tetap:
+HP dirancang lebih dulu, 360px ke atas. Peta memenuhi layar, dan yang menetap di atasnya hanya:
 
-1. Atas: tempat yang sedang dilihat, pencarian, dan peringatan aktif.
-2. Tengah: peta, sebisa mungkin kosong dari kontrol.
-3. Bawah: empat mode berlabel teks dan Garis Rinjani, dalam jangkauan jempol.
+1. Kanan atas: satu baris berisi tiga ikon, yaitu Menu, Cari, dan Setelan.
+2. Kanan bawah: satu baris atribusi yang bisa dibuka.
 
-Detail muncul pada satu lembar bawah dengan tiga posisi: intip, setengah, penuh. Tidak boleh ada dua lembar bertumpuk. Di desktop, lembar menjadi kolom kiri 360px dan Garis Rinjani melebar di bawah peta.
+Dua hal lain muncul hanya saat dibutuhkan: peringatan aktif di bawah ikon, dan tombol kembali ke jam sekarang saat peta menampilkan jam lain.
+
+Empat mode, Garis Rinjani, dan ringkasan data ada di Menu. Detail muncul pada satu lembar bawah dengan dua ukuran, setengah dan penuh, dan hilang seluruhnya saat ditutup. Tidak boleh ada dua lembar bertumpuk. Di desktop dan HP mendatar, lembar menjadi panel kiri 360px.
+
+Hanya Pulau Lombok dan gili-gilinya yang digambar. Laut di sekitarnya polos.
 
 Kartu kecamatan disusun seperti catatan lapangan: satu bacaan utama besar, lalu baris-baris berpembatas tipis. Bukan kisi kotak statistik seragam. Bacaan utama mengikuti mode: suhu pada Harian, peringatan pada Bencana, ombak pada Wisata pesisir.
 
@@ -148,7 +151,7 @@ Kedalaman datang dari medan peta, bukan dari antarmuka. Panel berwarna padat, ta
 
 ## Shapes
 
-Kontrol bersudut 4px, lembar bersudut 10px di sisi atas. Tidak ada kapsul. Lingkaran hanya untuk matahari, bulan, dan episentrum. Pesawat, titik panas, gempa, dan berita punya siluet berbeda supaya terbaca tanpa warna. Ikon digambar satu gaya, garis 1.75px, dan selalu berlabel pada kontrol utama.
+Kontrol bersudut 4px, lembar bersudut 10px di sisi atas. Tidak ada kapsul. Lingkaran hanya untuk matahari, bulan, dan episentrum. Pesawat, titik panas, gempa, dan berita punya siluet berbeda supaya terbaca tanpa warna. Ikon digambar satu gaya, garis 1.75px. Tiga ikon utama tanpa teks atas permintaan pemilik proyek, jadi masing-masing wajib punya nama untuk pembaca layar dan keterangan saat ditunjuk tetikus.
 
 ## Motion & Micro-interaction
 

@@ -22,3 +22,9 @@
 | 27 Des 2026 | Label cuaca menggantikan nama kota dari OSM selama lapisannya aktif | Dua label untuk tempat yang sama saling menutupi di layar HP. |
 | 27 Des 2026 | Kartu punya langkah riwayat browser sendiri | Tombol Kembali di Android menutup kartu, bukan situsnya. |
 | 27 Des 2026 | Mode luring menyimpan aplikasi dan data terakhir, belum ubin peta | Ubin peta butuh pengaturan ruang simpan. Itu bagian Fase 4. |
+| 27 Des 2026 | Di atas peta hanya ada ikon Menu, Cari, dan Setelan | Permintaan pemilik proyek, karena kontrol Fase 1 terlalu banyak menutupi peta. Peringatan aktif dan tombol kembali ke sekarang muncul hanya saat dibutuhkan. |
+| 27 Des 2026 | Garis Rinjani pindah ke dalam Menu | Kontrol waktu tetap ada, dan pulau masih terlihat di atas lembar saat jamnya digeser. |
+| 27 Des 2026 | Tombol perbesar, perkecil, dan arah utara pindah ke Setelan | Di HP cukup dicubit, tetapi yang tidak bisa mencubit tetap punya tombol. |
+| 27 Des 2026 | Atribusi satu baris, teks lengkapnya terbuka saat diketuk | CC BY-NC-SA membolehkan tautan ke keterangan lengkap, dan nama sumbernya tetap selalu terlihat. |
+| 27 Des 2026 | Bali, Nusa Penida, dan Sumbawa tidak digambar | Permintaan pemilik proyek. Unduhan peta di layar HP turun dari 314 KB ke 164 KB. |
+| 27 Des 2026 | Pulau tetangga dibuang lewat protokol ubin sendiri, bukan ditutup lapisan | Ubinnya tidak diunduh, dan gunung di Bali tidak menonjol dari laut sebagai medan 3D. |

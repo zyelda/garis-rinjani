@@ -19,11 +19,11 @@ Mode antislop: DURING. Setelah Fase 4: AFTER.
 
 ## Struktur
 
-- `src/`: aplikasi. `main.ts` merangkai, `peta.ts` dan `lapisan.ts` MapLibre, `data.ts` pengambilan data, `panel.ts` isi lembar, `lembar.ts` geraknya, `garis.ts` kontrol waktu, `matahari.ts` cahaya, `sw.js` mode luring
+- `src/`: aplikasi. `main.ts` merangkai, `peta.ts` dan `lapisan.ts` MapLibre, `data.ts` pengambilan data, `panel.ts` isi lembar, `lembar.ts` geraknya, `garis.ts` kontrol waktu, `matahari.ts` cahaya, `ubin-lombok.ts` memotong ubin ke zona Lombok, `sw.js` mode luring
 - `bersama/`: tipe, pembaca BMKG, dan daftar kecamatan. Dipakai situs dan Worker
 - `worker/`: API, arsip 30 hari, dan pencatat uji sumber (Durable Object)
 - `halaman/`: Cloudflare Pages, meneruskan `/api` ke Worker
-- `public/data/`: batas kecamatan dan daftar desa, dibuat `scripts/siapkan-wilayah.mjs` lalu `scripts/buat-batas.mjs`
+- `public/data/`: batas kecamatan dan daftar desa, dibuat `scripts/siapkan-wilayah.mjs` lalu `scripts/buat-batas.mjs`. Setelah itu `scripts/buat-zona.mjs` untuk `src/data/zona.json`
 - `scripts/`: uji sumber, cek kontras, penyusun data wilayah, punggungan, dan ikon
 - `tests/`: tes logika. `tests/layar/`: tes browser, data contohnya di `contoh.ts`
 - `docs/SUMBER-DATA.md`: status, batas, dan lisensi tiap sumber
@@ -53,6 +53,7 @@ Mode antislop: DURING. Setelah Fase 4: AFTER.
 - Token warna `line` hanya untuk pemisah. Batas kontrol memakai `muted`.
 - Data kosong ditulis "Belum ada data", jangan "Aman".
 - `cameraForBounds` ikut menghitung ruang lembar yang tersisa. Pakai `absolutePadding`.
+- Di atas peta hanya ada ikon Menu, Cari, dan Setelan. Fitur baru masuk ke lembar, bukan panel tetap.
 - Laptop pengembang punya 7,4 GB RAM. Tes browser paling banyak dua pekerja, lebih dari itu peramban mati.
 - Wrangler dev bisa kehilangan `dist/` setelah build ulang dan menjawab 404. Nyalakan ulang wrangler.
 - Cloudflare mengalihkan `/sumber.html` ke `/sumber`. Tautan dan service worker harus memakai `/sumber`.
