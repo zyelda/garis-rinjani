@@ -52,5 +52,7 @@ Mode antislop: DURING. Setelah Fase 4: AFTER.
 - MapLibre dan worker-nya memakai sekitar 414 KB dari batas 450 KB gzip. Fitur baru dimuat dengan `import()`.
 - Token warna `line` hanya untuk pemisah. Batas kontrol memakai `muted`.
 - Data kosong ditulis "Belum ada data", jangan "Aman".
+- `cameraForBounds` ikut menghitung ruang lembar yang tersisa. Pakai `absolutePadding`.
+- Laptop pengembang punya 7,4 GB RAM. Tes browser paling banyak dua pekerja, lebih dari itu peramban mati.
 - Wrangler dev bisa kehilangan `dist/` setelah build ulang dan menjawab 404. Nyalakan ulang wrangler.
 - Cloudflare mengalihkan `/sumber.html` ke `/sumber`. Tautan dan service worker harus memakai `/sumber`.
