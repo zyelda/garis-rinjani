@@ -8,7 +8,7 @@ const lembar = ambilEl("lembar");
 const wadah = lembar.parentElement!;
 const kepala = ambilEl("kepala-lembar");
 const pegangan = ambilEl<HTMLButtonElement>("pegangan");
-const layarLebar = matchMedia("(min-width: 960px)");
+const layarLebar = matchMedia("(min-width: 960px), (min-width: 640px) and (max-height: 480px)");
 
 let posisi: Posisi = "intip";
 

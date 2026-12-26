@@ -6,7 +6,7 @@ import { PenjagaKelancaran } from "./fps";
 import { GarisRinjani, type KejadianGaris } from "./garis";
 import { ikon, kodeHujan } from "./ikon";
 import { bacaPerangkat, setingkatDiBawah, tingkatAwal, type Tingkat } from "./kualitas";
-import { gelombangGempa, isiLapisan, pasangLapisan, sorotKecamatan, tampilkanLapisan, type NamaLapisan } from "./lapisan";
+import { gelombangGempa, isiLapisan, kecamatanDi, pasangLapisan, sorotKecamatan, tampilkanLapisan, type NamaLapisan } from "./lapisan";
 import { aturPosisi, posisiLembar, siapkanLembar, tinggiLembar } from "./lembar";
 import { cahayaUntuk, namaArah, namaFase, posisiBulan, posisiMatahari } from "./matahari";
 import { NAMA_LAPISAN } from "./nama";
@@ -166,13 +166,16 @@ function arahkanKe(letak: [number, number], zoom: number): void {
 }
 
 let fokusSebelum: HTMLElement | null = null;
+let sedangKembali = false;
 
 function pilih(baru: Pilihan, letak?: [number, number]): void {
   if (pilihan.jenis === "ringkasan" && baru.jenis !== "ringkasan") {
     fokusSebelum = document.activeElement as HTMLElement | null;
-    history.pushState({ kartu: true }, "");
+    if (!sedangKembali) history.pushState({ kartu: true }, "");
   }
   pilihan = baru;
+  // Di HP mendatar yang menggulung adalah lembarnya, bukan isinya.
+  ambilEl("lembar").scrollTop = 0;
   if (peta && gayaSiap) sorotKecamatan(peta, baru.jenis === "kecamatan" ? baru.kode : "");
   if (baru.jenis === "cari" || baru.jenis === "atur") {
     void bukaAlat(baru.jenis);
@@ -212,8 +215,11 @@ function pilih(baru: Pilihan, letak?: [number, number]): void {
 
 // Kartu punya langkah riwayat sendiri, supaya tombol Kembali di HP menutup kartu dan bukan situsnya.
 function tutupKartu(): void {
-  if (history.state?.kartu) history.back();
-  else pilih({ jenis: "ringkasan" });
+  if (history.state?.kartu && !sedangKembali) {
+    sedangKembali = true;
+    history.back();
+  }
+  pilih({ jenis: "ringkasan" });
 }
 
 // Peringatan yang sudah lewat hanya tampak di peta kalau jamnya ikut dipindah ke masa berlakunya.
@@ -350,7 +356,8 @@ function mulaiPeta(): void {
     const gempa = setelan.lapisan.gempa && kena(["gempa", "gempa-nama"]);
     if (gempa) return pilih({ jenis: "gempa", kunci: String(gempa.kunci) });
     const kecamatan = (setelan.lapisan.cuaca && kena(["cuaca"])) || kena(["kecamatan-isi"]);
-    if (kecamatan) pilih({ jenis: "kecamatan", kode: String(kecamatan.kode) });
+    if (kecamatan) return pilih({ jenis: "kecamatan", kode: String(kecamatan.kode) });
+    void kecamatanDi([e.lngLat.lng, e.lngLat.lat]).then((kode) => kode && pilih({ jenis: "kecamatan", kode }));
   });
   aktif.on("moveend", () => void perbaruiHujan());
 }
@@ -380,6 +387,12 @@ ambilEl("buka-atur").addEventListener("click", () => pilih({ jenis: "atur" }));
 ambilEl("tutup-lembar").addEventListener("click", tutupKartu);
 history.replaceState(null, "");
 addEventListener("popstate", () => {
+  if (sedangKembali) {
+    // history.back() selesai belakangan. Kartu yang sudah dibuka lagi sebelum itu harus tetap terbuka.
+    sedangKembali = false;
+    if (pilihan.jenis !== "ringkasan") history.pushState({ kartu: true }, "");
+    return;
+  }
   if (pilihan.jenis !== "ringkasan") pilih({ jenis: "ringkasan" });
 });
 document.addEventListener("keydown", (e) => {

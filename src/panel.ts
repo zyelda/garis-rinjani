@@ -87,7 +87,7 @@ function isiKecamatan(k: Kecamatan, waktu: Date): Node[] {
   const p = keadaan.prakiraan?.data[k.kode];
   if (!p) void lengkapiPrakiraan(k.kode);
   const kena = peringatanPada(waktu).filter((d) => d.kecamatan.includes(k.kode));
-  const berikut = (p?.langkah ?? []).filter((d) => d[0] > waktu.getTime()).slice(0, 8);
+  const berikut = (p?.langkah ?? []).filter((d) => d[0] > (l?.[0] ?? waktu.getTime())).slice(0, 8);
   const dekat = gempaDekat()[0];
   return [
     bagian("Peringatan dini", kena.length ? h("div", {}, ...kena.map(kotakPeringatan)) : belumAda("peringatan", `Tidak tercantum pada daftar peringatan BMKG untuk ${kapanWita(waktu)}.${dicek("peringatan")}`)),

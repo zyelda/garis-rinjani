@@ -8,7 +8,7 @@ const galatHalaman = new WeakMap<Page, string[]>();
 async function buka(halaman: Page, isi: Isi | "gagal" = LENGKAP, bmkg: "kosong" | "gagal" = "kosong"): Promise<void> {
   const galat: string[] = [];
   galatHalaman.set(halaman, galat);
-  halaman.on("console", (pesan) => pesan.type() === "error" && galat.push(pesan.text()));
+  halaman.on("console", (pesan) => pesan.type() === "error" && galat.push(`${pesan.text()} ${pesan.location().url}`));
   halaman.on("pageerror", (e) => galat.push(e.message));
   await pasangContoh(halaman, isi, bmkg);
   expect((await halaman.goto("/"))!.status()).toBe(200);
@@ -24,6 +24,17 @@ const kontrolKecil = (halaman: Page) =>
     .locator("button:visible, summary:visible, .pilihan:visible, .tautan:visible, input[type=search]:visible, #penggeser")
     .evaluateAll((daftar) => daftar.map((e) => ({ nama: e.id || e.textContent, t: Math.round(e.getBoundingClientRect().height) })).filter((e) => e.t < 48));
 const potret = (halaman: Page, nama: string) => halaman.screenshot({ path: `laporan/layar/${test.info().project.name}-${nama}.png` });
+// Dihitung di dalam halaman, supaya peramban yang tersendat tetap menyelesaikan geraknya dulu.
+const tungguDiam = (halaman: Page, ms = 1200) =>
+  halaman.evaluate(
+    (lama) =>
+      new Promise<void>((selesai) => {
+        const mulai = performance.now();
+        const lihat = () => (performance.now() - mulai > lama ? selesai() : requestAnimationFrame(lihat));
+        lihat();
+      }),
+    ms,
+  );
 const lebar = () => test.info().project.name === "desktop";
 
 test("tampilan sepanjang hari", async ({ page }) => {
@@ -62,7 +73,7 @@ test("kontrol waktu, lembar, dan peta bekerja", async ({ page }) => {
     await expect(pegangan).toHaveAttribute("aria-expanded", "true");
     await pegangan.press("Enter");
     await expect(lembar).toHaveAttribute("data-posisi", "penuh");
-    await page.waitForTimeout(300);
+    await tungguDiam(page, 400);
     const peringatan = (await page.locator("#peringatan-aktif").boundingBox())!;
     expect((await lembar.boundingBox())!.y).toBeGreaterThanOrEqual(peringatan.y + peringatan.height - 1);
     const kotak = (await pegangan.boundingBox())!;
@@ -141,9 +152,52 @@ test("kecamatan, peringatan, gempa, dan cari", async ({ page }) => {
   await expect(tempat).toHaveText("Pulau Lombok");
 
   const peta = (await page.locator("#wadah-peta").boundingBox())!;
-  await page.waitForTimeout(1200);
+  await tungguDiam(page);
   await page.mouse.click(peta.x + peta.width * 0.5, peta.y + peta.height * 0.5);
   await expect(tempat).not.toHaveText("Pulau Lombok");
+  tanpaGalat(page);
+});
+
+test("menutup kartu mengembalikan peta, dan kartu berikutnya tetap terbuka", async ({ page }) => {
+  await buka(page);
+  const judul = page.locator("#judul-lembar");
+  const perkecil = page.getByRole("button", { name: "Perkecil" });
+  await expect(perkecil).toBeEnabled();
+  await page.locator("#peringatan-aktif").click();
+  await tungguDiam(page);
+  await page.keyboard.press("Escape");
+  await tungguDiam(page);
+  await expect(perkecil).toBeEnabled();
+
+  await page.locator("#peringatan-aktif").click();
+  await page.evaluate(() => {
+    document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+    document.getElementById("buka-atur")!.click();
+  });
+  await tungguDiam(page, 600);
+  await expect(judul).toHaveText("Setelan");
+  await page.goBack();
+  await expect(judul).toHaveText(/^Prakiraan sekitar/);
+  tanpaGalat(page);
+});
+
+test("HP mendatar memakai dua kolom", async ({ page }) => {
+  test.skip(lebar(), "Desktop sudah dua kolom.");
+  await page.setViewportSize({ width: page.viewportSize()!.height, height: page.viewportSize()!.width });
+  await buka(page);
+  await tanpaLuberan(page);
+  const [peta, lembar] = [(await page.locator("#wadah-peta").boundingBox())!, (await page.locator("#lembar").boundingBox())!];
+  expect(lembar.x + lembar.width).toBeLessThanOrEqual(peta.x + 1);
+  expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBeLessThanOrEqual(page.viewportSize()!.height);
+  const label = await page.locator("#garis text").evaluateAll((daftar) => daftar.map((e) => e.getBoundingClientRect()).map(({ left, right }) => ({ left, right })).sort((a, b) => a.left - b.left));
+  for (let i = 1; i < label.length; i++) expect(label[i]!.left).toBeGreaterThan(label[i - 1]!.right + 4);
+  await potret(page, "mendatar");
+  await page.locator("#isi-lembar summary").first().click();
+  await page.locator("#isi-lembar details[open] button").first().click();
+  await expect(page.locator("#tempat")).not.toHaveText("Pulau Lombok");
+  await expect(page.locator("#bacaan-lembar")).toBeInViewport();
+  await tungguDiam(page);
+  await potret(page, "mendatar-kartu");
   tanpaGalat(page);
 });
 
@@ -249,6 +303,21 @@ test("tanpa salinan server, kecamatan utama diambil langsung dari BMKG", async (
   await page.goto("/");
   await expect(page.locator("#bacaan-lembar")).toHaveText("29°", { timeout: 10_000 });
   await expect(page.locator("#ket-lembar")).toHaveText("Tanpa hujan di 9 kecamatan yang ada datanya", { timeout: 20_000 });
+});
+
+test("ketukan tetap membuka kecamatan walau batasnya belum tergambar", async ({ page }) => {
+  await pasangContoh(page, LENGKAP);
+  // Label cuaca juga bisa diketuk, jadi dimatikan supaya yang diuji hanya perhitungan batasnya.
+  await page.addInitScript(() => localStorage.setItem("garis-rinjani", JSON.stringify({ lapisan: { cuaca: false } })));
+  let permintaan = 0;
+  await page.route("**/data/kecamatan.json", (rute) => (permintaan++ ? rute.continue() : rute.abort()));
+  await page.goto("/");
+  await expect(page.locator("#isi-pesan")).toHaveText(/batas kecamatan/, { timeout: 25_000 });
+  await page.waitForTimeout(1500);
+  const peta = (await page.locator("#wadah-peta").boundingBox())!;
+  await page.mouse.click(peta.x + peta.width * 0.5, peta.y + peta.height * 0.5);
+  await expect(page.locator("#tempat")).not.toHaveText("Pulau Lombok");
+  expect(permintaan).toBe(2);
 });
 
 test("halaman yang tidak ada memberi jalan pulang", async ({ page }) => {

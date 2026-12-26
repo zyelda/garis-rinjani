@@ -146,7 +146,8 @@ export function buatPeta(wadah: HTMLElement): PetaMapLibre {
 export function kameraPulau(peta: PetaMapLibre) {
   // Kemiringan kamera melebarkan sisi selatan, jadi layar lebar butuh tepi lebih longgar.
   const tepi = Math.max(14, peta.getContainer().clientWidth * 0.06);
-  const pas = peta.cameraForBounds(PULAU, { padding: tepi });
+  // Tanpa absolutePadding, sisa ruang lembar yang baru ditutup ikut dihitung dan pulau jadi terlalu kecil.
+  const pas = peta.cameraForBounds(PULAU, { padding: tepi, absolutePadding: true });
   return { center: pas?.center ?? ([116.32, -8.58] as [number, number]), zoom: pas?.zoom ?? 8, bearing: 0 };
 }
 

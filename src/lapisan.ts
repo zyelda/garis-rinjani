@@ -1,7 +1,8 @@
-import type { Feature } from "geojson";
+import type { Feature, MultiPolygon, Polygon } from "geojson";
 import type { ExpressionSpecification, GeoJSONSource, Map as PetaMapLibre } from "maplibre-gl";
 import { KECAMATAN } from "../bersama/bmkg";
-import type { Gempa } from "../bersama/tipe";
+import { diDalam } from "../bersama/geo";
+import type { Gempa, Titik } from "../bersama/tipe";
 import { KECAMATAN_UTAMA } from "./nama";
 import { gempaDekat, kunciGempa, langkahPada, peringatanPada } from "./data";
 import { IKON, ikonCuaca, type NamaIkon } from "./ikon";
@@ -98,6 +99,22 @@ export function tampilkanLapisan(peta: PetaMapLibre, nama: NamaLapisan, tampil: 
   for (const id of ISI_LAPISAN[nama]) peta.setLayoutProperty(id, "visibility", tampil ? "visible" : "none");
   // Label cuaca sudah memuat nama kecamatan, jadi nama kota dari OSM disembunyikan supaya tidak dobel.
   if (nama === "cuaca") peta.setLayoutProperty("tempat", "visibility", tampil ? "none" : "visible");
+}
+
+type BatasKecamatan = Feature<Polygon | MultiPolygon, { kode: string }>[];
+let batas: Promise<BatasKecamatan> | null = null;
+
+// Dipakai saat ketukan datang sebelum ubin batas selesai digambar, yang bisa terjadi di HP lambat.
+export async function kecamatanDi(titik: Titik): Promise<string | null> {
+  batas ??= fetch("/data/kecamatan.json")
+    .then((r) => r.json())
+    .then((isi: { features: BatasKecamatan }) => isi.features);
+  const daftar = await batas.catch(() => {
+    batas = null;
+    return [];
+  });
+  const kena = daftar.find(({ geometry: g }) => (g.type === "Polygon" ? [g.coordinates] : g.coordinates).some((p) => diDalam(titik, p[0] as Titik[])));
+  return kena?.properties.kode ?? null;
 }
 
 export const sorotKecamatan = (peta: PetaMapLibre, kode: string) => peta.setFilter("kecamatan-pilih", ["==", ["get", "kode"], kode]);
