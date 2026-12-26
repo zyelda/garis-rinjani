@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Sumber data dan lisensi, Garis Rinjani</title>
+    <meta name="description" content="Asal, lisensi, dan batas setiap data yang dipakai Garis Rinjani." />
+    <link rel="icon" href="/ikon/ikon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/src/halaman.css" />
+  </head>
+  <body>
+    <header>
+      <a class="kembali" href="/">Kembali ke peta</a>
+      <h1>Sumber data dan lisensi</h1>
+    </header>
+    <main>
+      <p>
+        Garis Rinjani bukan layanan peringatan resmi dan tidak berafiliasi dengan lembaga di bawah ini. Untuk keputusan keselamatan, ikuti
+        <a href="https://www.bmkg.go.id">BMKG</a> dan BPBD setempat. Situs ini nonkomersial. Semua jam ditulis dalam WITA.
+      </p>
+
+      <h2>Cuaca, peringatan, dan gempa</h2>
+      <dl>
+        <div class="butir">
+          <dt>Prakiraan cuaca</dt>
+          <dd>Data: <a href="https://data.bmkg.go.id/prakiraan-cuaca/">BMKG</a> (Badan Meteorologi, Klimatologi, dan Geofisika). Prakiraan per tiga jam untuk satu desa atau kelurahan yang mewakili tiap kecamatan. Ini hasil perhitungan, bukan pengamatan.</dd>
+        </div>
+        <div class="butir">
+          <dt>Peringatan dini cuaca</dt>
+          <dd>Data: <a href="https://www.bmkg.go.id/peringatan-dini/curah-hujan/nowcasting/52">BMKG</a>. Kecamatan dicocokkan dari nama dan batas wilayah pada peringatan.</dd>
+        </div>
+        <div class="butir">
+          <dt>Gempa</dt>
+          <dd>Data: <a href="https://data.bmkg.go.id/gempabumi/">BMKG</a>, gabungan gempa terbaru dan 15 gempa terakhir yang dirasakan di Indonesia. Gempa kecil yang tidak dirasakan bisa tidak tercantum.</dd>
+        </div>
+        <div class="butir">
+          <dt>Arsip</dt>
+          <dd>Salinan data BMKG dicatat tiap 15 menit dan disimpan 30 hari. Jam yang tidak terekam dibiarkan kosong, tidak diisi perkiraan.</dd>
+        </div>
+      </dl>
+
+      <h2>Peta</h2>
+      <dl>
+        <div class="butir">
+          <dt>Citra satelit</dt>
+          <dd><a href="https://cloudless.eox.at">EOxCloudless</a> by <a href="https://eox.at">EOX IT Services GmbH</a> (Contains modified Copernicus Sentinel data 2024). Lisensi <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/">CC BY-NC-SA 4.0</a>. Gabungan citra tahun 2024, bukan foto hari ini.</dd>
+        </div>
+        <div class="butir">
+          <dt>Ketinggian</dt>
+          <dd><a href="https://mapterhorn.com/attribution">© Mapterhorn</a>. Dipakai untuk medan 3D, bayangan bukit, dan bentuk Garis Rinjani. Medan ditinggikan 1,2 kali supaya terbaca.</dd>
+        </div>
+        <div class="butir">
+          <dt>Jalan dan nama tempat</dt>
+          <dd><a href="https://openfreemap.org">OpenFreeMap</a>, <a href="https://www.openmaptiles.org/">© OpenMapTiles</a>, data <a href="https://www.openstreetmap.org/copyright">© kontributor OpenStreetMap</a>, lisensi ODbL.</dd>
+        </div>
+        <div class="butir">
+          <dt>Batas dan nama wilayah</dt>
+          <dd><a href="https://github.com/cahyadsn/wilayah_boundaries">wilayah_boundaries oleh cahya dsn</a>, lisensi MIT, kode sesuai Kepmendagri No 300.2.2-2430 Tahun 2025. Garis batas disederhanakan dan bukan acuan hukum.</dd>
+        </div>
+      </dl>
+
+      <h2>Perhitungan dan perangkat lunak</h2>
+      <dl>
+        <div class="butir">
+          <dt>Posisi matahari dan bulan</dt>
+          <dd>Dihitung di perangkatmu dengan <a href="https://github.com/mourner/suncalc">SunCalc</a> (BSD-2-Clause) untuk titik tengah Lombok. Cahaya di peta adalah ilustrasi dari hitungan itu.</dd>
+        </div>
+        <div class="butir">
+          <dt>Penampil peta dan huruf</dt>
+          <dd><a href="https://maplibre.org">MapLibre GL JS</a> (BSD-3-Clause) dan huruf <a href="https://github.com/Omnibus-Type/Archivo">Archivo</a> (SIL Open Font License 1.1).</dd>
+        </div>
+      </dl>
+    </main>
+  </body>
+</html>

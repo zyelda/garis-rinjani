@@ -11,7 +11,7 @@ export default defineConfig({
   timeout: 45_000,
   fullyParallel: true,
   // Tiap uji memakai GPU, jadi pekerja dibatasi supaya hasilnya tidak saling mengganggu.
-  workers: 3,
+  workers: 4,
   reporter: "line",
   use: {
     baseURL: process.env.ALAMAT ?? "http://127.0.0.1:8787",

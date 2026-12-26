@@ -1,0 +1,344 @@
+import { expect, test, type Page } from "@playwright/test";
+import { KOSONG, LAMA, LENGKAP, pasangContoh, type Isi } from "./contoh";
+
+test.use({ serviceWorkers: "block" });
+
+const galatHalaman = new WeakMap<Page, string[]>();
+
+async function buka(halaman: Page, isi: Isi | "gagal" = LENGKAP, bmkg: "kosong" | "gagal" = "kosong"): Promise<void> {
+  const galat: string[] = [];
+  galatHalaman.set(halaman, galat);
+  halaman.on("console", (pesan) => pesan.type() === "error" && galat.push(pesan.text()));
+  halaman.on("pageerror", (e) => galat.push(e.message));
+  await pasangContoh(halaman, isi, bmkg);
+  expect((await halaman.goto("/"))!.status()).toBe(200);
+  await expect(halaman.locator("#pesan")).toBeHidden({ timeout: 25_000 });
+}
+const tanpaGalat = (halaman: Page) => expect(galatHalaman.get(halaman)).toEqual([]);
+const tanpaLuberan = async (halaman: Page) => {
+  // innerWidth ikut melebar di mode HP, jadi pembandingnya ukuran layar yang diminta.
+  expect(await halaman.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(halaman.viewportSize()!.width);
+};
+const kontrolKecil = (halaman: Page) =>
+  halaman
+    .locator("button:visible, summary:visible, .pilihan:visible, .tautan:visible, input[type=search]:visible, #penggeser")
+    .evaluateAll((daftar) => daftar.map((e) => ({ nama: e.id || e.textContent, t: Math.round(e.getBoundingClientRect().height) })).filter((e) => e.t < 48));
+const potret = (halaman: Page, nama: string) => halaman.screenshot({ path: `laporan/layar/${test.info().project.name}-${nama}.png` });
+const lebar = () => test.info().project.name === "desktop";
+
+test("tampilan sepanjang hari", async ({ page }) => {
+  await buka(page);
+  for (const [nama, menit] of Object.entries({ pagi: 370, siang: 720, senja: 1100, malam: 1260 })) {
+    await page.locator("#penggeser").fill(String(menit));
+    await page.locator("#penggeser").blur();
+    await page.waitForTimeout(700);
+    await expect(page.locator("html")).toHaveAttribute("data-tema", nama === "malam" ? "malam" : "siang");
+    await tanpaLuberan(page);
+    await potret(page, nama);
+  }
+  tanpaGalat(page);
+});
+
+test("kontrol waktu, lembar, dan peta bekerja", async ({ page }) => {
+  await buka(page);
+  const jam = page.locator("#jam");
+  const sekarang = page.locator("#sekarang");
+  await expect(jam).toHaveText("12.30 WITA");
+  await expect(sekarang).toBeDisabled();
+  await page.locator("#penggeser").focus();
+  await page.keyboard.press("ArrowRight");
+  await expect(jam).toHaveText("12.35 WITA");
+  await expect(page.locator("#penggeser")).toHaveAttribute("aria-valuetext", /12\.35 WITA, .*prakiraan/);
+  await sekarang.click();
+  await expect(jam).toHaveText("12.30 WITA");
+  await expect(sekarang).toBeDisabled();
+
+  if (!lebar()) {
+    const lembar = page.locator("#lembar");
+    const pegangan = page.locator("#pegangan");
+    await expect(lembar).toHaveAttribute("data-posisi", "intip");
+    await pegangan.click({ position: { x: 60, y: 30 } });
+    await expect(lembar).toHaveAttribute("data-posisi", "setengah");
+    await expect(pegangan).toHaveAttribute("aria-expanded", "true");
+    await pegangan.press("Enter");
+    await expect(lembar).toHaveAttribute("data-posisi", "penuh");
+    await page.waitForTimeout(300);
+    const peringatan = (await page.locator("#peringatan-aktif").boundingBox())!;
+    expect((await lembar.boundingBox())!.y).toBeGreaterThanOrEqual(peringatan.y + peringatan.height - 1);
+    const kotak = (await pegangan.boundingBox())!;
+    await page.mouse.move(kotak.x + 60, kotak.y + 20);
+    await page.mouse.down();
+    await page.mouse.move(kotak.x + 60, kotak.y + 600, { steps: 8 });
+    await page.mouse.up();
+    await expect(lembar).toHaveAttribute("data-posisi", "intip");
+  }
+
+  const peta = page.locator("#peta canvas.maplibregl-canvas");
+  for (const nama of ["Perbesar", "Perkecil", "Hadapkan ke utara"]) {
+    const sebelum = nama === "Hadapkan ke utara" ? null : await peta.screenshot();
+    await page.getByRole("button", { name: nama }).click();
+    await page.waitForTimeout(700);
+    if (sebelum) expect((await peta.screenshot()).equals(sebelum), nama).toBe(false);
+  }
+  tanpaGalat(page);
+});
+
+test("kecamatan, peringatan, gempa, dan cari", async ({ page }) => {
+  await buka(page);
+  const tempat = page.locator("#tempat");
+  const tutup = page.locator("#tutup-lembar");
+  const isi = page.locator("#isi-lembar");
+
+  await page.locator("#peringatan-aktif").click();
+  await expect(isi).toContainText("Uraian contoh untuk tes.");
+  await expect(isi).toContainText("Keparahan");
+  await expect(isi.getByRole("link", { name: "Lihat peringatan resmi di BMKG" })).toHaveAttribute("href", /bmkg\.go\.id/);
+  await page.waitForTimeout(400);
+  await potret(page, "peringatan");
+  await isi.getByRole("button", { name: /^Mataram/ }).click();
+  await expect(tempat).toHaveText("Mataram, Kota Mataram");
+  for (const bagian of ["Peringatan dini", "Rincian jam ini", "Prakiraan berikutnya", "Gempa terakhir di sekitar Lombok", "Asal data"]) await expect(isi.getByRole("heading", { name: bagian })).toBeVisible();
+  await expect(isi).toContainText("bukan layanan peringatan resmi");
+  await page.waitForTimeout(1200);
+  await potret(page, "kecamatan");
+  expect(await kontrolKecil(page)).toEqual([]);
+  await tutup.click();
+  await expect(tempat).toHaveText("Pulau Lombok");
+  await expect(page.locator("#peringatan-aktif")).toBeFocused();
+
+  if (!lebar()) await page.locator("#pegangan").press("Enter");
+  await isi.locator("summary", { hasText: "Lombok Utara" }).click();
+  await isi.getByRole("button", { name: /^Pemenang/ }).click();
+  await expect(tempat).toHaveText("Pemenang, Lombok Utara");
+  await page.keyboard.press("Escape");
+  await expect(tempat).toHaveText("Pulau Lombok");
+
+  if (!lebar()) await page.locator("#pegangan").press("Enter");
+  await isi.getByRole("button", { name: /M4,1/ }).click();
+  await expect(page.locator("#bacaan-lembar")).toHaveText("M4,1");
+  await expect(isi).toContainText("III Lombok Utara (skala MMI)");
+  await page.waitForTimeout(500);
+  await potret(page, "gempa");
+  await page.keyboard.press("Escape");
+
+  await page.locator("#buka-cari").click();
+  const kolom = page.getByLabel("Nama desa atau kecamatan");
+  await expect(kolom).toBeFocused();
+  await kolom.fill("batulayar");
+  await expect(isi.getByRole("status")).toContainText("tempat ditemukan");
+  await page.waitForTimeout(300);
+  await potret(page, "cari");
+  await kolom.press("Enter");
+  await expect(tempat).toHaveText("Batu Layar, Lombok Barat");
+  await page.locator("#buka-cari").click();
+  await kolom.fill("zzzz");
+  await expect(isi.getByRole("status")).toContainText('Tidak ada tempat di Lombok yang cocok dengan "zzzz"');
+  await page.keyboard.press("Escape");
+  await expect(tempat).toHaveText("Pulau Lombok");
+
+  const peta = (await page.locator("#wadah-peta").boundingBox())!;
+  await page.waitForTimeout(1200);
+  await page.mouse.click(peta.x + peta.width * 0.5, peta.y + peta.height * 0.5);
+  await expect(tempat).not.toHaveText("Pulau Lombok");
+  tanpaGalat(page);
+});
+
+test("setelan mengubah peta dan tersimpan", async ({ page }) => {
+  await buka(page);
+  await page.locator("#buka-atur").click();
+  const peta = page.locator("#peta canvas.maplibregl-canvas");
+  await expect(page.getByRole("group", { name: "Lapisan peta" })).toBeVisible();
+  await page.waitForTimeout(400);
+  await potret(page, "setelan");
+  expect(await kontrolKecil(page)).toEqual([]);
+
+  if (!lebar()) for (let i = 0; i < 2; i++) await page.locator("#pegangan").press("Enter");
+  for (const nama of ["Prakiraan cuaca per kecamatan", "Gempa di sekitar Lombok", "Wilayah peringatan dini"]) {
+    const kotak = page.getByLabel(nama);
+    await page.waitForTimeout(500);
+    const sebelum = await peta.screenshot();
+    await kotak.evaluate((e: HTMLInputElement) => e.click());
+    await page.waitForTimeout(500);
+    expect((await peta.screenshot()).equals(sebelum), nama).toBe(false);
+    await expect(kotak).not.toBeChecked();
+    await kotak.evaluate((e: HTMLInputElement) => e.click());
+  }
+  if (!lebar()) await page.locator("#pegangan").press("Enter");
+  for (const [label, tema] of [["Gelap", "malam"], ["Terang", "siang"]] as const) {
+    await page.getByLabel(label, { exact: true }).check();
+    await expect(page.locator("html")).toHaveAttribute("data-tema", tema);
+  }
+  for (const nilai of ["ringan", "sedang", "tinggi", "otomatis"]) {
+    await page.locator(`input[value="${nilai}"][name="kualitas"]`).check();
+    await expect(page.locator('input[name="kualitas"][value="otomatis"] + span')).toContainText("kini");
+  }
+  await page.getByLabel("Gelap", { exact: true }).check();
+  await page.reload();
+  await expect(page.locator("html")).toHaveAttribute("data-tema", "malam");
+  tanpaGalat(page);
+});
+
+test("ukur kelancaran menghasilkan angka dan bisa disalin", async ({ page, context }) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await buka(page);
+  await page.locator("#buka-atur").click();
+  await page.locator("#mulai-ukur").click();
+  await expect(page.locator("#hasil")).toContainText(/Median \d+ fps/, { timeout: 25_000 });
+  await page.locator("#salin").click();
+  await expect(page.locator("#salin")).toHaveText("Hasil tersalin");
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toMatch(/Median \d+ fps/);
+  tanpaGalat(page);
+});
+
+test("keadaan kosong tidak menyebut aman", async ({ page }) => {
+  await buka(page, KOSONG);
+  await expect(page.locator("#peringatan-aktif")).toBeHidden();
+  await expect(page.locator("#bacaan-lembar")).toHaveText("Belum ada data");
+  if (!lebar()) await page.locator("#pegangan").press("Enter");
+  const isi = page.locator("#isi-lembar");
+  await expect(isi).toContainText("Tidak ada peringatan untuk Lombok pada daftar BMKG untuk 12.30 WITA. Dicek");
+  await expect(isi).toContainText("Belum ada data gempa dalam 500 km");
+  await expect(page.locator("body")).not.toContainText(/\baman\b/i);
+  await page.waitForTimeout(300);
+  await potret(page, "kosong");
+  tanpaGalat(page);
+});
+
+test("keadaan memuat dan data terlambat ditulis apa adanya", async ({ page }) => {
+  await pasangContoh(page, LAMA, "gagal");
+  let lepas = () => {};
+  const tahan = new Promise<void>((selesai) => (lepas = selesai));
+  await page.route("**/api/*", async (rute) => {
+    await tahan;
+    await rute.fallback();
+  });
+  await page.goto("/");
+  await expect(page.locator("#ket-lembar")).toHaveText("Mengambil prakiraan BMKG");
+  if (!lebar()) await page.locator("#pegangan").press("Enter");
+  await expect(page.locator("#isi-lembar")).toContainText("Mengambil data peringatan dini dari BMKG");
+  await potret(page, "memuat");
+  lepas();
+  await expect(page.locator('#isi-lembar [data-status="terlambat"]')).toHaveCount(3);
+  await expect(page.locator("#isi-lembar")).toContainText("diambil 09.30 WITA");
+});
+
+test("semua sumber gagal tetap memberi jalan keluar", async ({ page }) => {
+  await buka(page, "gagal", "gagal");
+  if (!lebar()) await page.locator("#pegangan").press("Enter");
+  const isi = page.locator("#isi-lembar");
+  await expect(isi).toContainText("Data peringatan dini gagal diambil. Dicoba lagi otomatis", { timeout: 15_000 });
+  await expect(page.locator('#isi-lembar [data-status="gagal"]')).toHaveCount(3);
+  await expect(isi.getByRole("link", { name: "Lihat peringatan dini di BMKG" })).toBeVisible();
+  await expect(page.locator("body")).not.toContainText(/\baman\b/i);
+  await potret(page, "data-gagal");
+});
+
+test("hujan hanya saat prakiraan hujan, dan diam bila gerak dikurangi", async ({ page }) => {
+  await buka(page);
+  await page.locator("#buka-atur").click();
+  await page.locator('input[value="tinggi"]').check();
+  await page.locator("#buka-cari").click();
+  await page.getByLabel("Nama desa atau kecamatan").fill("Mataram");
+  await page.getByLabel("Nama desa atau kecamatan").press("Enter");
+  const ket = page.locator("#ket-lembar");
+  const terlihat = { hujan: false, kering: false };
+  for (const menit of [540, 720, 900, 1080]) {
+    await page.locator("#penggeser").fill(String(menit));
+    await page.waitForTimeout(400);
+    const hujan = /Hujan/.test((await ket.textContent())!);
+    terlihat[hujan ? "hujan" : "kering"] = true;
+    await expect(page.locator("canvas.hujan")).toHaveCount(hujan ? 1 : 0);
+    if (hujan) await potret(page, "hujan");
+  }
+  expect(terlihat).toEqual({ hujan: true, kering: true });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  for (const menit of [540, 720, 900, 1080]) {
+    await page.locator("#penggeser").fill(String(menit));
+    await page.waitForTimeout(200);
+    await expect(page.locator("canvas.hujan")).toHaveCount(0);
+  }
+});
+
+test("teks 200% dan layar 320 tidak memotong isi", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await buka(page);
+  await tanpaLuberan(page);
+  await potret(page, "320");
+  await page.addStyleTag({ content: "html{font-size:200%}" });
+  await page.waitForTimeout(400);
+  await tanpaLuberan(page);
+  await page.locator("#sekarang").scrollIntoViewIfNeeded();
+  await expect(page.locator("#sekarang")).toBeVisible();
+  await potret(page, "teks-200");
+});
+
+test("urutan Tab mengikuti urutan tampilan", async ({ page }) => {
+  await buka(page);
+  await page.locator("body").press("Tab");
+  await expect(page.locator(".lompat")).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(page.locator("#penggeser")).toBeFocused();
+  // Tombol Sekarang baru aktif, dan masuk urutan Tab, setelah waktunya digeser.
+  await page.keyboard.press("ArrowRight");
+  await page.locator("body").evaluate(() => (document.activeElement as HTMLElement).blur());
+  const jejak: string[] = [];
+  for (let i = 0; i < 40 && jejak.at(-1) !== "penggeser"; i++) {
+    await page.keyboard.press("Tab");
+    jejak.push(
+      await page.evaluate(() => {
+        const e = document.activeElement as HTMLElement;
+        return e.id || e.className || e.textContent || "";
+      }),
+    );
+  }
+  const urut = ["buka-cari", "buka-atur", "peringatan-aktif", "maplibregl-ctrl-zoom-in", ...(lebar() ? [] : ["pegangan"]), "sekarang", "penggeser"].map((id) => jejak.indexOf(id));
+  expect(urut.every((n) => n >= 0), jejak.join(" > ")).toBe(true);
+  expect(urut).toEqual([...urut].sort((a, b) => a - b));
+});
+
+test("ubin yang gagal sesaat dicoba ulang tanpa pesan", async ({ page }) => {
+  let ditolak = 0;
+  await page.route("https://tiles.maps.eox.at/**", (rute) => (ditolak++ < 3 ? rute.abort() : rute.continue()));
+  await buka(page);
+  await page.waitForTimeout(4000);
+  await expect(page.locator("#pesan")).toBeHidden();
+  expect(ditolak).toBeGreaterThan(3);
+});
+
+test("citra yang terus gagal disebutkan namanya", async ({ page }) => {
+  await pasangContoh(page, LENGKAP);
+  await page.route("https://tiles.maps.eox.at/**", (rute) => rute.abort());
+  await page.goto("/");
+  await expect(page.locator("#isi-pesan")).toHaveText(/citra satelit/, { timeout: 25_000 });
+  await potret(page, "citra-gagal");
+  await Promise.all([page.waitForEvent("load"), page.locator("#muat-ulang").click()]);
+});
+
+test("tanpa WebGL2 datanya tetap bisa dibaca", async ({ page }) => {
+  await pasangContoh(page, LENGKAP);
+  await page.addInitScript(() => {
+    const asli = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, jenis: string, ...sisa: unknown[]) {
+      return jenis.startsWith("webgl") ? null : (asli as Function).call(this, jenis, ...sisa);
+    } as typeof asli;
+  });
+  await page.goto("/");
+  await expect(page.locator("#isi-pesan")).toHaveText(/WebGL2 tidak tersedia/);
+  await page.locator("#isi-lembar summary", { hasText: "Lombok Utara" }).click();
+  await page.locator("#isi-lembar").getByRole("button", { name: /^Bayan/ }).click();
+  await expect(page.locator("#tempat")).toHaveText("Bayan, Lombok Utara");
+  await potret(page, "tanpa-webgl");
+  await page.locator("#buka-atur").click();
+  await expect(page.locator("#mulai-ukur")).toBeDisabled();
+});
+
+test("halaman sumber data memuat semua atribusi", async ({ page }) => {
+  await buka(page);
+  await page.getByRole("contentinfo").getByRole("link", { name: "Sumber data" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Sumber data dan lisensi");
+  for (const nama of ["BMKG", "EOX IT Services GmbH", "Mapterhorn", "OpenFreeMap", "OpenStreetMap", "wilayah_boundaries", "SunCalc", "MapLibre", "Archivo"]) await expect(page.locator("main")).toContainText(nama);
+  await tanpaLuberan(page);
+  await potret(page, "sumber");
+  await page.getByRole("link", { name: "Kembali ke peta" }).click();
+  await expect(page.locator("#penggeser")).toBeVisible();
+});

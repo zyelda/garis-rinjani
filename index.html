@@ -3,24 +3,32 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <title>Garis Rinjani, prototipe peta 3D Lombok</title>
-    <meta name="description" content="Prototipe peta 3D Pulau Lombok untuk menguji medan, cahaya matahari, dan kelancaran di HP." />
-    <meta name="robots" content="noindex" />
+    <title>Garis Rinjani, peta hidup Pulau Lombok</title>
+    <meta name="description" content="Peta 3D Pulau Lombok yang mengikuti matahari, dengan prakiraan cuaca, peringatan dini, dan gempa dari BMKG." />
     <meta name="theme-color" content="#E9ECE7" />
-    <link rel="icon" href="data:," />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="icon" href="/ikon/ikon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/ikon/ikon-192.png" />
     <link rel="preconnect" href="https://tiles.maps.eox.at" crossorigin />
     <link rel="preconnect" href="https://tiles.mapterhorn.com" crossorigin />
   </head>
   <body>
     <a class="lompat" href="#penggeser">Lompat ke kontrol waktu</a>
 
-    <header class="kepala">
-      <h1>Garis Rinjani</h1>
-      <p id="keadaan"></p>
-      <p id="fps" class="meta">Geser peta untuk melihat fps</p>
+    <header id="atas" class="atas">
+      <div class="papan">
+        <div class="nama">
+          <h1>Garis Rinjani</h1>
+          <p id="tempat">Pulau Lombok</p>
+        </div>
+        <button id="buka-cari" type="button" class="tombol">Cari</button>
+        <button id="buka-atur" type="button" class="tombol">Setelan</button>
+      </div>
+      <button id="peringatan-aktif" type="button" class="peringatan-aktif" hidden></button>
+      <p id="luring" class="luring" role="status" hidden>Tidak ada koneksi. Yang tampil adalah data terakhir, lihat jam pengambilannya.</p>
     </header>
 
-    <main class="wadah-peta">
+    <main id="wadah-peta" class="wadah-peta">
       <div id="peta"></div>
       <div id="pesan" class="pesan" role="status">
         <p id="isi-pesan">Mengambil citra satelit dan medan Lombok</p>
@@ -28,38 +36,41 @@
       </div>
     </main>
 
+    <div class="ruang-lembar">
+      <section id="lembar" class="lembar" data-posisi="intip" aria-labelledby="judul-lembar">
+        <div id="kepala-lembar" class="kepala-lembar">
+          <button id="pegangan" type="button" class="pegangan-lembar"></button>
+          <div class="bacaan-utama">
+            <h2 id="judul-lembar" tabindex="-1">Prakiraan cuaca</h2>
+            <p id="bacaan-lembar" class="bacaan"></p>
+            <p id="ket-lembar">Mengambil prakiraan BMKG</p>
+          </div>
+          <button id="tutup-lembar" type="button" class="tombol" hidden>Tutup</button>
+        </div>
+        <div id="isi-lembar" class="isi-lembar"></div>
+      </section>
+    </div>
+
     <section class="waktu" aria-labelledby="judul-waktu">
       <div class="baris-waktu">
-        <h2 id="judul-waktu"><label for="penggeser">Jam di Lombok</label></h2>
-        <output id="jam" class="bacaan" for="penggeser"></output>
+        <div class="teks-waktu">
+          <h2 id="judul-waktu"><label for="penggeser">Jam di Lombok</label></h2>
+          <output id="jam" class="bacaan" for="penggeser"></output>
+          <p id="fase" class="meta"></p>
+        </div>
         <button id="sekarang" type="button" class="tombol">Sekarang</button>
       </div>
-      <input id="penggeser" type="range" min="0" max="1435" step="5" />
-    </section>
-
-    <details class="ukur" id="ukur">
-      <summary>Kualitas dan pengukuran</summary>
-      <div class="isi-ukur">
-        <fieldset>
-          <legend>Kualitas peta</legend>
-          <div class="pilihan">
-            <label><input type="radio" name="kualitas" value="otomatis" checked /><span id="teks-otomatis">Otomatis</span></label>
-            <label><input type="radio" name="kualitas" value="tinggi" /><span>Tinggi, 3D paling tajam</span></label>
-            <label><input type="radio" name="kualitas" value="sedang" /><span>Sedang, 3D</span></label>
-            <label><input type="radio" name="kualitas" value="ringan" /><span>Ringan, 2D</span></label>
-          </div>
-        </fieldset>
-        <button id="mulai-ukur" type="button" class="tombol utama" disabled>Ukur kelancaran 12 detik</button>
-        <p id="hasil" class="hasil" role="status">Peta akan bergerak sendiri selama pengukuran, lalu hasilnya muncul di sini.</p>
-        <button id="salin" type="button" class="tombol" hidden>Salin hasil</button>
+      <div id="garis" class="garis">
+        <input id="penggeser" type="range" min="0" max="1435" step="5" />
       </div>
-    </details>
+    </section>
 
     <footer class="sumber">
       <p class="meta">
         <a href="https://cloudless.eox.at">EOxCloudless</a> by <a href="https://eox.at">EOX IT Services GmbH</a> (Contains modified Copernicus Sentinel data 2024).
-        <a href="https://mapterhorn.com/attribution">© Mapterhorn</a>.
-        <a href="https://openfreemap.org">OpenFreeMap</a>, <a href="https://www.openmaptiles.org/">© OpenMapTiles</a>, data <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>.
+        <a href="https://mapterhorn.com/attribution">© Mapterhorn</a>,
+        <a href="https://openfreemap.org">OpenFreeMap</a>, <a href="https://www.openmaptiles.org/">© OpenMapTiles</a>, <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>, BMKG.
+        <a href="/sumber">Sumber data</a>
       </p>
     </footer>
 

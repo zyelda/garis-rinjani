@@ -1,0 +1,95 @@
+@font-face {
+  font-family: Archivo;
+  src: url("@fontsource-variable/archivo/files/archivo-latin-standard-normal.woff2") format("woff2");
+  font-weight: 100 900;
+  font-stretch: 62% 125%;
+  font-display: swap;
+}
+
+:root {
+  --permukaan: #e9ece7;
+  --permukaan-naik: #f6f7f3;
+  --tinta: #14231f;
+  --redup: #4f5f59;
+  --garis: #b9c2bb;
+  --aksen: #1b6470;
+  --di-aksen: #f6f7f3;
+  --waspada: #7a5400;
+  --siaga: #9a3f00;
+  --awas: #a32018;
+  --atas-aman: env(safe-area-inset-top, 0px);
+  --bawah-aman: env(safe-area-inset-bottom, 0px);
+  color-scheme: light;
+}
+
+:root[data-tema="malam"] {
+  --permukaan: #101b1a;
+  --permukaan-naik: #1a2826;
+  --tinta: #dde5df;
+  --redup: #9aaba4;
+  --garis: #34443f;
+  --aksen: #7cc4c9;
+  --di-aksen: #101b1a;
+  --waspada: #f2c14e;
+  --siaga: #f58a3c;
+  --awas: #ff6b57;
+  color-scheme: dark;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--permukaan);
+  color: var(--tinta);
+  font: 400 1rem/1.5 Archivo, system-ui, sans-serif;
+}
+
+h1,
+h2,
+h3,
+p,
+dl,
+dd,
+ul,
+fieldset {
+  margin: 0;
+  padding: 0;
+}
+
+a {
+  color: var(--aksen);
+}
+
+button,
+summary,
+label,
+input[type="radio"],
+input[type="checkbox"],
+input[type="range"] {
+  cursor: pointer;
+}
+
+:disabled {
+  cursor: not-allowed;
+}
+
+:focus-visible {
+  outline: 3px solid var(--aksen);
+  outline-offset: 2px;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+.meta {
+  color: var(--redup);
+  font-size: 0.8125rem;
+  line-height: 1.4;
+  font-feature-settings: "tnum" 1;
+}

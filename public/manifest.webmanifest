@@ -1,0 +1,16 @@
+{
+  "name": "Garis Rinjani",
+  "short_name": "Garis Rinjani",
+  "description": "Peta 3D Pulau Lombok yang mengikuti matahari, dengan prakiraan cuaca, peringatan dini, dan gempa dari BMKG.",
+  "lang": "id",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#101B1A",
+  "theme_color": "#101B1A",
+  "icons": [
+    { "src": "/ikon/ikon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/ikon/ikon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/ikon/ikon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

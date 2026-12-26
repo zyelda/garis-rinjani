@@ -7,6 +7,12 @@ export interface PosisiMatahari {
   azimut: number;
 }
 
+export interface PosisiBulan {
+  ketinggian: number;
+  terang: number;
+  fase: number;
+}
+
 export interface Cahaya {
   terangCitra: number;
   dasarCitra: number;
@@ -20,6 +26,12 @@ export interface Cahaya {
 export function posisiMatahari(waktu: Date): PosisiMatahari {
   const { altitude, azimuth } = SunCalc.getPosition(waktu, PUSAT_LOMBOK.lintang, PUSAT_LOMBOK.bujur);
   return { ketinggian: altitude, azimut: (azimuth + 360) % 360 };
+}
+
+export function posisiBulan(waktu: Date): PosisiBulan {
+  const { altitude } = SunCalc.getMoonPosition(waktu, PUSAT_LOMBOK.lintang, PUSAT_LOMBOK.bujur);
+  const { fraction, phase } = SunCalc.getMoonIllumination(waktu);
+  return { ketinggian: altitude, terang: fraction, fase: phase };
 }
 
 export function namaFase(posisi: PosisiMatahari): string {
@@ -66,18 +78,23 @@ function campurWarna(a: Rgb, b: Rgb, t: number): string {
   return `rgb(${a.map((nilai, i) => Math.round(campur(nilai, b[i]!, t))).join(",")})`;
 }
 
-export function cahayaUntuk(ketinggian: number): Cahaya {
+// Bulan hanya menambah sedikit terang, dan hanya saat matahari sudah jauh di bawah ufuk.
+const TAMBAHAN_BULAN = 0.1;
+
+export function cahayaUntuk(ketinggian: number, bulan?: PosisiBulan): Cahaya {
   const h = Math.min(90, Math.max(-18, ketinggian));
   const atas = Math.max(1, TITIK.findIndex((titik) => titik.h >= h));
   const a = TITIK[atas - 1]!;
   const b = TITIK[atas]!;
   const t = (h - a.h) / (b.h - a.h);
+  const gelap = Math.min(1, Math.max(0, (-6 - ketinggian) / 6));
+  const sinarBulan = bulan && bulan.ketinggian > 0 ? bulan.terang * Math.sin((bulan.ketinggian * Math.PI) / 180) * gelap * TAMBAHAN_BULAN : 0;
   return {
-    terangCitra: campur(a.terang, b.terang, t),
+    terangCitra: campur(a.terang, b.terang, t) + sinarBulan,
     dasarCitra: campur(a.dasar, b.dasar, t),
     saturasiCitra: campur(a.saturasi, b.saturasi, t),
     kekuatanBayangan: campur(a.bayangan, b.bayangan, t),
-    selubungMalam: campur(a.selubung, b.selubung, t),
+    selubungMalam: campur(a.selubung, b.selubung, t) - sinarBulan,
     langit: campurWarna(a.langit, b.langit, t),
     cakrawala: campurWarna(a.cakrawala, b.cakrawala, t),
   };
