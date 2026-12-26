@@ -67,6 +67,7 @@ export interface SumberPesawat {
   url: string;
   atribusi: string;
   urai: (isi: unknown) => Pesawat[];
+  kunci?: { rahasia: "ADSBLOL_KEY"; header: string };
 }
 
 export const SUMBER_PESAWAT: SumberPesawat[] = [
@@ -81,6 +82,8 @@ export const SUMBER_PESAWAT: SumberPesawat[] = [
     url: "https://api.adsb.lol/v2/point/-8.65/116.32/60",
     atribusi: "Data pesawat: adsb.lol, https://adsb.lol",
     urai: dariReadsb,
+    // Tanpa key, kuota dihitung per IP, dan IP Worker dipakai bersama pengguna Cloudflare lain.
+    kunci: { rahasia: "ADSBLOL_KEY", header: "x-api-key" },
   },
   {
     nama: "OpenSky",

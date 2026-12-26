@@ -3,6 +3,7 @@ import { SUMBER_PESAWAT, type Pesawat, type SumberPesawat } from "./pesawat";
 
 export interface Env {
   PEMANTAU: DurableObjectNamespace<Pemantau>;
+  ADSBLOL_KEY?: string;
 }
 
 interface Hasil {
@@ -25,6 +26,7 @@ interface CatatanUji extends Record<string, SqlStorageValue> {
 
 const UMUR_CACHE_MS = 30_000;
 const BATAS_TUNGGU_MS = 8_000;
+const JEDA_DITOLAK_MS = 15 * 60 * 1000;
 const SIMPAN_MS = 7 * 24 * 60 * 60 * 1000;
 
 const jumlahItem = (isi: string) => isi.split("<item>").length - 1;
@@ -35,9 +37,9 @@ const UJI_LAIN: { nama: string; url: string; hitung: (isi: string) => number }[]
   { nama: "ANTARA lombok-barat", url: "https://mataram.antaranews.com/rss/kabar-ntb-lombok-barat.xml", hitung: jumlahItem },
 ];
 
-const ambil = (url: string) =>
+const ambil = (url: string, tambahan: Record<string, string> = {}) =>
   fetch(url, {
-    headers: { "User-Agent": "peta-nonkomersial/0.1", Accept: "application/json, application/xml, text/xml" },
+    headers: { ...tambahan, "User-Agent": "peta-nonkomersial/0.1", Accept: "application/json, application/xml, text/xml" },
     signal: AbortSignal.timeout(BATAS_TUNGGU_MS),
   });
 
@@ -46,6 +48,7 @@ const ambil = (url: string) =>
 export class Pemantau extends DurableObject<Env> {
   private terakhir: { pada: number; hasil: Hasil } | null = null;
   private berjalan: Promise<Hasil> | null = null;
+  private jeda = new Map<string, number>();
 
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env);
@@ -62,6 +65,7 @@ export class Pemantau extends DurableObject<Env> {
 
   private async ambilPesawat(): Promise<Hasil> {
     for (const sumber of SUMBER_PESAWAT) {
+      if ((this.jeda.get(sumber.nama) ?? 0) > Date.now()) continue;
       const { catatan, data } = await this.cobaPesawat(sumber);
       if (!data) {
         this.simpan([catatan]);
@@ -91,9 +95,16 @@ export class Pemantau extends DurableObject<Env> {
     const pada = Date.now();
     const catatan: CatatanUji = { pada, sumber: sumber.nama, kode: 0, ms: 0, jumlah: null, catatan: "" };
     try {
-      const respons = await ambil(sumber.url);
+      const nilai = sumber.kunci && this.env[sumber.kunci.rahasia];
+      const respons = await ambil(sumber.url, nilai ? { [sumber.kunci!.header]: nilai } : {});
       catatan.kode = respons.status;
-      if (!respons.ok) throw new Error(`HTTP ${respons.status}`);
+      if (!respons.ok) {
+        const tunggu = Number(respons.headers.get("retry-after")) * 1000;
+        if (respons.status === 403 || respons.status === 429) this.jeda.set(sumber.nama, pada + (tunggu || JEDA_DITOLAK_MS));
+        const isi = (await respons.text()).replace(/<[^>]*>|\s+/g, " ").trim();
+        throw new Error(`HTTP ${respons.status}, retry-after ${respons.headers.get("retry-after") ?? "tidak ada"}, ${isi.slice(0, 90)}`);
+      }
+      this.jeda.delete(sumber.nama);
       const data = sumber.urai(await respons.json());
       catatan.jumlah = data.length;
       catatan.catatan = data.slice(0, 5).map((p) => p.panggilan ?? p.hex).join(" ");
