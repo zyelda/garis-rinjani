@@ -7,7 +7,7 @@ import { GarisRinjani, type KejadianGaris } from "./garis";
 import { ikon, kodeHujan } from "./ikon";
 import { bacaPerangkat, setingkatDiBawah, tingkatAwal, type Tingkat } from "./kualitas";
 import { gelombangGempa, isiLapisan, kecamatanDi, pasangLapisan, sorotKecamatan, tampilkanLapisan, type NamaLapisan } from "./lapisan";
-import { aturPosisi, posisiLembar, siapkanLembar, tinggiLembar } from "./lembar";
+import { aturPosisi, ruangTertutup, siapkanLembar } from "./lembar";
 import { cahayaUntuk, namaArah, namaFase, posisiBulan, posisiMatahari } from "./matahari";
 import { NAMA_LAPISAN } from "./nama";
 import { cariKecamatan, gambarPanel, saatMemilih, type Pilihan } from "./panel";
@@ -21,13 +21,16 @@ const penggeser = ambilEl<HTMLInputElement>("penggeser");
 const tombolSekarang = ambilEl<HTMLButtonElement>("sekarang");
 const tombolMuatUlang = ambilEl<HTMLButtonElement>("muat-ulang");
 const tombolPeringatan = ambilEl<HTMLButtonElement>("peringatan-aktif");
+const tombolKeSekarang = ambilEl<HTMLButtonElement>("ke-sekarang");
 const pesan = ambilEl("pesan");
 const gerakDikurangi = matchMedia("(prefers-reduced-motion: reduce)");
 const garis = new GarisRinjani(ambilEl("garis"));
 
 let waktu = new Date();
 let mengikutiSekarang = true;
-let pilihan: Pilihan = { jenis: "ringkasan" };
+// Isi lembar dari yang pertama dibuka. Kosong berarti lembar tertutup dan peta terlihat penuh.
+let tumpukan: Pilihan[] = [];
+const terbuka = (): Pilihan | null => tumpukan.at(-1) ?? null;
 let versiData = 0;
 let peta: ReturnType<typeof buatPeta> | null = null;
 let gayaSiap = false;
@@ -81,9 +84,10 @@ let hujan: typeof import("./hujan") | null = null;
 let kekuatanHujan = 0;
 async function perbaruiHujan(): Promise<void> {
   const pusat = peta?.getCenter();
+  const kini = terbuka();
   const kode =
-    pilihan.jenis === "kecamatan"
-      ? pilihan.kode
+    kini?.jenis === "kecamatan"
+      ? kini.kode
       : pusat && [...KECAMATAN].sort((a, b) => Math.hypot(a.lon - pusat.lng, a.lat - pusat.lat) - Math.hypot(b.lon - pusat.lng, b.lat - pusat.lat))[0]!.kode;
   const cuaca = kode ? (langkahPada(kode, waktu)?.[2] ?? null) : null;
   const boleh = tingkat === "tinggi" && setelan.lapisan.cuaca && !gerakDikurangi.matches && siapDalamMs !== null && !sedangUkur;
@@ -115,9 +119,12 @@ function tampilkan(): void {
   penggeser.value = String(menit);
   penggeser.setAttribute("aria-valuetext", `${jamWita(waktu)}, ${fase}${Math.abs(beda) < 5 ? "" : beda > 0 ? ", bagian prakiraan" : ", sudah lewat"}`);
   tombolSekarang.disabled = mengikutiSekarang;
+  tombolKeSekarang.hidden = mengikutiSekarang || tumpukan.length > 0;
+  tombolKeSekarang.textContent = `Peta jam ${jamWita(waktu)}, kembali ke sekarang`;
   terapkanTema(siang);
   garis.gambar({ waktu, ketinggianMatahari: matahari.ketinggian, bulan, kejadian: kejadianHariIni(), slotTerekam: keadaan.arsip?.slotHariIni ?? null });
-  gambarPanel(pilihan, waktu, versiData);
+  const kini = terbuka();
+  if (kini) gambarPanel(kini, waktu, versiData);
   if (peta && gayaSiap) terapkanCahaya(peta, matahari, cahayaUntuk(matahari.ketinggian, bulan));
   perbaruiLapisan(!siang);
   void perbaruiHujan();
@@ -155,48 +162,89 @@ function pakaiTingkat(baru: Tingkat): void {
   void perbaruiHujan();
 }
 
-// Di HP bagian atas dan lembar menutupi peta, jadi tujuan ditaruh di tengah bagian yang terlihat.
-function ruangTerlihat() {
-  const bawah = tinggiLembar();
-  return { top: bawah ? ambilEl("atas").offsetHeight : 0, right: 0, bottom: bawah, left: 0 };
-}
+const lamaGerak = () => (gerakDikurangi.matches ? 0 : 900);
+
+type Kamera = Pick<ReturnType<typeof kameraPulau>, "zoom" | "bearing"> & { center: [number, number] };
+let kameraSebelum: Kamera | null = null;
 
 function arahkanKe(letak: [number, number], zoom: number): void {
-  peta?.easeTo({ center: letak, zoom, padding: ruangTerlihat(), duration: gerakDikurangi.matches ? 0 : 900 });
+  peta?.easeTo({ center: letak, zoom, padding: ruangTertutup(), duration: lamaGerak() });
+}
+
+// Pandangan semula dikembalikan, kecuali petanya sudah digeser sendiri selama lembar terbuka.
+function pulihkanKamera(): void {
+  peta?.easeTo({ ...kameraSebelum, padding: ruangTertutup(), duration: lamaGerak() });
+}
+
+let dalamRiwayat = 0;
+let menungguRiwayat = false;
+
+// Tiap tingkat lembar punya satu langkah riwayat, supaya tombol Kembali di HP menutup lembar dan bukan situsnya.
+function samakanRiwayat(): void {
+  if (menungguRiwayat) return;
+  while (dalamRiwayat < tumpukan.length) history.pushState({ dalam: ++dalamRiwayat }, "");
+  if (dalamRiwayat > tumpukan.length) {
+    menungguRiwayat = true;
+    history.go(tumpukan.length - dalamRiwayat);
+  }
 }
 
 let fokusSebelum: HTMLElement | null = null;
-let sedangKembali = false;
 
 function pilih(baru: Pilihan, letak?: [number, number]): void {
-  if (pilihan.jenis === "ringkasan" && baru.jenis !== "ringkasan") {
+  const lama = terbuka();
+  if (!lama) {
     fokusSebelum = document.activeElement as HTMLElement | null;
-    if (!sedangKembali) history.pushState({ kartu: true }, "");
+    const pusat = peta?.getCenter();
+    kameraSebelum = peta && pusat ? { center: [pusat.lng, pusat.lat], zoom: peta.getZoom(), bearing: peta.getBearing() } : null;
   }
-  pilihan = baru;
-  // Di HP mendatar yang menggulung adalah lembarnya, bukan isinya.
-  ambilEl("lembar").scrollTop = 0;
-  if (peta && gayaSiap) sorotKecamatan(peta, baru.jenis === "kecamatan" ? baru.kode : "");
-  if (baru.jenis === "cari" || baru.jenis === "atur") {
-    void bukaAlat(baru.jenis);
+  if (!lama || baru.jenis === "ringkasan") tumpukan = [baru];
+  else if (lama.jenis === "ringkasan") tumpukan.push(baru);
+  else tumpukan[tumpukan.length - 1] = baru;
+  samakanRiwayat();
+  bukaLembar(letak);
+}
+
+function mundur(): void {
+  tumpukan.pop();
+  samakanRiwayat();
+  bukaLembar();
+}
+
+function tutupSemua(): void {
+  tumpukan = [];
+  samakanRiwayat();
+  bukaLembar();
+}
+
+function bukaLembar(letak?: [number, number]): void {
+  const kini = terbuka();
+  for (const [id, jenis] of [["buka-menu", "ringkasan"], ["buka-cari", "cari"], ["buka-atur", "atur"]] as const) ambilEl(id).setAttribute("aria-expanded", String(kini?.jenis === jenis));
+  ambilEl("tutup-lembar").textContent = tumpukan.length > 1 ? "Kembali" : "Tutup";
+  ambilEl("waktu").hidden = kini?.jenis !== "ringkasan" && kini?.jenis !== "kecamatan";
+  if (peta && gayaSiap) sorotKecamatan(peta, kini?.jenis === "kecamatan" ? kini.kode : "");
+  if (!kini) {
+    aturPosisi("tutup");
+    tampilkan();
+    if (fokusSebelum?.isConnected) fokusSebelum.focus({ preventScroll: true });
+    fokusSebelum = null;
+    pulihkanKamera();
+    return;
+  }
+  if (kini.jenis === "cari" || kini.jenis === "atur") {
+    void bukaAlat(kini.jenis);
     return;
   }
   tampilkan();
-  if (baru.jenis === "ringkasan") {
-    aturPosisi("intip");
-    if (fokusSebelum?.isConnected) fokusSebelum.focus({ preventScroll: true });
-    fokusSebelum = null;
-    peta?.easeTo({ ...kameraPulau(peta), padding: { top: 0, right: 0, bottom: 0, left: 0 }, duration: gerakDikurangi.matches ? 0 : 900 });
-    return;
-  }
   aturPosisi("setengah");
   ambilEl("judul-lembar").focus({ preventScroll: true });
-  if (baru.jenis === "kecamatan") {
-    const k = cariKecamatan(baru.kode);
+  if (kini.jenis === "ringkasan") pulihkanKamera();
+  if (kini.jenis === "kecamatan") {
+    const k = cariKecamatan(kini.kode);
     arahkanKe(letak ?? [k.lon, k.lat], letak ? 12 : 10.5);
   }
-  if (baru.jenis === "peringatan") {
-    const p = keadaan.peringatan?.data.find((d) => d.id === baru.id);
+  if (kini.jenis === "peringatan") {
+    const p = keadaan.peringatan?.data.find((d) => d.id === kini.id);
     if (p) {
       waktuTerlihat(p.berlaku, p.habis);
       const kena = p.kecamatan.map(cariKecamatan);
@@ -204,22 +252,13 @@ function pilih(baru: Pilihan, letak?: [number, number]): void {
       if (kena.length) arahkanKe([tengah(kena.map((k) => k.lon)), tengah(kena.map((k) => k.lat))], 9);
     }
   }
-  if (baru.jenis === "gempa") {
-    const g = gempaDekat().find((d) => kunciGempa(d) === baru.kunci);
+  if (kini.jenis === "gempa") {
+    const g = gempaDekat().find((d) => kunciGempa(d) === kini.kunci);
     if (g && peta && gayaSiap) {
       arahkanKe([g.bujur, g.lintang], 8);
       if (!gerakDikurangi.matches) gelombangGempa(peta, g);
     }
   }
-}
-
-// Kartu punya langkah riwayat sendiri, supaya tombol Kembali di HP menutup kartu dan bukan situsnya.
-function tutupKartu(): void {
-  if (history.state?.kartu && !sedangKembali) {
-    sedangKembali = true;
-    history.back();
-  }
-  pilih({ jenis: "ringkasan" });
 }
 
 // Peringatan yang sudah lewat hanya tampak di peta kalau jamnya ikut dipindah ke masa berlakunya.
@@ -240,18 +279,19 @@ const muatUlangHalaman = () => {
 
 async function bukaAlat(jenis: "cari" | "atur"): Promise<void> {
   gambarPanel({ jenis }, waktu, versiData);
+  ambilEl("tempat").textContent = "";
   ambilEl("judul-lembar").textContent = jenis === "cari" ? "Cari tempat" : "Setelan";
   ambilEl("bacaan-lembar").textContent = "";
   ambilEl("ket-lembar").textContent = "";
-  ambilEl("tutup-lembar").hidden = false;
   aturPosisi(jenis === "cari" ? "penuh" : "setengah");
   if (jenis === "cari") {
     const cari = await import("./cari").catch(muatUlangHalaman);
-    if (cari && pilihan.jenis === "cari") cari.bukaCari(pilih);
+    if (cari && terbuka()?.jenis === "cari") cari.bukaCari(pilih);
     return;
   }
+  pulihkanKamera();
   const atur = await import("./atur").catch(muatUlangHalaman);
-  if (!atur || pilihan.jenis !== "atur") return;
+  if (!atur || terbuka()?.jenis !== "atur") return;
   atur.bukaAtur({
     peta,
     tingkat: () => tingkat,
@@ -262,16 +302,27 @@ async function bukaAlat(jenis: "cari" | "atur"): Promise<void> {
       if (peta && gayaSiap) for (const nama of Object.keys(NAMA_LAPISAN) as NamaLapisan[]) tampilkanLapisan(peta, nama, setelan.lapisan[nama]);
       void perbaruiHujan();
     },
+    gerakkan: (ke) => {
+      if (!peta) return;
+      kameraSebelum = null;
+      const gerak = { duration: lamaGerak() / 3 };
+      if (ke === "dekat") peta.zoomIn(gerak);
+      else if (ke === "jauh") peta.zoomOut(gerak);
+      else if (ke === "utara") peta.easeTo({ bearing: 0, ...gerak });
+      else peta.easeTo({ ...kameraPulau(peta), padding: ruangTertutup(), duration: lamaGerak() });
+    },
     // Lembar yang terbuka menutupi peta dan membuat angka fps tidak mewakili pemakaian biasa.
     sebelumUkur: () => {
       sedangUkur = true;
       void perbaruiHujan();
-      aturPosisi("intip");
+      aturPosisi("tutup");
+      peta?.setPadding(ruangTertutup());
     },
     sesudahUkur: () => {
       sedangUkur = false;
       void perbaruiHujan();
-      aturPosisi("setengah");
+      if (terbuka()) aturPosisi("setengah");
+      pulihkanKamera();
     },
   });
   ambilEl("judul-lembar").focus({ preventScroll: true });
@@ -307,8 +358,8 @@ function saatDataBerubah(): void {
 
 function mulaiPeta(): void {
   if (!document.createElement("canvas").getContext("webgl2")) {
-    tampilkanPesan("Browser ini tidak bisa menampilkan peta 3D (WebGL2 tidak tersedia). Datanya tetap bisa dibaca di daftar. Untuk peta, coba Chrome atau Safari versi terbaru.", true);
-    aturPosisi("setengah");
+    tampilkanPesan("Browser ini tidak bisa menampilkan peta 3D (WebGL2 tidak tersedia). Datanya tetap bisa dibaca di Menu. Untuk peta, coba Chrome atau Safari versi terbaru.", true);
+    pilih({ jenis: "ringkasan" });
     return;
   }
   const aktif = buatPeta(ambilEl("peta"));
@@ -336,7 +387,7 @@ function mulaiPeta(): void {
       return;
     }
     const daftar = [...new Set(sumber.map((id) => NAMA_SUMBER[id] ?? "sebagian peta"))].join(", ");
-    tampilkanPesan(navigator.onLine ? `Belum bisa mengambil ${daftar}. Periksa koneksi, lalu muat ulang.` : `Tidak ada koneksi, jadi ${daftar} belum tampil. Data terakhir tetap bisa dibaca di daftar.`, true);
+    tampilkanPesan(navigator.onLine ? `Belum bisa mengambil ${daftar}. Periksa koneksi, lalu muat ulang.` : `Tidak ada koneksi, jadi ${daftar} belum tampil. Data terakhir tetap bisa dibaca di Menu.`, true);
   });
 
   let sebelumnya = 0;
@@ -359,6 +410,9 @@ function mulaiPeta(): void {
     if (kecamatan) return pilih({ jenis: "kecamatan", kode: String(kecamatan.kode) });
     void kecamatanDi([e.lngLat.lng, e.lngLat.lat]).then((kode) => kode && pilih({ jenis: "kecamatan", kode }));
   });
+  aktif.on("movestart", (e) => {
+    if ("originalEvent" in e && e.originalEvent) kameraSebelum = null;
+  });
   aktif.on("moveend", () => void perbaruiHujan());
 }
 
@@ -380,30 +434,30 @@ penggeser.addEventListener("input", () => {
   waktu = padaMenitWita(waktu, Number(penggeser.value));
   jadwalkan();
 });
-tombolSekarang.addEventListener("click", kembaliKeSekarang);
+for (const tombol of [tombolSekarang, tombolKeSekarang]) tombol.addEventListener("click", kembaliKeSekarang);
 tombolMuatUlang.addEventListener("click", () => location.reload());
-ambilEl("buka-cari").addEventListener("click", () => pilih({ jenis: "cari" }));
-ambilEl("buka-atur").addEventListener("click", () => pilih({ jenis: "atur" }));
-ambilEl("tutup-lembar").addEventListener("click", tutupKartu);
+for (const [id, jenis] of [["buka-menu", "ringkasan"], ["buka-cari", "cari"], ["buka-atur", "atur"]] as const) {
+  ambilEl(id).addEventListener("click", () => (terbuka()?.jenis === jenis ? tutupSemua() : pilih({ jenis })));
+}
+ambilEl("tutup-lembar").addEventListener("click", mundur);
 history.replaceState(null, "");
-addEventListener("popstate", () => {
-  if (sedangKembali) {
-    // history.back() selesai belakangan. Kartu yang sudah dibuka lagi sebelum itu harus tetap terbuka.
-    sedangKembali = false;
-    if (pilihan.jenis !== "ringkasan") history.pushState({ kartu: true }, "");
-    return;
-  }
-  if (pilihan.jenis !== "ringkasan") pilih({ jenis: "ringkasan" });
+addEventListener("popstate", (e) => {
+  dalamRiwayat = (e.state as { dalam?: number } | null)?.dalam ?? 0;
+  // history.go() selesai belakangan, dan lembar bisa sudah dibuka lagi sebelum itu.
+  const olehPengunjung = !menungguRiwayat;
+  menungguRiwayat = false;
+  if (olehPengunjung && dalamRiwayat < tumpukan.length) {
+    tumpukan.length = dalamRiwayat;
+    bukaLembar();
+  } else samakanRiwayat();
 });
 document.addEventListener("keydown", (e) => {
-  if (e.key !== "Escape") return;
-  if (pilihan.jenis !== "ringkasan") tutupKartu();
-  else if (posisiLembar() !== "intip") aturPosisi("intip");
+  if (e.key === "Escape" && tumpukan.length) mundur();
 });
 document.addEventListener("visibilitychange", aturDetak);
 const kabarkanKoneksi = () => {
   ambilEl("luring").hidden = navigator.onLine;
-  if (!navigator.onLine && siapDalamMs === null) tampilkanPesan("Tidak ada koneksi, jadi peta belum bisa dimuat. Data terakhir tetap bisa dibaca di daftar.", true);
+  if (!navigator.onLine && siapDalamMs === null) tampilkanPesan("Tidak ada koneksi, jadi peta belum bisa dimuat. Data terakhir tetap bisa dibaca di Menu.", true);
 };
 addEventListener("online", () => {
   kabarkanKoneksi();
@@ -412,11 +466,11 @@ addEventListener("online", () => {
   if (siapDalamMs === null) tampilkanPesan("Koneksi kembali, mengambil citra satelit dan medan Lombok", false);
 });
 addEventListener("offline", kabarkanKoneksi);
-new ResizeObserver(([atas]) => document.documentElement.style.setProperty("--tinggi-atas", `${Math.ceil(atas!.target.getBoundingClientRect().height)}px`)).observe(ambilEl("atas"));
+new ResizeObserver(([atas]) => document.documentElement.style.setProperty("--dasar-atas", `${Math.ceil(atas!.target.getBoundingClientRect().bottom)}px`)).observe(ambilEl("atas"));
 
 saatMemilih(pilih);
-siapkanLembar();
-aturPosisi("intip");
+siapkanLembar(tutupSemua);
+aturPosisi("tutup");
 mulaiPeta();
 kabarkanKoneksi();
 mulaiData(saatDataBerubah);

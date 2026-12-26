@@ -4,6 +4,7 @@ test("tanpa jaringan, aplikasi tetap terbuka dengan data terakhir", async ({ pag
   expect((await page.goto("/"))!.status()).toBe(200);
   await page.evaluate(() => navigator.serviceWorker.ready);
   await page.reload();
+  await page.locator("#buka-menu").click();
   await expect(page.locator("#bacaan-lembar")).toHaveText(/°/, { timeout: 15_000 });
   await page.waitForTimeout(1500);
   const bacaan = await page.locator("#bacaan-lembar").textContent();
@@ -12,6 +13,7 @@ test("tanpa jaringan, aplikasi tetap terbuka dengan data terakhir", async ({ pag
   await expect(page.locator("#luring")).toBeVisible();
   await page.reload();
   await expect(page.locator("#luring")).toBeVisible();
+  await page.locator("#buka-menu").click();
   await expect(page.locator("#bacaan-lembar")).toHaveText(bacaan!);
   // Ubin yang masih ada di simpanan browser boleh tampil. Kalau tidak ada, pesannya harus menyebut koneksi.
   if (await page.locator("#pesan").isVisible()) await expect(page.locator("#isi-pesan")).toHaveText(/Tidak ada koneksi/);

@@ -13,65 +13,73 @@
     <link rel="preconnect" href="https://tiles.mapterhorn.com" crossorigin />
   </head>
   <body>
-    <a class="lompat" href="#penggeser">Lompat ke kontrol waktu</a>
-
     <header id="atas" class="atas">
-      <div class="papan">
-        <div class="nama">
-          <h1>Garis Rinjani</h1>
-          <p id="tempat">Pulau Lombok</p>
-        </div>
-        <button id="buka-cari" type="button" class="tombol">Cari</button>
-        <button id="buka-atur" type="button" class="tombol">Setelan</button>
-      </div>
+      <h1 class="hanya-dibaca">Garis Rinjani, peta Pulau Lombok</h1>
+      <nav class="ikon-atas" aria-label="Kontrol utama">
+        <button id="buka-menu" type="button" aria-label="Menu" title="Menu" aria-controls="lembar" aria-expanded="false">
+          <svg class="ikon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" /></svg>
+        </button>
+        <button id="buka-cari" type="button" aria-label="Cari tempat" title="Cari tempat" aria-controls="lembar" aria-expanded="false">
+          <svg class="ikon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10.5 4.5a6 6 0 1 0 0 12 6 6 0 0 0 0-12ZM15 15l5 5" /></svg>
+        </button>
+        <button id="buka-atur" type="button" aria-label="Setelan" title="Setelan" aria-controls="lembar" aria-expanded="false">
+          <svg class="ikon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10.2 5.6L10.4 2.8L13.6 2.8L13.8 5.6L15.3 6.3L17.4 4.4L19.6 6.6L17.7 8.7L18.4 10.2L21.2 10.4L21.2 13.6L18.4 13.8L17.7 15.3L19.6 17.4L17.4 19.6L15.3 17.7L13.8 18.4L13.6 21.2L10.4 21.2L10.2 18.4L8.7 17.7L6.6 19.6L4.4 17.4L6.3 15.3L5.6 13.8L2.8 13.6L2.8 10.4L5.6 10.2L6.3 8.7L4.4 6.6L6.6 4.4L8.7 6.3ZM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6Z" /></svg>
+        </button>
+      </nav>
       <button id="peringatan-aktif" type="button" class="peringatan-aktif" hidden></button>
       <p id="luring" class="luring" role="status" hidden>Tidak ada koneksi. Yang tampil adalah data terakhir, lihat jam pengambilannya.</p>
-    </header>
-
-    <main id="wadah-peta" class="wadah-peta">
-      <div id="peta"></div>
       <div id="pesan" class="pesan" role="status">
         <p id="isi-pesan">Mengambil citra satelit dan medan Lombok</p>
         <button id="muat-ulang" type="button" class="tombol" hidden>Muat ulang peta</button>
       </div>
-    </main>
+    </header>
 
-    <div class="ruang-lembar">
-      <section id="lembar" class="lembar" data-posisi="intip" aria-labelledby="judul-lembar">
+    <div id="ruang-lembar" class="ruang-lembar">
+      <section id="lembar" class="lembar" data-posisi="tutup" aria-labelledby="judul-lembar" inert>
         <div id="kepala-lembar" class="kepala-lembar">
           <button id="pegangan" type="button" class="pegangan-lembar"></button>
           <div class="bacaan-utama">
+            <p id="tempat"></p>
             <h2 id="judul-lembar" tabindex="-1">Prakiraan cuaca</h2>
             <p id="bacaan-lembar" class="bacaan"></p>
             <p id="ket-lembar">Mengambil prakiraan BMKG</p>
           </div>
-          <button id="tutup-lembar" type="button" class="tombol" hidden>Tutup</button>
+          <button id="tutup-lembar" type="button" class="tombol">Tutup</button>
         </div>
-        <div id="isi-lembar" class="isi-lembar"></div>
+        <div id="gulung-lembar" class="gulung-lembar">
+          <section id="waktu" class="waktu" aria-labelledby="judul-waktu">
+            <div class="baris-waktu">
+              <div class="teks-waktu">
+                <h3 id="judul-waktu"><label for="penggeser">Jam di Lombok</label></h3>
+                <output id="jam" class="bacaan" for="penggeser"></output>
+                <p id="fase" class="meta"></p>
+              </div>
+              <button id="sekarang" type="button" class="tombol">Sekarang</button>
+            </div>
+            <div id="garis" class="garis">
+              <input id="penggeser" type="range" min="0" max="1435" step="5" />
+            </div>
+          </section>
+          <div id="isi-lembar" class="isi-lembar"></div>
+        </div>
       </section>
     </div>
 
-    <section class="waktu" aria-labelledby="judul-waktu">
-      <div class="baris-waktu">
-        <div class="teks-waktu">
-          <h2 id="judul-waktu"><label for="penggeser">Jam di Lombok</label></h2>
-          <output id="jam" class="bacaan" for="penggeser"></output>
-          <p id="fase" class="meta"></p>
-        </div>
-        <button id="sekarang" type="button" class="tombol">Sekarang</button>
-      </div>
-      <div id="garis" class="garis">
-        <input id="penggeser" type="range" min="0" max="1435" step="5" />
-      </div>
-    </section>
+    <main id="wadah-peta" class="wadah-peta">
+      <div id="peta"></div>
+    </main>
 
-    <footer class="sumber">
-      <p class="meta">
-        <a href="https://cloudless.eox.at">EOxCloudless</a> by <a href="https://eox.at">EOX IT Services GmbH</a> (Contains modified Copernicus Sentinel data 2024).
-        <a href="https://mapterhorn.com/attribution">© Mapterhorn</a>,
-        <a href="https://openfreemap.org">OpenFreeMap</a>, <a href="https://www.openmaptiles.org/">© OpenMapTiles</a>, <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>, BMKG.
-        <a href="/sumber">Sumber data</a>
-      </p>
+    <footer class="bawah">
+      <button id="ke-sekarang" type="button" class="tombol" hidden></button>
+      <details class="sumber">
+        <summary>© EOX, Mapterhorn, OpenStreetMap, BMKG</summary>
+        <p class="meta">
+          <a href="https://cloudless.eox.at">EOxCloudless</a> by <a href="https://eox.at">EOX IT Services GmbH</a> (Contains modified Copernicus Sentinel data 2024), dipotong hanya untuk Lombok.
+          <a href="https://mapterhorn.com/attribution">© Mapterhorn</a>,
+          <a href="https://openfreemap.org">OpenFreeMap</a>, <a href="https://www.openmaptiles.org/">© OpenMapTiles</a>, <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>, BMKG.
+          <a href="/sumber">Sumber data dan lisensi</a>
+        </p>
+      </details>
     </footer>
 
     <script type="module" src="/src/main.ts"></script>

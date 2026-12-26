@@ -215,10 +215,16 @@ function susun(pilihan: Pilihan, waktu: Date): { kepala: Kepala; isi: () => Node
 }
 
 let tandaTerakhir = "";
+let gulirRingkasan = 0;
+let gambarTerakhir: Pilihan["jenis"] | null = null;
 
 export function gambarPanel(pilihan: Pilihan, waktu: Date, versiData: number): void {
+  const gulung = ambilEl("gulung-lembar");
+  if (gambarTerakhir === "ringkasan") gulirRingkasan = gulung.scrollTop;
+  gambarTerakhir = pilihan.jenis;
   if (pilihan.jenis === "cari" || pilihan.jenis === "atur") {
     tandaTerakhir = pilihan.jenis;
+    gulung.scrollTop = 0;
     return;
   }
   const { kepala, isi } = susun(pilihan, waktu);
@@ -231,11 +237,10 @@ export function gambarPanel(pilihan: Pilihan, waktu: Date, versiData: number): v
   ambilEl("judul-lembar").textContent = kepala.judul;
   ambilEl("bacaan-lembar").textContent = kepala.bacaan;
   ambilEl("ket-lembar").textContent = kepala.keterangan;
-  ambilEl("tutup-lembar").hidden = pilihan.jenis === "ringkasan";
   const wadah = ambilEl("isi-lembar");
   const fokus = wadah.contains(document.activeElement) ? (document.activeElement as HTMLElement).dataset.kunci : undefined;
-  const gulir = wadah.scrollTop;
+  const gulir = pilihanSama ? gulung.scrollTop : pilihan.jenis === "ringkasan" ? gulirRingkasan : 0;
   wadah.replaceChildren(...isi());
-  wadah.scrollTop = pilihanSama ? gulir : 0;
+  gulung.scrollTop = gulir;
   if (fokus) wadah.querySelector<HTMLElement>(`[data-kunci="${CSS.escape(fokus)}"]`)?.focus({ preventScroll: true });
 }

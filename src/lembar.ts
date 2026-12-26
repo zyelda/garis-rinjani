@@ -1,37 +1,43 @@
 import { ambilEl } from "./dom";
 
-export type Posisi = "intip" | "setengah" | "penuh";
-const URUTAN: Posisi[] = ["intip", "setengah", "penuh"];
-const KE_BERIKUT: Record<Posisi, string> = { intip: "Buka lembar setengah layar", setengah: "Buka lembar penuh", penuh: "Kecilkan lembar" };
+export type Posisi = "tutup" | "setengah" | "penuh";
+const URUTAN: Posisi[] = ["tutup", "setengah", "penuh"];
 
 const lembar = ambilEl("lembar");
-const wadah = lembar.parentElement!;
+const wadah = ambilEl("ruang-lembar");
 const kepala = ambilEl("kepala-lembar");
 const pegangan = ambilEl<HTMLButtonElement>("pegangan");
+// Harus sama dengan batas lembar samping di gaya.css.
 const layarLebar = matchMedia("(min-width: 960px), (min-width: 640px) and (max-height: 480px)");
 
-let posisi: Posisi = "intip";
+let posisi: Posisi = "tutup";
 
 const tinggiPosisi = (p: Posisi) => {
   const penuh = wadah.clientHeight;
-  if (p === "penuh") return penuh;
-  const intip = Math.min(penuh, kepala.offsetHeight);
-  return p === "intip" ? intip : Math.max(intip, Math.round(penuh * 0.56));
+  if (p === "tutup") return 0;
+  return p === "penuh" ? penuh : Math.min(penuh, Math.max(kepala.offsetHeight + 160, Math.round(innerHeight * 0.52)));
 };
 
 export function aturPosisi(baru: Posisi): void {
   posisi = baru;
   lembar.dataset.posisi = baru;
-  pegangan.setAttribute("aria-label", KE_BERIKUT[baru]);
-  pegangan.setAttribute("aria-expanded", String(baru !== "intip"));
-  ambilEl("isi-lembar").inert = baru === "intip" && !layarLebar.matches;
-  lembar.style.height = layarLebar.matches ? "" : `${tinggiPosisi(baru)}px`;
+  lembar.inert = baru === "tutup";
+  pegangan.setAttribute("aria-label", baru === "penuh" ? "Kecilkan lembar" : "Buka lembar penuh");
+  pegangan.setAttribute("aria-expanded", String(baru === "penuh"));
+  if (layarLebar.matches) lembar.style.height = "";
+  else if (baru !== "tutup") lembar.style.height = `${tinggiPosisi(baru)}px`;
 }
 
-export const posisiLembar = () => posisi;
-export const tinggiLembar = () => (layarLebar.matches ? 0 : tinggiPosisi(posisi));
+const gantiUkuran = () => aturPosisi(posisi === "penuh" ? "setengah" : "penuh");
 
-export function siapkanLembar(): void {
+// Bagian peta yang tertutup kontrol atau lembar, supaya tujuan kamera jatuh di tengah bagian yang terlihat.
+export function ruangTertutup(): { top: number; right: number; bottom: number; left: number } {
+  if (posisi === "tutup") return { top: 0, right: 0, bottom: 0, left: 0 };
+  if (layarLebar.matches) return { top: 0, right: 0, bottom: 0, left: lembar.offsetWidth };
+  return { top: ambilEl("atas").getBoundingClientRect().bottom, right: 0, bottom: tinggiPosisi(posisi), left: 0 };
+}
+
+export function siapkanLembar(saatDitutup: () => void): void {
   let awalY = 0;
   let awalTinggi = 0;
   let digeser = false;
@@ -49,24 +55,26 @@ export function siapkanLembar(): void {
     if (!digeser && Math.abs(geser) < 6) return;
     digeser = true;
     lembar.dataset.digeser = "";
-    lembar.style.height = `${Math.min(tinggiPosisi("penuh"), Math.max(tinggiPosisi("intip"), awalTinggi + geser))}px`;
+    lembar.style.height = `${Math.min(tinggiPosisi("penuh"), Math.max(0, awalTinggi + geser))}px`;
   });
   const lepas = (e: PointerEvent) => {
     if (!kepala.hasPointerCapture(e.pointerId)) return;
     kepala.releasePointerCapture(e.pointerId);
     delete lembar.dataset.digeser;
     if (!digeser) {
-      if (e.type === "pointerup") aturPosisi(URUTAN[(URUTAN.indexOf(posisi) + 1) % 3]!);
+      if (e.type === "pointerup") gantiUkuran();
       return;
     }
     const kini = lembar.offsetHeight;
-    aturPosisi(URUTAN.reduce((a, b) => (Math.abs(tinggiPosisi(b) - kini) < Math.abs(tinggiPosisi(a) - kini) ? b : a)));
+    const tujuan = URUTAN.reduce((a, b) => (Math.abs(tinggiPosisi(b) - kini) < Math.abs(tinggiPosisi(a) - kini) ? b : a));
+    if (tujuan === "tutup") saatDitutup();
+    else aturPosisi(tujuan);
   };
   kepala.addEventListener("pointerup", lepas);
   kepala.addEventListener("pointercancel", lepas);
   // Ketukan sudah ditangani pointerup. detail 0 berarti tombol ditekan lewat keyboard atau pembaca layar.
   pegangan.addEventListener("click", (e) => {
-    if (e.detail === 0) aturPosisi(URUTAN[(URUTAN.indexOf(posisi) + 1) % 3]!);
+    if (e.detail === 0) gantiUkuran();
   });
   const ukurUlang = () => aturPosisi(posisi);
   layarLebar.addEventListener("change", ukurUlang);

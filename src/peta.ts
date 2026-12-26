@@ -1,11 +1,13 @@
-import { LngLat, Map as PetaMapLibre, NavigationControl, setWorkerUrl, type MapOptions } from "maplibre-gl";
+import { LngLat, Map as PetaMapLibre, setWorkerUrl, type MapOptions } from "maplibre-gl";
 import alamatWorker from "maplibre-gl/dist/maplibre-gl-worker.mjs?url";
 import { ATURAN, type Tingkat } from "./kualitas";
-import type { Cahaya, PosisiMatahari } from "./matahari";
+import { warnaLaut, type Cahaya, type PosisiMatahari } from "./matahari";
+import { pasangUbinLombok } from "./ubin-lombok";
+import { BATAS_ZONA, ZONA } from "./zona";
 
 setWorkerUrl(alamatWorker);
+pasangUbinLombok();
 
-const BATAS_UBIN: [number, number, number, number] = [114.6, -10.1, 118.0, -7.0];
 const BATAS_PUSAT = { barat: 115.8, selatan: -8.97, timur: 116.75, utara: -8.2 };
 const PULAU: [number, number, number, number] = [115.82, -8.96, 116.74, -8.21];
 const PITCH_AWAL = 50;
@@ -15,14 +17,15 @@ const PITCH_MAKS = 65;
 
 const MEDAN = {
   type: "raster-dem" as const,
-  tiles: ["https://tiles.mapterhorn.com/{z}/{x}/{y}.webp"],
+  tiles: ["lombok://medan/{z}/{x}/{y}"],
   encoding: "terrarium" as const,
   tileSize: 512,
   // Di atas Lombok, Mapterhorn menjawab 404 mulai zoom 13.
   maxzoom: 12,
-  bounds: BATAS_UBIN,
+  bounds: BATAS_ZONA,
 };
 
+const DI_LOMBOK = ["within", { type: "Polygon", coordinates: [ZONA] }];
 const NAMA = ["coalesce", ["get", "name:id"], ["get", "name"]];
 
 const GAYA = {
@@ -32,15 +35,15 @@ const GAYA = {
   sources: {
     citra: {
       type: "raster",
-      tiles: ["https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless-2024_3857/default/g/{z}/{y}/{x}.jpg"],
+      tiles: ["lombok://citra/{z}/{x}/{y}"],
       tileSize: 256,
       maxzoom: 14,
-      bounds: BATAS_UBIN,
+      bounds: BATAS_ZONA,
     },
     // MapLibre menyarankan sumber terpisah untuk medan dan bayangan bukit.
     medan: MEDAN,
     "medan-bayangan": MEDAN,
-    osm: { type: "vector", url: "https://tiles.openfreemap.org/planet" },
+    osm: { type: "vector", url: "https://tiles.openfreemap.org/planet", bounds: BATAS_ZONA },
   },
   layers: [
     { id: "latar", type: "background", paint: { "background-color": "#17323c" } },
@@ -63,7 +66,7 @@ const GAYA = {
       source: "osm",
       "source-layer": "transportation",
       minzoom: 9,
-      filter: ["match", ["get", "class"], ["motorway", "trunk", "primary", "secondary"], true, false],
+      filter: ["all", ["match", ["get", "class"], ["motorway", "trunk", "primary", "secondary"], true, false], DI_LOMBOK],
       layout: { "line-cap": "round", "line-join": "round" },
       paint: {
         "line-color": "#f3efe2",
@@ -77,11 +80,9 @@ const GAYA = {
       source: "osm",
       "source-layer": "place",
       filter: [
-        "step",
-        ["zoom"],
-        ["match", ["get", "class"], ["city", "town"], true, false],
-        11,
-        ["match", ["get", "class"], ["city", "town", "village"], true, false],
+        "all",
+        ["step", ["zoom"], ["match", ["get", "class"], ["city", "town"], true, false], 11, ["match", ["get", "class"], ["city", "town", "village"], true, false]],
+        DI_LOMBOK,
       ],
       layout: {
         "text-field": NAMA,
@@ -98,7 +99,7 @@ const GAYA = {
       source: "osm",
       "source-layer": "mountain_peak",
       minzoom: 7,
-      filter: ["all", ["==", ["get", "class"], "volcano"], ["has", "name"], [">=", ["coalesce", ["get", "ele"], 0], ["step", ["zoom"], 3000, 11, 0]]],
+      filter: ["all", ["==", ["get", "class"], "volcano"], ["has", "name"], [">=", ["coalesce", ["get", "ele"], 0], ["step", ["zoom"], 3000, 11, 0]], DI_LOMBOK],
       layout: {
         "text-field": ["concat", NAMA, ["case", ["has", "ele"], ["concat", "\n", ["to-string", ["get", "ele"]], " m"], ""]],
         "text-font": ["Noto Sans Regular"],
@@ -133,12 +134,8 @@ export function buatPeta(wadah: HTMLElement): PetaMapLibre {
     }),
     locale: {
       "Map.Title": "Peta 3D Lombok",
-      "NavigationControl.ZoomIn": "Perbesar",
-      "NavigationControl.ZoomOut": "Perkecil",
-      "NavigationControl.ResetBearing": "Hadapkan ke utara",
     },
   });
-  peta.addControl(new NavigationControl({ visualizePitch: true }), "top-right");
   peta.jumpTo(kameraPulau(peta));
   return peta;
 }
@@ -166,6 +163,7 @@ export function terapkanKualitas(peta: PetaMapLibre, tingkat: Tingkat): void {
 }
 
 export function terapkanCahaya(peta: PetaMapLibre, posisi: PosisiMatahari, cahaya: Cahaya): void {
+  peta.setPaintProperty("latar", "background-color", warnaLaut(cahaya));
   peta.setPaintProperty("citra", "raster-brightness-max", cahaya.terangCitra);
   peta.setPaintProperty("citra", "raster-brightness-min", cahaya.dasarCitra);
   peta.setPaintProperty("citra", "raster-saturation", cahaya.saturasiCitra);

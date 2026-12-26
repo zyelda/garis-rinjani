@@ -7,6 +7,14 @@ import { kameraPulau } from "./peta";
 import { setelan, simpanSetelan, type Tema } from "./setelan";
 import type { NamaLapisan } from "./lapisan";
 
+export type GerakPeta = "dekat" | "jauh" | "utara" | "pulau";
+const GERAK: [GerakPeta, string][] = [
+  ["dekat", "Perbesar peta"],
+  ["jauh", "Perkecil peta"],
+  ["utara", "Hadapkan ke utara"],
+  ["pulau", "Seluruh pulau"],
+];
+
 export interface AksiAtur {
   peta: PetaMapLibre | null;
   tingkat: () => Tingkat;
@@ -14,6 +22,7 @@ export interface AksiAtur {
   gantiTema: () => void;
   gantiKualitas: () => void;
   gantiLapisan: () => void;
+  gerakkan: (ke: GerakPeta) => void;
   sebelumUkur: () => void;
   sesudahUkur: () => void;
 }
@@ -133,6 +142,21 @@ export function bukaAtur(aksi: AksiAtur): void {
       aksi.gantiKualitas();
       document.querySelector('input[name="kualitas"][value="otomatis"] + span')!.textContent = kualitas()[0]![1];
     }),
-    h("div", { class: "bagian tumpuk" }, h("h3", {}, "Kelancaran di perangkat ini"), mulai, teks, salin),
+    h(
+      "section",
+      { class: "bagian" },
+      h("h3", {}, "Gerakkan peta"),
+      h("p", { class: "meta" }, "Bisa juga dengan jari: cubit untuk memperbesar, putar dua jari untuk mengubah arah."),
+      h(
+        "div",
+        { class: "dua-kolom" },
+        ...GERAK.map(([ke, nama]) => {
+          const tombol = h("button", { type: "button", class: "tombol", click: () => aksi.gerakkan(ke) }, nama);
+          tombol.disabled = !aksi.peta;
+          return tombol;
+        }),
+      ),
+    ),
+    h("section", { class: "bagian tumpuk" }, h("h3", {}, "Kelancaran di perangkat ini"), mulai, teks, salin),
   );
 }

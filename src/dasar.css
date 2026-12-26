@@ -19,6 +19,8 @@
   --awas: #a32018;
   --atas-aman: env(safe-area-inset-top, 0px);
   --bawah-aman: env(safe-area-inset-bottom, 0px);
+  --kiri-aman: env(safe-area-inset-left, 0px);
+  --kanan-aman: env(safe-area-inset-right, 0px);
   color-scheme: light;
 }
 

@@ -63,9 +63,9 @@ interface Titik {
 }
 
 const TITIK: Titik[] = [
-  { h: -18, terang: 0.5, dasar: 0.05, saturasi: -0.55, bayangan: 0.12, selubung: 0.4, langit: [9, 16, 24], cakrawala: [16, 27, 34] },
-  { h: -12, terang: 0.54, dasar: 0.05, saturasi: -0.5, bayangan: 0.14, selubung: 0.36, langit: [13, 24, 36], cakrawala: [30, 44, 56] },
-  { h: -6, terang: 0.66, dasar: 0.06, saturasi: -0.35, bayangan: 0.2, selubung: 0.24, langit: [36, 56, 78], cakrawala: [128, 106, 98] },
+  { h: -18, terang: 0.62, dasar: 0.05, saturasi: -0.5, bayangan: 0.16, selubung: 0.28, langit: [9, 16, 24], cakrawala: [16, 27, 34] },
+  { h: -12, terang: 0.64, dasar: 0.05, saturasi: -0.45, bayangan: 0.17, selubung: 0.26, langit: [13, 24, 36], cakrawala: [30, 44, 56] },
+  { h: -6, terang: 0.72, dasar: 0.06, saturasi: -0.33, bayangan: 0.22, selubung: 0.2, langit: [36, 56, 78], cakrawala: [128, 106, 98] },
   { h: -0.8, terang: 0.84, dasar: 0.07, saturasi: -0.12, bayangan: 0.42, selubung: 0.1, langit: [86, 116, 138], cakrawala: [226, 164, 112] },
   { h: 6, terang: 0.98, dasar: 0.07, saturasi: 0.1, bayangan: 0.5, selubung: 0, langit: [116, 154, 176], cakrawala: [236, 208, 168] },
   { h: 25, terang: 1, dasar: 0.07, saturasi: 0.22, bayangan: 0.38, selubung: 0, langit: [108, 158, 188], cakrawala: [206, 220, 220] },
@@ -98,4 +98,18 @@ export function cahayaUntuk(ketinggian: number, bulan?: PosisiBulan): Cahaya {
     langit: campurWarna(a.langit, b.langit, t),
     cakrawala: campurWarna(a.cakrawala, b.cakrawala, t),
   };
+}
+
+// Warna tengah laut dalam di utara Lombok pada citra yang sama.
+const LAUT_CITRA: Rgb = [15, 28, 47];
+
+// Meniru hitungan warna lapisan citra di MapLibre, supaya laut polos di latar menyatu dengan laut pada citra.
+export function warnaLaut({ terangCitra, dasarCitra, saturasiCitra }: Cahaya): string {
+  const rata = (LAUT_CITRA[0] + LAUT_CITRA[1] + LAUT_CITRA[2]) / 3;
+  const faktor = saturasiCitra > 0 ? 1 - 1 / (1.001 - saturasiCitra) : -saturasiCitra;
+  const rgb = LAUT_CITRA.map((nilai) => {
+    const jenuh = Math.min(255, Math.max(0, nilai + (rata - nilai) * faktor));
+    return Math.round(255 * dasarCitra + jenuh * (terangCitra - dasarCitra));
+  });
+  return `rgb(${rgb.join(",")})`;
 }
