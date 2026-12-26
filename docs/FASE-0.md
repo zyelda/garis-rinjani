@@ -1,6 +1,6 @@
 # Fase 0, uji kelayakan
 
-Status per 27 Desember 2026: **berjalan**. Bagian yang butuh akun dan HP pemilik proyek belum diuji.
+Status per 27 Desember 2026, 04.30 WITA: **berjalan**. Situs dan Worker sudah online, tetapi alamat workers.dev dibelokkan DNS di jaringan pemilik proyek.
 
 ## Hasil
 
@@ -10,17 +10,19 @@ Status per 27 Desember 2026: **berjalan**. Bagian yang butuh akun dan HP pemilik
 | Matahari yang bisa digeser | LULUS | Arah, tinggi, dan fase diuji untuk Maret, Juni, dan Desember |
 | fps di laptop | LULUS | Median 60, 10% paling lambat 54, kualitas tinggi, AMD Radeon Graphics |
 | fps di HP tiruan, CPU diperlambat 4x | LULUS | Median 56, 10% paling lambat 35, kualitas sedang. GPU tetap GPU laptop |
-| fps di HP asli | BELUM DIUJI | Menunggu alamat publik |
+| fps di HP asli | BELUM DIUJI | Menunggu alamat yang bisa dibuka dari HP |
+| Situs online, ukuran HP di laptop | LULUS | Median 60, 10% paling lambat 55, siap 3,9 detik, tanpa galat konsol. DNS dilewati khusus untuk tes |
+| Alamat workers.dev | PERLU ALTERNATIF | DNS laptop menjawab 108.137.176.189 dan 16.78.17.99, sedangkan 1.1.1.1 menjawab IP Cloudflare. Nama acak di workers.dev ikut dibelokkan, pages.dev tidak |
 | Siap di 4G tiruan | LULUS | 3,5 detik, batas 5 detik |
 | JavaScript awal | LULUS, sisa tipis | Sekitar 414 KB gzip, batas 450 KB |
 | Font | LULUS | 93 KB, batas 120 KB |
-| Worker dan pencatat uji | LULUS di lokal | 7 sumber tercatat dalam satu putaran |
-| Pesawat dari Worker yang di-deploy | BELUM DIUJI | Perlu akun Cloudflare, lalu 24 jam pencatatan |
-| BMKG dari GitHub Actions | BELUM DIUJI | Perlu repo GitHub |
+| Worker dan pencatat uji | LULUS di lokal | 7 sumber tercatat dalam satu putaran. Jadwal 15 menit di Cloudflare belum terbukti jalan |
+| Pesawat dari Worker yang di-deploy | PERLU ALTERNATIF | Satu kali uji: adsb.fi 403, adsb.lol 429, OpenSky tidak menjawab dalam 8 detik. Usulan: key gratis adsb.lol |
+| BMKG dari GitHub Actions | BELUM DIUJI | Repo sudah ada, alur kerja belum pernah jalan |
 | BMKG, Open-Meteo, GIBS, OpenFreeMap, EOX, Mapterhorn | LULUS | Lihat SUMBER-DATA.md |
 | RSS ANTARA per kabupaten | PERLU ALTERNATIF | 404. Pengganti: `kabar-ntb.xml` dan kamus nama tempat |
-| Lalu lintas Mataram dan Praya | BELUM DIUJI | Perlu key TomTom |
-| Titik panas FIRMS | BELUM DIUJI | Perlu key FIRMS |
+| Lalu lintas Mataram dan Praya | LULUS, jam sibuk belum | Ubin zoom 11 dan 13 berisi jalan untuk kedua kota, diuji sekitar 04.20 WITA |
+| Titik panas FIRMS | LULUS | 1 titik panas dalam 5 hari dari NOAA-21. Satu dari dua kali uji sempat lewat 20 detik |
 
 ## Delivery Gate antislop, prototipe
 
@@ -36,7 +38,7 @@ Dibaca sebagai: alat uji peta lapangan untuk warga dan pendaki Lombok, tenang da
 | R-23 aset | PASS | Ikon aplikasi belum dibuat, tidak ada pengganti yang menyamar |
 | R-25 kontras | PASS | 26 pasangan warna lulus 4,5:1 lewat `npm run cek:kontras` |
 | R-26, R-35 kontrol | PASS | Diklik otomatis: penggeser, Sekarang, empat pilihan kualitas, zoom, kompas, panel, Ukur kelancaran. Tidak ada galat konsol |
-| R-26 Salin hasil, Muat ulang | PASS lewat pemeriksaan kode | Terlihat pada keadaannya, belum diklik otomatis |
+| R-26 Salin hasil, Muat ulang | PASS | Diklik otomatis di situs online: hasil masuk papan klip, peta pulih setelah dimuat ulang |
 | R-27 keadaan | PASS | Memuat, gagal sesaat, gagal terus, dan tanpa WebGL2 diuji |
 | R-32 keyboard | PASS | Urutan Tab sesuai tampilan, semua punya garis fokus, panah menggeser waktu |
 | R-33 tambalan skrip | PASS | Semua gaya ada di sumber, tidak ada skrip penambal di repo |

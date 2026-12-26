@@ -13,3 +13,5 @@
 | 27 Des 2026 | Token `line` hanya untuk pemisah, batas kontrol memakai `muted` | Kontras `line` hanya 1,49 sampai 1,71, di bawah batas 3:1 milik DESIGN.md. |
 | 27 Des 2026 | Kualitas otomatis hanya turun, tidak naik lagi | Mencegah peta bolak-balik berganti mutu. |
 | 27 Des 2026 | Ubin yang gagal dicoba ulang dua kali sebelum ada pesan | Kegagalan sesaat biasa terjadi di jaringan seluler. |
+| 27 Des 2026 | Situs publik akan memakai alamat pages.dev, API tetap di Worker | DNS di jaringan pemilik proyek membelokkan semua alamat workers.dev, dan pages.dev tidak. |
+| 27 Des 2026 | Worker mendukung key adsb.lol | Tanpa key, kuota dihitung per IP, dan IP Worker dipakai bersama. |

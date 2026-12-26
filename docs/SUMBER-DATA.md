@@ -1,6 +1,6 @@
 # Sumber data
 
-Diuji 27 Desember 2026, sekitar 03.20 sampai 03.40 WITA, dari laptop. Ulangi dengan `npm run uji:sumber`.
+Diuji 27 Desember 2026, sekitar 03.20 sampai 04.30 WITA, dari laptop. Ulangi dengan `npm run uji:sumber`.
 Kolom "Browser" menunjukkan apakah browser pengunjung boleh mengambil langsung (CORS).
 
 | Sumber | Status | Browser | Batas | Lisensi dan atribusi |
@@ -15,13 +15,13 @@ Kolom "Browser" menunjukkan apakah browser pengunjung boleh mengambil langsung (
 | Awan Himawari Band 13 | LULUS, umur 26 dan 43 menit pada dua kali uji | ya | | NASA GIBS |
 | Cahaya malam VIIRS | LULUS lewat NOAA-20 dan NOAA-21 | ya | | NASA GIBS |
 | Open-Meteo ombak, udara, debit | LULUS | ya | di bawah 10.000 per hari, nonkomersial | wajib mencantumkan Open-Meteo |
-| Pesawat adsb.fi | PERLU UJI SIANG, menjawab tetapi 0 pesawat | tidak | 1 per detik, nonkomersial | wajib menyebut dan menautkan adsb.fi |
-| Pesawat adsb.lol | PERLU UJI SIANG, menjawab tetapi 0 pesawat | tidak | | sebut adsb.lol |
-| Pesawat OpenSky | PERLU UJI SIANG, menjawab tetapi 0 pesawat | tidak | sisa kuota tanpa akun terbaca 399 | sebut The OpenSky Network |
+| Pesawat adsb.fi | GAGAL dari Worker (403), menjawab dari laptop | tidak | 1 per detik, nonkomersial | wajib menyebut dan menautkan adsb.fi |
+| Pesawat adsb.lol | GAGAL dari Worker tanpa key (429), menjawab dari laptop | tidak | tanpa key 500 per hari per IP, key gratis 1.000 per hari | ODbL 1.0, sebut adsb.lol |
+| Pesawat OpenSky | GAGAL dari Worker (tidak menjawab 8 detik), akun valid dari laptop | tidak | 4.000 kredit per hari dengan akun | sebut The OpenSky Network |
 | RSS ANTARA kabar-ntb dan terkini | LULUS, masing-masing 20 berita | ya | | © ANTARA, tampilkan judul dan tautan saja |
 | RSS ANTARA Lombok Barat, Tengah, Timur, Utara | GAGAL, semuanya 404 | | | |
-| TomTom lalu lintas | BELUM DIUJI, perlu key | | cek dashboard | |
-| NASA FIRMS | BELUM DIUJI, perlu key | | | |
+| TomTom lalu lintas | LULUS, ubin Mataram dan Praya berisi | ya | cek dashboard | respons `no-store`, jadi ubin tidak boleh disimpan |
+| NASA FIRMS | LULUS, kadang lambat | ya | 5.000 transaksi per 10 menit | NASA FIRMS |
 | MAGMA Indonesia | Tidak ada API resmi, diisi manual | | | tautan ke MAGMA Indonesia |
 
 ## Beda dari riset awal
@@ -34,6 +34,10 @@ Kolom "Browser" menunjukkan apakah browser pengunjung boleh mengambil langsung (
 - **VIIRS_Black_Marble** di GIBS hanya berisi citra 2016. Layer harian yang aktif: `VIIRS_NOAA20_DayNightBand_At_Sensor_Radiance` dan `VIIRS_NOAA21_DayNightBand_At_Sensor_Radiance` (zoom maks 8). Data SNPP berhenti pada 2 November 2026.
 - **Himawari:** ID layer `Himawari_AHI_Band13_Clean_Infrared`, zoom maks 6, tiap 10 menit.
 - **EOX:** layer 2025 juga menjawab. Yang dipakai tetap 2024 sesuai rencana.
+- **Pesawat dari Worker:** tiga sumber gagal pada uji pertama. Untuk adsb.lol, dugaannya kuota per IP habis karena IP Worker dipakai bersama. Penyebab 403 adsb.fi belum diketahui. Worker berhenti mencoba 15 menit setelah ditolak.
+- **Cakupan pesawat di Lombok belum terbukti:** semua uji dilakukan dini hari dan hasilnya 0 pesawat.
+- **Key TomTom** ikut terlihat di browser pengunjung. Batasi key ke domain situs di dashboard TomTom sebelum Fase 3.
+- **Key FIRMS** tidak boleh sampai ke browser. Pengambilannya lewat GitHub Actions.
 
 ## Teks atribusi EOX yang wajib tampil
 

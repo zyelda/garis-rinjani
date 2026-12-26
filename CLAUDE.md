@@ -44,6 +44,7 @@ Mode antislop: DURING. Setelah Fase 4: AFTER.
 - BMKG: jeda minimal 1,2 detik antar permintaan.
 - Prakiraan BMKG disebut "prakiraan", bukan "cuaca saat ini". FIRMS disebut "titik panas", bukan "kebakaran".
 - Cache API Cloudflare tidak berfungsi di `workers.dev`. Pakai Durable Object.
+- DNS di jaringan pemilik proyek membelokkan `workers.dev`. Situs publik memakai `pages.dev`.
 - Medan Mapterhorn di Lombok hanya sampai zoom 12.
 - MapLibre dan worker-nya memakai sekitar 414 KB dari batas 450 KB gzip. Fitur baru dimuat dengan `import()`.
 - Token warna `line` hanya untuk pemisah. Batas kontrol memakai `muted`.
