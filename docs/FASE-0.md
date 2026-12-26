@@ -1,6 +1,6 @@
 # Fase 0, uji kelayakan
 
-Status per 27 Desember 2026, 04.25 WITA: **berjalan**. Situs online di https://garis-rinjani.pages.dev.
+Status per 27 Desember 2026: **selesai**, disetujui pemilik proyek untuk lanjut ke Fase 1. Key pesawat dan lalu lintas jam sibuk menyusul.
 
 ## Hasil
 
@@ -10,7 +10,7 @@ Status per 27 Desember 2026, 04.25 WITA: **berjalan**. Situs online di https://g
 | Matahari yang bisa digeser | LULUS | Arah, tinggi, dan fase diuji untuk Maret, Juni, dan Desember |
 | fps di laptop | LULUS | Median 60, 10% paling lambat 54, kualitas tinggi, AMD Radeon Graphics |
 | fps di HP tiruan, CPU diperlambat 4x | LULUS | Median 56, 10% paling lambat 35, kualitas sedang. GPU tetap GPU laptop |
-| fps di HP asli | BELUM DIUJI | Alamat sudah bisa dibuka, menunggu hasil dari HP pemilik proyek |
+| fps di HP asli | LULUS | Mali-G720 MC7, Chrome 159. Median 60 di semua kualitas. 10% paling lambat: tinggi 48, sedang 53, ringan 53. Siap 2,3 detik. HP yang lebih lemah belum diuji |
 | Situs online, ukuran HP di laptop | LULUS, waktu siap perlu dipantau | Median 60, 10% paling lambat 53 sampai 55, tanpa galat konsol. Siap 3,9 detik lewat workers.dev dan 5,7 detik lewat pages.dev, masing-masing satu kali ukur |
 | Alamat publik | LULUS lewat pages.dev | DNS laptop membelokkan workers.dev ke 108.137.176.189 dan 16.78.17.99. pages.dev terbuka lewat DNS biasa |
 | Siap di 4G tiruan | LULUS | 3,5 detik, batas 5 detik |
