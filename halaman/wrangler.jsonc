@@ -1,0 +1,7 @@
+{
+  "$schema": "../node_modules/wrangler/config-schema.json",
+  "name": "garis-rinjani",
+  "pages_build_output_dir": "../dist",
+  "compatibility_date": "2026-12-01",
+  "services": [{ "binding": "API", "service": "garis-rinjani" }]
+}

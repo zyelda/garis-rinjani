@@ -12,7 +12,8 @@
     "uji:sumber": "node --env-file-if-exists=.env scripts/uji-sumber.mjs",
     "uji:layar": "playwright test",
     "cek:kontras": "node scripts/cek-kontras.mjs",
-    "deploy": "npm run build && wrangler deploy"
+    "deploy": "npm run build && wrangler deploy && npm run deploy:halaman",
+    "deploy:halaman": "wrangler pages deploy --cwd halaman --branch main --commit-dirty=true"
   },
   "dependencies": {
     "maplibre-gl": "6.23.1",
