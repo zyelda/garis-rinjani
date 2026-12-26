@@ -1,6 +1,6 @@
 # Fase 0, uji kelayakan
 
-Status per 27 Desember 2026, 04.20 WITA: **berjalan**. Situs dan Worker sudah online, tetapi alamat workers.dev dibelokkan DNS di jaringan pemilik proyek.
+Status per 27 Desember 2026, 04.25 WITA: **berjalan**. Situs online di https://garis-rinjani.pages.dev.
 
 ## Hasil
 
@@ -10,14 +10,14 @@ Status per 27 Desember 2026, 04.20 WITA: **berjalan**. Situs dan Worker sudah on
 | Matahari yang bisa digeser | LULUS | Arah, tinggi, dan fase diuji untuk Maret, Juni, dan Desember |
 | fps di laptop | LULUS | Median 60, 10% paling lambat 54, kualitas tinggi, AMD Radeon Graphics |
 | fps di HP tiruan, CPU diperlambat 4x | LULUS | Median 56, 10% paling lambat 35, kualitas sedang. GPU tetap GPU laptop |
-| fps di HP asli | BELUM DIUJI | Menunggu alamat yang bisa dibuka dari HP |
-| Situs online, ukuran HP di laptop | LULUS | Median 60, 10% paling lambat 55, siap 3,9 detik, tanpa galat konsol. DNS dilewati khusus untuk tes |
-| Alamat workers.dev | PERLU ALTERNATIF | DNS laptop menjawab 108.137.176.189 dan 16.78.17.99, sedangkan 1.1.1.1 menjawab IP Cloudflare. Nama acak di workers.dev ikut dibelokkan, pages.dev tidak |
+| fps di HP asli | BELUM DIUJI | Alamat sudah bisa dibuka, menunggu hasil dari HP pemilik proyek |
+| Situs online, ukuran HP di laptop | LULUS, waktu siap perlu dipantau | Median 60, 10% paling lambat 53 sampai 55, tanpa galat konsol. Siap 3,9 detik lewat workers.dev dan 5,7 detik lewat pages.dev, masing-masing satu kali ukur |
+| Alamat publik | LULUS lewat pages.dev | DNS laptop membelokkan workers.dev ke 108.137.176.189 dan 16.78.17.99. pages.dev terbuka lewat DNS biasa |
 | Siap di 4G tiruan | LULUS | 3,5 detik, batas 5 detik |
 | JavaScript awal | LULUS, sisa tipis | Sekitar 414 KB gzip, batas 450 KB |
 | Font | LULUS | 93 KB, batas 120 KB |
 | Worker dan pencatat uji | LULUS di lokal | 7 sumber tercatat dalam satu putaran. Jadwal 15 menit di Cloudflare belum terbukti jalan |
-| Pesawat dari Worker yang di-deploy | PERLU ALTERNATIF | Satu kali uji: adsb.fi 403, adsb.lol 429, OpenSky tidak menjawab dalam 8 detik. Usulan: key gratis adsb.lol |
+| Pesawat dari Worker yang di-deploy | PERLU ALTERNATIF | Dua kali uji, hasilnya sama: adsb.fi 403 dari halaman blokir Cloudflare, adsb.lol 429, OpenSky tidak menjawab dalam 8 detik. Usulan: key gratis adsb.lol |
 | BMKG dari GitHub Actions | BELUM DIUJI | Repo sudah ada, alur kerja belum pernah jalan |
 | BMKG, Open-Meteo, GIBS, OpenFreeMap, EOX, Mapterhorn | LULUS | Lihat SUMBER-DATA.md |
 | RSS ANTARA per kabupaten | PERLU ALTERNATIF | 404. Pengganti: `kabar-ntb.xml` dan kamus nama tempat |
