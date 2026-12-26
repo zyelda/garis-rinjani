@@ -68,5 +68,7 @@ export interface CatatanArsip {
   gempa: number;
   peringatan: number;
   prakiraan: number;
+  // Alasan kegagalan terakhir per jenis data, supaya data yang kurang bisa ditelusuri.
+  kendala?: string[];
   slotHariIni: number[];
 }

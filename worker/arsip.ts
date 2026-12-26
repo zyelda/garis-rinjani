@@ -45,10 +45,10 @@ export class Arsip {
     this.sql.exec("DELETE FROM slot WHERE pada < ?", batas);
   }
 
-  private async coba(jenis: string, kerja: () => Promise<void>): Promise<boolean> {
+  private async coba(jenis: string, kerja: () => Promise<string | void>): Promise<boolean> {
     try {
-      await kerja();
-      this.sql.exec("INSERT INTO ambilan VALUES (?1, ?2, '') ON CONFLICT(jenis) DO UPDATE SET berhasil = ?2, galat = ''", jenis, Date.now());
+      const sebagian = (await kerja()) ?? "";
+      this.sql.exec("INSERT INTO ambilan VALUES (?1, ?2, ?3) ON CONFLICT(jenis) DO UPDATE SET berhasil = ?2, galat = ?3", jenis, Date.now(), sebagian);
       return true;
     } catch (galat) {
       this.sql.exec("INSERT INTO ambilan VALUES (?1, NULL, ?2) ON CONFLICT(jenis) DO UPDATE SET galat = ?2", jenis, String(galat).slice(0, 160));
@@ -80,13 +80,14 @@ export class Arsip {
     }
   }
 
-  private async catatPrakiraan(ambil: Ambil): Promise<void> {
+  private async catatPrakiraan(ambil: Ambil): Promise<string> {
     const kini = Date.now();
     const dicatat = new Map(this.sql.exec<{ kode: string; pada: number; analisis: string | null }>("SELECT * FROM desa").toArray().map((d) => [d.kode, d]));
     const giliran = KECAMATAN.filter((k) => k.wakil && kini - (dicatat.get(k.kode)?.pada ?? 0) > ULANG_PRAKIRAAN_MS)
       .sort((a, b) => (dicatat.get(a.kode)?.pada ?? 0) - (dicatat.get(b.kode)?.pada ?? 0))
       .slice(0, PRAKIRAAN_SEKALI_JALAN);
-    let gagal = 0;
+    let berhasil = 0;
+    let galatTerakhir = "";
     for (const k of giliran) {
       await tunggu(JEDA_BMKG_MS);
       try {
@@ -95,11 +96,17 @@ export class Arsip {
           for (const l of langkah) this.sql.exec("INSERT OR REPLACE INTO langkah VALUES (?, ?, ?)", k.kode, l[0], JSON.stringify(l));
         }
         this.sql.exec("INSERT OR REPLACE INTO desa VALUES (?, ?, ?)", k.kode, Date.now(), analisis);
-      } catch {
-        gagal++;
+        berhasil++;
+      } catch (galat) {
+        galatTerakhir = String(galat).slice(0, 100);
+        // Ditolak karena terlalu sering: sisanya menunggu ronde berikutnya.
+        if (/HTTP (403|429)/.test(galatTerakhir)) break;
       }
     }
-    if (giliran.length && gagal === giliran.length) throw new Error(`${gagal} prakiraan gagal diambil`);
+    if (berhasil === giliran.length) return "";
+    const kabar = `${giliran.length - berhasil} dari ${giliran.length} belum terambil, ${galatTerakhir}`;
+    if (!berhasil) throw new Error(kabar);
+    return kabar;
   }
 
   private bungkus<T>(jenis: string, data: T, berlakuPada: string | null): Hasil<T> {
@@ -151,6 +158,7 @@ export class Arsip {
       gempa: satu("SELECT COUNT(*) AS n FROM gempa") ?? 0,
       peringatan: satu("SELECT COUNT(*) AS n FROM peringatan") ?? 0,
       prakiraan: satu("SELECT COUNT(*) AS n FROM langkah") ?? 0,
+      kendala: this.sql.exec<{ jenis: string; galat: string }>("SELECT jenis, galat FROM ambilan WHERE galat <> ''").toArray().map((b) => `${b.jenis}: ${b.galat}`),
       slotHariIni: this.sql.exec<{ pada: number }>("SELECT pada FROM slot WHERE pada >= ? ORDER BY pada", awalHariWita(Date.now())).toArray().map((s) => s.pada),
     };
   }
