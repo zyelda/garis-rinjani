@@ -1,0 +1,192 @@
+---
+version: alpha
+name: Garis Rinjani
+description: Peta hidup Pulau Lombok yang digerakkan matahari, cuaca, dan kejadian nyata.
+colors:
+  day:
+    surface: "#E9ECE7"
+    surface-raised: "#F6F7F3"
+    ink: "#14231F"
+    muted: "#4F5F59"
+    line: "#B9C2BB"
+    accent: "#1B6470"
+    on-accent: "#F6F7F3"
+    waspada: "#7A5400"
+    siaga: "#9A3F00"
+    awas: "#A32018"
+  night:
+    surface: "#101B1A"
+    surface-raised: "#1A2826"
+    ink: "#DDE5DF"
+    muted: "#9AABA4"
+    line: "#34443F"
+    accent: "#7CC4C9"
+    on-accent: "#101B1A"
+    waspada: "#F2C14E"
+    siaga: "#F58A3C"
+    awas: "#FF6B57"
+typography:
+  place:
+    fontFamily: Archivo
+    fontSize: 24px
+    fontWeight: 650
+    lineHeight: 1.15
+    fontVariation: '"wdth" 112'
+  reading:
+    fontFamily: Archivo
+    fontSize: 32px
+    fontWeight: 500
+    lineHeight: 1
+    fontFeature: '"tnum" 1'
+    fontVariation: '"wdth" 88'
+  body:
+    fontFamily: Archivo
+    fontSize: 16px
+    fontWeight: 400
+    lineHeight: 1.5
+  label:
+    fontFamily: Archivo
+    fontSize: 14px
+    fontWeight: 550
+    lineHeight: 1.3
+  meta:
+    fontFamily: Archivo
+    fontSize: 13px
+    fontWeight: 400
+    lineHeight: 1.4
+    fontFeature: '"tnum" 1'
+rounded:
+  none: 0px
+  control: 4px
+  sheet: 10px
+spacing:
+  xs: 4px
+  sm: 8px
+  md: 12px
+  lg: 20px
+  xl: 32px
+  touch: 48px
+motion:
+  tap:
+    duration: 120ms
+    timingFunction: ease-out
+  sheet:
+    duration: 240ms
+    timingFunction: cubic-bezier(0.2, 0, 0, 1)
+  light:
+    duration: 900ms
+    timingFunction: linear
+components:
+  sheet-day:
+    backgroundColor: "{colors.day.surface}"
+    textColor: "{colors.day.ink}"
+    rounded: "{rounded.sheet}"
+    padding: "{spacing.lg}"
+  sheet-night:
+    backgroundColor: "{colors.night.surface}"
+    textColor: "{colors.night.ink}"
+    rounded: "{rounded.sheet}"
+    padding: "{spacing.lg}"
+  action-day:
+    backgroundColor: "{colors.day.accent}"
+    textColor: "{colors.day.on-accent}"
+    typography: "{typography.label}"
+    rounded: "{rounded.control}"
+    height: "{spacing.touch}"
+  action-night:
+    backgroundColor: "{colors.night.accent}"
+    textColor: "{colors.night.on-accent}"
+    typography: "{typography.label}"
+    rounded: "{rounded.control}"
+    height: "{spacing.touch}"
+---
+
+# Garis Rinjani
+
+Dial: ENERGY 2 / RHYTHM 2 / MOTION 2
+
+## Overview
+
+Pulau adalah tokoh utamanya. Antarmuka adalah alat baca di tepi peta, seperti legenda pada peta lapangan yang dipakai orang sebelum melaut atau mendaki. Kepribadiannya tenang, teliti, lokal, dan jujur soal apa yang tidak diketahui.
+
+Motif identitas: Garis Rinjani. Kontrol waktu di bawah layar berbentuk penampang ketinggian asli Lombok dari barat ke timur, dihitung dari data elevasi. Sumbu datarnya adalah 24 jam. Matahari atau bulan bergerak di atas punggungan mengikuti ketinggian sebenarnya, dan pengguna menggesernya untuk menjelajah waktu. Kejadian muncul sebagai goresan pada jamnya. Bentuk ini khas Lombok dan sekaligus berfungsi. Pakai hanya sebagai kontrol waktu dan ikon aplikasi, jangan disebar sebagai hiasan.
+
+Yang harus terasa: membuka jendela ke pulau yang sedang hidup.
+Yang harus dihindari: ruang kendali militer, dasbor kripto, brosur wisata.
+
+## Colors
+
+Warna netral diambil dari batu apung dan pasir vulkanik. Satu aksen, Segara, diambil dari air Danau Segara Anak.
+
+Aturan utama: warna hangat hanya milik bahaya dan cahaya. Kuning, jingga, dan merah dipakai untuk tingkat bahaya, titik panas, matahari, dan lampu malam. Tombol, tautan, dan pilihan aktif selalu memakai Segara. Dengan begitu, warna hangat selalu berarti.
+
+Bahaya selalu disertai kata dan bentuk ikon, tidak pernah warna saja. Tema mengikuti matahari di Lombok, dengan pilihan Otomatis, Terang, dan Gelap. Teks minimal 4.5:1, batas kontrol minimal 3:1. Verifikasi dengan skrip, jangan dikira-kira.
+
+## Typography
+
+Satu keluarga variabel, Archivo, disimpan sendiri dan dipotong ke karakter Latin. Alasannya: sumbu lebarnya memberi dua suara dari satu berkas ringan. Nama tempat lebih lebar, angka pengukuran lebih rapat. Angka memakai lebar tetap supaya tidak bergeser saat diperbarui.
+
+Huruf kalimat biasa di semua tempat. Tidak ada kapital semua dengan jarak huruf renggang, dan tidak ada monospace sebagai gaya. Ukuran terkecil 13px.
+
+## Layout
+
+HP dirancang lebih dulu, 360px ke atas. Peta memenuhi layar. Tiga zona tetap:
+
+1. Atas: tempat yang sedang dilihat, pencarian, dan peringatan aktif.
+2. Tengah: peta, sebisa mungkin kosong dari kontrol.
+3. Bawah: empat mode berlabel teks dan Garis Rinjani, dalam jangkauan jempol.
+
+Detail muncul pada satu lembar bawah dengan tiga posisi: intip, setengah, penuh. Tidak boleh ada dua lembar bertumpuk. Di desktop, lembar menjadi kolom kiri 360px dan Garis Rinjani melebar di bawah peta.
+
+Kartu kecamatan disusun seperti catatan lapangan: satu bacaan utama besar, lalu baris-baris berpembatas tipis. Bukan kisi kotak statistik seragam. Bacaan utama mengikuti mode: suhu pada Harian, peringatan pada Bencana, ombak pada Wisata pesisir.
+
+Hormati safe area. Semua sasaran sentuh minimal 48px.
+
+## Elevation & Depth
+
+Kedalaman datang dari medan peta, bukan dari antarmuka. Panel berwarna padat, tanpa kaca buram, karena blur berat di HP dan mengurangi keterbacaan di luar ruangan. Pemisah berupa garis 1px. Satu bayangan lembut hanya untuk lembar di atas peta.
+
+## Shapes
+
+Kontrol bersudut 4px, lembar bersudut 10px di sisi atas. Tidak ada kapsul. Lingkaran hanya untuk matahari, bulan, dan episentrum. Pesawat, titik panas, gempa, dan berita punya siluet berbeda supaya terbaca tanpa warna. Ikon digambar satu gaya, garis 1.75px, dan selalu berlabel pada kontrol utama.
+
+## Motion & Micro-interaction
+
+Gerak hanya terjadi bila ada yang berubah di dunia nyata atau pengguna menyentuh sesuatu. Cahaya bergeser halus saat waktu diubah. Gempa baru menyebar tiga gelombang lalu diam. Pesawat bergerak di antara posisi. Awan maju per citra.
+
+Tidak ada layar pembuka, animasi masuk serentak, denyut tanpa henti, atau kamera berputar sendiri. Pada reduced motion, semua menjadi perubahan langsung dan hujan dimatikan.
+
+## Voice & Content Strategy
+
+Bahasa Indonesia sehari-hari, singkat, dan spesifik. Sebut tempat, angka, dan jam. Contoh:
+
+- "Prakiraan hujan ringan di Sembalun, 15.00 WITA"
+- "Data pesawat terakhir 14.32 WITA"
+- "Belum ada data kualitas udara untuk titik ini"
+- "Posisi berita ini perkiraan, dicocokkan dari nama kecamatan"
+
+Tombol menyebut hasilnya: "Lihat di MAGMA Indonesia", "Laporkan lokasi salah". Tidak ada kata pemasaran, seruan, emoji, em dash, atau kalimat menenangkan tanpa dasar.
+
+## Components
+
+- Garis Rinjani: bisa digeser, dioperasikan dengan panah keyboard, dan punya tombol "Sekarang". Bagian prakiraan digambar berbeda dari masa lalu. Rentang tanpa arsip terlihat terputus.
+- Baris data: nama, nilai, satuan, sumber, waktu.
+- Status data: teks "terbaru", "terlambat", atau "gagal" dengan bentuk berbeda.
+- Peringatan: tingkat, wilayah, masa berlaku, tautan resmi. Tidak bisa tertutup panel lain.
+- Pemilih mode: empat label teks. Aktif ditandai garis tebal dan aksen.
+- Fokus keyboard: garis luar 3px aksen dengan jarak 2px.
+- Memuat: teks yang menyebut data apa yang diambil. Tanpa kerangka abu-abu berkilau.
+
+## Do's and Don'ts
+
+Lakukan:
+- Biarkan pulau menjadi bagian paling hidup di layar.
+- Tampilkan umur data di dekat angkanya.
+- Uji di bawah sinar matahari dan di ruangan gelap.
+
+Jangan:
+- Memakai gradasi ungu, neon, cahaya pendar, atau kisi latar sebagai hiasan.
+- Menempelkan motif tenun Sasak sebagai ornamen tanpa konteks dan izin.
+- Memakai titik hijau berkedip bertuliskan LIVE.
+- Menulis "realtime" untuk data prakiraan atau harian.
+- Menutupi Rinjani dengan panel pada tampilan awal.
