@@ -1,4 +1,6 @@
 import { DurableObject } from "cloudflare:workers";
+import type { CatatanArsip, Gempa, Hasil as HasilData, Peringatan } from "../bersama/tipe";
+import { Arsip } from "./arsip";
 import { SUMBER_PESAWAT, type Pesawat, type SumberPesawat } from "./pesawat";
 
 export interface Env {
@@ -31,8 +33,6 @@ const SIMPAN_MS = 7 * 24 * 60 * 60 * 1000;
 
 const jumlahItem = (isi: string) => isi.split("<item>").length - 1;
 const UJI_LAIN: { nama: string; url: string; hitung: (isi: string) => number }[] = [
-  { nama: "BMKG gempa", url: "https://www.bmkg.go.id/publik/gempa", hitung: (isi) => (JSON.parse(isi).Infogempa?.gempa ? 1 : 0) },
-  { nama: "BMKG peringatan", url: "https://www.bmkg.go.id/alerts/nowcast/id", hitung: jumlahItem },
   { nama: "ANTARA kabar-ntb", url: "https://mataram.antaranews.com/rss/kabar-ntb.xml", hitung: jumlahItem },
   { nama: "ANTARA lombok-barat", url: "https://mataram.antaranews.com/rss/kabar-ntb-lombok-barat.xml", hitung: jumlahItem },
 ];
@@ -49,9 +49,11 @@ export class Pemantau extends DurableObject<Env> {
   private terakhir: { pada: number; hasil: Hasil } | null = null;
   private berjalan: Promise<Hasil> | null = null;
   private jeda = new Map<string, number>();
+  private arsip: Arsip;
 
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env);
+    this.arsip = new Arsip(ctx.storage.sql);
     ctx.storage.sql.exec(
       "CREATE TABLE IF NOT EXISTS uji (pada INTEGER, sumber TEXT, kode INTEGER, ms INTEGER, jumlah INTEGER, catatan TEXT)",
     );
@@ -138,13 +140,31 @@ export class Pemantau extends DurableObject<Env> {
     }
   }
 
-  async catatUji(): Promise<void> {
-    const hasil = await Promise.all([
-      ...SUMBER_PESAWAT.map((s) => this.cobaPesawat(s).then((h) => h.catatan)),
-      ...UJI_LAIN.map((u) => this.cobaLain(u)),
+  // Sumber pesawat tidak diuji terjadwal selama key adsb.lol belum ada, karena penolakannya selalu sama.
+  async catatBerkala(): Promise<void> {
+    const pesawat = this.env.ADSBLOL_KEY ? SUMBER_PESAWAT.filter((s) => s.kunci) : [];
+    const [uji] = await Promise.all([
+      Promise.all([...pesawat.map((s) => this.cobaPesawat(s).then((h) => h.catatan)), ...UJI_LAIN.map((u) => this.cobaLain(u))]),
+      this.arsip.catat(ambil),
     ]);
-    this.simpan(hasil);
+    this.simpan(uji);
     this.ctx.storage.sql.exec("DELETE FROM uji WHERE pada < ?", Date.now() - SIMPAN_MS);
+  }
+
+  async gempa(): Promise<HasilData<Gempa[]>> {
+    return this.arsip.gempa();
+  }
+
+  async peringatan(): Promise<HasilData<Peringatan[]>> {
+    return this.arsip.peringatan();
+  }
+
+  async prakiraan(): Promise<string> {
+    return this.arsip.prakiraan();
+  }
+
+  async catatanArsip(): Promise<CatatanArsip> {
+    return this.arsip.catatan();
   }
 
   async laporan(): Promise<{ ringkasan: unknown[]; rinci: CatatanUji[] }> {
@@ -168,15 +188,26 @@ export default {
   async fetch(permintaan, env) {
     const { pathname } = new URL(permintaan.url);
     if (permintaan.method !== "GET") return new Response("Metode tidak didukung", { status: 405 });
-    if (pathname === "/api/pesawat") {
-      return Response.json(await pemantau(env).pesawat(), { headers: { "Cache-Control": "public, max-age=15" } });
+    const simpan = (detik: number) => ({ headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": detik ? `public, max-age=${detik}` : "no-store" } });
+    const objek = pemantau(env);
+    switch (pathname) {
+      case "/api/gempa":
+        return Response.json(await objek.gempa(), simpan(60));
+      case "/api/peringatan":
+        return Response.json(await objek.peringatan(), simpan(60));
+      case "/api/prakiraan":
+        return new Response(await objek.prakiraan(), simpan(300));
+      case "/api/arsip":
+        return Response.json(await objek.catatanArsip(), simpan(60));
+      case "/api/pesawat":
+        return Response.json(await objek.pesawat(), simpan(15));
+      case "/api/uji":
+        return Response.json(await objek.laporan(), simpan(0));
+      default:
+        return Response.json({ galat: "Alamat API tidak dikenal" }, { status: 404 });
     }
-    if (pathname === "/api/uji") {
-      return Response.json(await pemantau(env).laporan(), { headers: { "Cache-Control": "no-store" } });
-    }
-    return Response.json({ galat: "Alamat API tidak dikenal" }, { status: 404 });
   },
   async scheduled(_jadwal, env) {
-    await pemantau(env).catatUji();
+    await pemantau(env).catatBerkala();
   },
 } satisfies ExportedHandler<Env>;

@@ -1,0 +1,157 @@
+import {
+  ALAMAT, ATRIBUSI_BMKG, JEDA_BMKG_MS, KECAMATAN, gabungGempa, tautanPeringatanNtb, uraiGempa, uraiPeringatan, uraiPrakiraan,
+} from "../bersama/bmkg";
+import type { CatatanArsip, Gempa, Hasil, Peringatan } from "../bersama/tipe";
+
+type Ambil = (url: string) => Promise<Response>;
+
+const MENIT = 60_000;
+const HARI = 24 * 60 * MENIT;
+const SIMPAN_HARI = 30;
+const SLOT_MS = 15 * MENIT;
+const SEGAR_MS = 20 * MENIT;
+const ULANG_PRAKIRAAN_MS = 2 * 60 * MENIT;
+// Paket gratis membatasi 50 permintaan keluar per panggilan, dan BMKG meminta jeda.
+const PRAKIRAAN_SEKALI_JALAN = 18;
+const WITA_MS = 8 * 60 * MENIT;
+
+const tunggu = (ms: number) => new Promise((lanjut) => setTimeout(lanjut, ms));
+const awalHariWita = (kini: number) => Math.floor((kini + WITA_MS) / HARI) * HARI - WITA_MS;
+const iso = (ms: number | null) => (ms === null ? null : new Date(ms).toISOString());
+
+export class Arsip {
+  constructor(private readonly sql: SqlStorage) {
+    sql.exec(`
+      CREATE TABLE IF NOT EXISTS gempa (kunci TEXT PRIMARY KEY, waktu INTEGER, isi TEXT) WITHOUT ROWID;
+      CREATE TABLE IF NOT EXISTS peringatan (id TEXT PRIMARY KEY, tautan TEXT, berlaku INTEGER, habis INTEGER, isi TEXT) WITHOUT ROWID;
+      CREATE TABLE IF NOT EXISTS langkah (kode TEXT, waktu INTEGER, isi TEXT, PRIMARY KEY (kode, waktu)) WITHOUT ROWID;
+      CREATE TABLE IF NOT EXISTS desa (kode TEXT PRIMARY KEY, pada INTEGER, analisis TEXT) WITHOUT ROWID;
+      CREATE TABLE IF NOT EXISTS ambilan (jenis TEXT PRIMARY KEY, berhasil INTEGER, galat TEXT) WITHOUT ROWID;
+      CREATE TABLE IF NOT EXISTS slot (pada INTEGER PRIMARY KEY) WITHOUT ROWID;
+    `);
+  }
+
+  async catat(ambil: Ambil): Promise<void> {
+    const kini = Date.now();
+    const gempa = await this.coba("gempa", () => this.catatGempa(ambil));
+    await tunggu(JEDA_BMKG_MS);
+    const peringatan = await this.coba("peringatan", () => this.catatPeringatan(ambil));
+    if (gempa && peringatan) this.sql.exec("INSERT OR IGNORE INTO slot VALUES (?)", Math.floor(kini / SLOT_MS) * SLOT_MS);
+    await this.coba("prakiraan", () => this.catatPrakiraan(ambil));
+    const batas = kini - SIMPAN_HARI * HARI;
+    this.sql.exec("DELETE FROM gempa WHERE waktu < ?", batas);
+    this.sql.exec("DELETE FROM peringatan WHERE habis < ?", batas);
+    this.sql.exec("DELETE FROM langkah WHERE waktu < ?", batas);
+    this.sql.exec("DELETE FROM slot WHERE pada < ?", batas);
+  }
+
+  private async coba(jenis: string, kerja: () => Promise<void>): Promise<boolean> {
+    try {
+      await kerja();
+      this.sql.exec("INSERT INTO ambilan VALUES (?1, ?2, '') ON CONFLICT(jenis) DO UPDATE SET berhasil = ?2, galat = ''", jenis, Date.now());
+      return true;
+    } catch (galat) {
+      this.sql.exec("INSERT INTO ambilan VALUES (?1, NULL, ?2) ON CONFLICT(jenis) DO UPDATE SET galat = ?2", jenis, String(galat).slice(0, 160));
+      return false;
+    }
+  }
+
+  private async baca(ambil: Ambil, url: string): Promise<string> {
+    const respons = await ambil(url);
+    if (!respons.ok) throw new Error(`HTTP ${respons.status}`);
+    return respons.text();
+  }
+
+  private async catatGempa(ambil: Ambil): Promise<void> {
+    const terbaru = uraiGempa(JSON.parse(await this.baca(ambil, ALAMAT.gempa)));
+    await tunggu(JEDA_BMKG_MS);
+    const dirasakan = uraiGempa(JSON.parse(await this.baca(ambil, ALAMAT.dirasakan)));
+    for (const g of gabungGempa(terbaru, dirasakan)) {
+      this.sql.exec("INSERT OR IGNORE INTO gempa VALUES (?, ?, ?)", `${g.waktu} ${g.bujur} ${g.lintang}`, Date.parse(g.waktu), JSON.stringify(g));
+    }
+  }
+
+  private async catatPeringatan(ambil: Ambil): Promise<void> {
+    for (const tautan of tautanPeringatanNtb(await this.baca(ambil, ALAMAT.peringatan)).slice(0, 5)) {
+      if (this.sql.exec("SELECT 1 FROM peringatan WHERE tautan = ?", tautan).toArray().length) continue;
+      await tunggu(JEDA_BMKG_MS);
+      const p = uraiPeringatan(await this.baca(ambil, tautan), tautan);
+      if (p) this.sql.exec("INSERT OR REPLACE INTO peringatan VALUES (?, ?, ?, ?, ?)", p.id, tautan, Date.parse(p.berlaku), Date.parse(p.habis), JSON.stringify(p));
+    }
+  }
+
+  private async catatPrakiraan(ambil: Ambil): Promise<void> {
+    const kini = Date.now();
+    const dicatat = new Map(this.sql.exec<{ kode: string; pada: number; analisis: string | null }>("SELECT * FROM desa").toArray().map((d) => [d.kode, d]));
+    const giliran = KECAMATAN.filter((k) => k.wakil && kini - (dicatat.get(k.kode)?.pada ?? 0) > ULANG_PRAKIRAAN_MS)
+      .sort((a, b) => (dicatat.get(a.kode)?.pada ?? 0) - (dicatat.get(b.kode)?.pada ?? 0))
+      .slice(0, PRAKIRAAN_SEKALI_JALAN);
+    let gagal = 0;
+    for (const k of giliran) {
+      await tunggu(JEDA_BMKG_MS);
+      try {
+        const { analisis, langkah } = uraiPrakiraan(JSON.parse(await this.baca(ambil, ALAMAT.cuaca(k.wakil!.desa))));
+        if (analisis !== (dicatat.get(k.kode)?.analisis ?? null) || !dicatat.has(k.kode)) {
+          for (const l of langkah) this.sql.exec("INSERT OR REPLACE INTO langkah VALUES (?, ?, ?)", k.kode, l[0], JSON.stringify(l));
+        }
+        this.sql.exec("INSERT OR REPLACE INTO desa VALUES (?, ?, ?)", k.kode, Date.now(), analisis);
+      } catch {
+        gagal++;
+      }
+    }
+    if (giliran.length && gagal === giliran.length) throw new Error(`${gagal} prakiraan gagal diambil`);
+  }
+
+  private bungkus<T>(jenis: string, data: T, berlakuPada: string | null): Hasil<T> {
+    const catatan = this.sql.exec<{ berhasil: number | null }>("SELECT berhasil FROM ambilan WHERE jenis = ?", jenis).toArray()[0];
+    const berhasil = catatan?.berhasil ?? null;
+    return {
+      sumber: "salinan server",
+      status: berhasil === null ? "gagal" : Date.now() - berhasil <= SEGAR_MS ? "terbaru" : "terlambat",
+      diambilPada: iso(berhasil),
+      berlakuPada,
+      atribusi: ATRIBUSI_BMKG,
+      data,
+    };
+  }
+
+  gempa(): Hasil<Gempa[]> {
+    const data = this.sql.exec<{ isi: string }>("SELECT isi FROM gempa ORDER BY waktu DESC LIMIT 40").toArray().map((b) => JSON.parse(b.isi) as Gempa);
+    return this.bungkus("gempa", data, data[0]?.waktu ?? null);
+  }
+
+  peringatan(): Hasil<Peringatan[]> {
+    const data = this.sql
+      .exec<{ isi: string }>("SELECT isi FROM peringatan WHERE habis > ? ORDER BY berlaku DESC", Date.now() - HARI)
+      .toArray()
+      .map((b) => JSON.parse(b.isi) as Peringatan);
+    return this.bungkus("peringatan", data, data[0]?.berlaku ?? null);
+  }
+
+  // Langkah disimpan sebagai teks JSON dan disambung apa adanya, supaya hemat jatah CPU gratis.
+  prakiraan(): string {
+    const awal = awalHariWita(Date.now());
+    const baris = this.sql
+      .exec<{ kode: string; pada: number; analisis: string | null; langkah: string }>(
+        `SELECT d.kode, d.pada, d.analisis, group_concat(l.isi) AS langkah
+         FROM desa d JOIN (SELECT * FROM langkah WHERE waktu >= ? ORDER BY kode, waktu) l ON l.kode = d.kode GROUP BY d.kode`,
+        awal - 3 * 60 * MENIT,
+      )
+      .toArray();
+    const analisis = baris.map((b) => b.analisis).filter((a) => a !== null).sort().at(-1) ?? null;
+    const { data: _, ...kepala } = this.bungkus("prakiraan", null, analisis);
+    const isi = baris.map((b) => `"${b.kode}":{"analisis":${JSON.stringify(b.analisis)},"diambilPada":"${iso(b.pada)}","langkah":[${b.langkah}]}`);
+    return `${JSON.stringify(kepala).slice(0, -1)},"data":{${isi.join(",")}}}`;
+  }
+
+  catatan(): CatatanArsip {
+    const satu = (kueri: string) => (this.sql.exec<{ n: number | null }>(kueri).toArray()[0]?.n ?? null) as number | null;
+    return {
+      sejak: iso(satu("SELECT MIN(pada) AS n FROM slot")),
+      gempa: satu("SELECT COUNT(*) AS n FROM gempa") ?? 0,
+      peringatan: satu("SELECT COUNT(*) AS n FROM peringatan") ?? 0,
+      prakiraan: satu("SELECT COUNT(*) AS n FROM langkah") ?? 0,
+      slotHariIni: this.sql.exec<{ pada: number }>("SELECT pada FROM slot WHERE pada >= ? ORDER BY pada", awalHariWita(Date.now())).toArray().map((s) => s.pada),
+    };
+  }
+}
