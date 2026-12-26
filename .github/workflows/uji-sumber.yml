@@ -1,0 +1,29 @@
+name: Uji sumber data
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "17 */3 * * *"
+
+permissions:
+  contents: read
+
+jobs:
+  uji:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Panggil semua sumber
+        run: node scripts/uji-sumber.mjs
+        env:
+          TOMTOM_KEY: ${{ secrets.TOMTOM_KEY }}
+          FIRMS_MAP_KEY: ${{ secrets.FIRMS_MAP_KEY }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: laporan-${{ github.run_id }}
+          path: laporan/
+          retention-days: 14

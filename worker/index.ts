@@ -1,0 +1,171 @@
+import { DurableObject } from "cloudflare:workers";
+import { SUMBER_PESAWAT, type Pesawat, type SumberPesawat } from "./pesawat";
+
+export interface Env {
+  PEMANTAU: DurableObjectNamespace<Pemantau>;
+}
+
+interface Hasil {
+  sumber: string;
+  status: "terbaru" | "terlambat" | "gagal";
+  diambilPada: string;
+  berlakuPada: string | null;
+  atribusi: string;
+  data: Pesawat[];
+}
+
+interface CatatanUji extends Record<string, SqlStorageValue> {
+  pada: number;
+  sumber: string;
+  kode: number;
+  ms: number;
+  jumlah: number | null;
+  catatan: string;
+}
+
+const UMUR_CACHE_MS = 30_000;
+const BATAS_TUNGGU_MS = 8_000;
+const SIMPAN_MS = 7 * 24 * 60 * 60 * 1000;
+
+const jumlahItem = (isi: string) => isi.split("<item>").length - 1;
+const UJI_LAIN: { nama: string; url: string; hitung: (isi: string) => number }[] = [
+  { nama: "BMKG gempa", url: "https://www.bmkg.go.id/publik/gempa", hitung: (isi) => (JSON.parse(isi).Infogempa?.gempa ? 1 : 0) },
+  { nama: "BMKG peringatan", url: "https://www.bmkg.go.id/alerts/nowcast/id", hitung: jumlahItem },
+  { nama: "ANTARA kabar-ntb", url: "https://mataram.antaranews.com/rss/kabar-ntb.xml", hitung: jumlahItem },
+  { nama: "ANTARA lombok-barat", url: "https://mataram.antaranews.com/rss/kabar-ntb-lombok-barat.xml", hitung: jumlahItem },
+];
+
+const ambil = (url: string) =>
+  fetch(url, {
+    headers: { "User-Agent": "peta-nonkomersial/0.1", Accept: "application/json, application/xml, text/xml" },
+    signal: AbortSignal.timeout(BATAS_TUNGGU_MS),
+  });
+
+// Satu objek untuk semua pengunjung, jadi sumber dipanggil paling sering sekali per 30 detik.
+// Cache API tidak dipakai karena tidak berfungsi di alamat workers.dev.
+export class Pemantau extends DurableObject<Env> {
+  private terakhir: { pada: number; hasil: Hasil } | null = null;
+  private berjalan: Promise<Hasil> | null = null;
+
+  constructor(ctx: DurableObjectState, env: Env) {
+    super(ctx, env);
+    ctx.storage.sql.exec(
+      "CREATE TABLE IF NOT EXISTS uji (pada INTEGER, sumber TEXT, kode INTEGER, ms INTEGER, jumlah INTEGER, catatan TEXT)",
+    );
+  }
+
+  async pesawat(): Promise<Hasil> {
+    if (this.terakhir && Date.now() - this.terakhir.pada < UMUR_CACHE_MS) return this.terakhir.hasil;
+    this.berjalan ??= this.ambilPesawat().finally(() => (this.berjalan = null));
+    return this.berjalan;
+  }
+
+  private async ambilPesawat(): Promise<Hasil> {
+    for (const sumber of SUMBER_PESAWAT) {
+      const { catatan, data } = await this.cobaPesawat(sumber);
+      if (!data) {
+        this.simpan([catatan]);
+        continue;
+      }
+      const hasil: Hasil = {
+        sumber: sumber.nama,
+        status: "terbaru",
+        diambilPada: new Date(catatan.pada).toISOString(),
+        berlakuPada: data.map((p) => p.posisiPada).sort().at(-1) ?? new Date(catatan.pada).toISOString(),
+        atribusi: sumber.atribusi,
+        data,
+      };
+      this.terakhir = { pada: Date.now(), hasil };
+      return hasil;
+    }
+    // Jeda yang sama berlaku setelah gagal, supaya sumber yang sedang bermasalah tidak dibanjiri.
+    const lama = this.terakhir?.hasil;
+    const hasil: Hasil = lama
+      ? { ...lama, status: "terlambat" }
+      : { sumber: "tidak ada", status: "gagal", diambilPada: new Date().toISOString(), berlakuPada: null, atribusi: "", data: [] };
+    this.terakhir = { pada: Date.now(), hasil };
+    return hasil;
+  }
+
+  private async cobaPesawat(sumber: SumberPesawat): Promise<{ catatan: CatatanUji; data: Pesawat[] | null }> {
+    const pada = Date.now();
+    const catatan: CatatanUji = { pada, sumber: sumber.nama, kode: 0, ms: 0, jumlah: null, catatan: "" };
+    try {
+      const respons = await ambil(sumber.url);
+      catatan.kode = respons.status;
+      if (!respons.ok) throw new Error(`HTTP ${respons.status}`);
+      const data = sumber.urai(await respons.json());
+      catatan.jumlah = data.length;
+      catatan.catatan = data.slice(0, 5).map((p) => p.panggilan ?? p.hex).join(" ");
+      return { catatan, data };
+    } catch (galat) {
+      catatan.catatan = String(galat).slice(0, 160);
+      return { catatan, data: null };
+    } finally {
+      catatan.ms = Date.now() - pada;
+    }
+  }
+
+  private async cobaLain(uji: (typeof UJI_LAIN)[number]): Promise<CatatanUji> {
+    const pada = Date.now();
+    const catatan: CatatanUji = { pada, sumber: uji.nama, kode: 0, ms: 0, jumlah: null, catatan: "" };
+    try {
+      const respons = await ambil(uji.url);
+      catatan.kode = respons.status;
+      const isi = await respons.text();
+      if (respons.ok) catatan.jumlah = uji.hitung(isi);
+    } catch (galat) {
+      catatan.catatan = String(galat).slice(0, 160);
+    }
+    catatan.ms = Date.now() - pada;
+    return catatan;
+  }
+
+  private simpan(daftar: CatatanUji[]): void {
+    for (const c of daftar) {
+      this.ctx.storage.sql.exec("INSERT INTO uji VALUES (?, ?, ?, ?, ?, ?)", c.pada, c.sumber, c.kode, c.ms, c.jumlah, c.catatan);
+    }
+  }
+
+  async catatUji(): Promise<void> {
+    const hasil = await Promise.all([
+      ...SUMBER_PESAWAT.map((s) => this.cobaPesawat(s).then((h) => h.catatan)),
+      ...UJI_LAIN.map((u) => this.cobaLain(u)),
+    ]);
+    this.simpan(hasil);
+    this.ctx.storage.sql.exec("DELETE FROM uji WHERE pada < ?", Date.now() - SIMPAN_MS);
+  }
+
+  async laporan(): Promise<{ ringkasan: unknown[]; rinci: CatatanUji[] }> {
+    const sql = this.ctx.storage.sql;
+    return {
+      ringkasan: sql
+        .exec(
+          `SELECT sumber, COUNT(*) AS percobaan, SUM(kode = 200) AS berhasil, SUM(jumlah > 0) AS berisi,
+                  MAX(jumlah) AS terbanyak, ROUND(AVG(ms)) AS rata_ms, MIN(pada) AS mulai, MAX(pada) AS akhir
+           FROM uji GROUP BY sumber ORDER BY sumber`,
+        )
+        .toArray(),
+      rinci: sql.exec<CatatanUji>("SELECT * FROM uji ORDER BY pada DESC LIMIT 700").toArray(),
+    };
+  }
+}
+
+const pemantau = (env: Env) => env.PEMANTAU.get(env.PEMANTAU.idFromName("lombok"), { locationHint: "apac" });
+
+export default {
+  async fetch(permintaan, env) {
+    const { pathname } = new URL(permintaan.url);
+    if (permintaan.method !== "GET") return new Response("Metode tidak didukung", { status: 405 });
+    if (pathname === "/api/pesawat") {
+      return Response.json(await pemantau(env).pesawat(), { headers: { "Cache-Control": "public, max-age=15" } });
+    }
+    if (pathname === "/api/uji") {
+      return Response.json(await pemantau(env).laporan(), { headers: { "Cache-Control": "no-store" } });
+    }
+    return Response.json({ galat: "Alamat API tidak dikenal" }, { status: 404 });
+  },
+  async scheduled(_jadwal, env) {
+    await pemantau(env).catatUji();
+  },
+} satisfies ExportedHandler<Env>;

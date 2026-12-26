@@ -1,0 +1,15 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "garis-rinjani",
+  "main": "worker/index.ts",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./dist",
+    "run_worker_first": ["/api/*"]
+  },
+  "durable_objects": {
+    "bindings": [{ "name": "PEMANTAU", "class_name": "Pemantau" }]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Pemantau"] }],
+  "triggers": { "crons": ["*/15 * * * *"] }
+}
