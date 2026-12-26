@@ -20,15 +20,19 @@ Kolom "Browser" menunjukkan apakah browser pengunjung boleh mengambil langsung (
 | Pesawat OpenSky | GAGAL dari Worker (tidak menjawab 8 detik), akun valid dari laptop | tidak | 4.000 kredit per hari dengan akun | sebut The OpenSky Network |
 | RSS ANTARA kabar-ntb dan terkini | LULUS, masing-masing 20 berita | ya | | © ANTARA, tampilkan judul dan tautan saja |
 | RSS ANTARA Lombok Barat, Tengah, Timur, Utara | GAGAL, semuanya 404 | | | |
+| Batas dan nama wilayah | LULUS, 54 kecamatan dan 623 desa | berkas ikut di situs | | MIT, github.com/cahyadsn/wilayah_boundaries, sesuai Kepmendagri No 300.2.2-2430 Tahun 2025 |
 | TomTom lalu lintas | LULUS, ubin Mataram dan Praya berisi | ya | cek dashboard | respons `no-store`, jadi ubin tidak boleh disimpan |
 | NASA FIRMS | LULUS, kadang lambat | ya | 5.000 transaksi per 10 menit | NASA FIRMS |
 | MAGMA Indonesia | Tidak ada API resmi, diisi manual | | | tautan ke MAGMA Indonesia |
 
 ## Beda dari riset awal
 
-- **Cuaca BMKG:** kode desa harus persis. Dari lima kode yang dicoba, hanya 52.71.02.1001 (Pagesangan) dan 52.08.01.2001 (Tanjung) yang ada. Ambil daftar kode resmi, jangan menebak.
+- **Alamat BMKG yang dipakai** ada di `bersama/bmkg.ts` dan berada di `www.bmkg.go.id`. Alamat `api.bmkg.go.id/publik/prakiraan-cuaca` menjawab halaman HTML saat dicoba.
+- **Cuaca BMKG:** kode desa harus persis. Kode 54 desa wakil sudah dicek satu per satu dan disimpan di `bersama/kecamatan.json`.
+- **Jam langkah prakiraan tidak seragam:** 44 kecamatan memakai 05.00, 08.00, 11.00 WITA dan seterusnya, 10 kecamatan bergeser satu jam (04.00, 07.00, 10.00). Itu ada di respons asli BMKG. Karena itu ringkasan pulau ditulis "sekitar" jam yang dipilih.
 - **Gempa BMKG:** `Jam` ditulis dalam WIB. `DateTime` memakai UTC dan lebih aman dipakai.
-- **Peringatan BMKG:** `areaDesc` hanya menyebut "Nusa Tenggara Barat". Untuk tahu apakah Lombok kena, poligonnya harus dibandingkan dengan batas pulau.
+- **Peringatan BMKG:** `areaDesc` hanya menyebut "Nusa Tenggara Barat". Kecamatan yang kena dibaca dari uraian, lalu dilengkapi dengan titik kecamatan yang berada di dalam poligon. Kolom `severity` bukan tingkat waspada, siaga, awas, jadi ditulis apa adanya sebagai keparahan. Tautan untuk pengunjung memakai halaman BMKG, bukan berkas XML-nya.
+- **Batas kecamatan:** berkas kecamatan di sumber sangat kasar (Batu Layar hanya 10 titik), jadi batasnya disusun dari gabungan desa oleh `scripts/buat-batas.mjs`. Enam desa di Lombok Tengah memakai bentuk milik desa lain, sehingga dimasukkan ke kecamatan tempat bentuk itu berada. Batas ini untuk tampilan, bukan acuan hukum.
 - **ANTARA:** empat RSS kabupaten masih tercantum di halaman indeks, tetapi menjawab 404. Pengganti: `kabar-ntb.xml` ditambah kamus nama tempat. Worker tetap memeriksa RSS Lombok Barat tiap 15 menit untuk melihat apakah pulih.
 - **ANTARA, robots.txt:** robots.txt di mataram.antaranews.com menjawab 404. Di www.antaranews.com, RSS boleh diambil umum, tetapi bot bernama ClaudeBot dilarang. Pengambilan dilakukan oleh aplikasi ini sendiri, bukan oleh ClaudeBot.
 - **VIIRS_Black_Marble** di GIBS hanya berisi citra 2016. Layer harian yang aktif: `VIIRS_NOAA20_DayNightBand_At_Sensor_Radiance` dan `VIIRS_NOAA21_DayNightBand_At_Sensor_Radiance` (zoom maks 8). Data SNPP berhenti pada 2 November 2026.

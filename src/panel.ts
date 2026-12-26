@@ -160,8 +160,8 @@ function isiGempa(g: Gempa): Node[] {
 
 function isiPeringatan(p: Peringatan): Node[] {
   return [
-    bagian("Wilayah di Lombok", h("div", {}, ...p.kecamatan.map((kode) => tombolBaris(`kec-${kode}`, { jenis: "kecamatan", kode }, h("span", {}, cariKecamatan(kode).nama, h("span", { class: "meta" }, cariKecamatan(kode).kabupaten)))))),
     bagian("Bunyi peringatan BMKG", h("p", {}, p.uraian)),
+    bagian("Wilayah di Lombok", h("div", {}, ...p.kecamatan.map((kode) => tombolBaris(`kec-${kode}`, { jenis: "kecamatan", kode }, h("span", {}, cariKecamatan(kode).nama, h("span", { class: "meta" }, cariKecamatan(kode).kabupaten)))))),
     bagian("Masa berlaku", h("dl", {}, baris("Mulai", kapanWita(new Date(p.berlaku))), baris("Sampai", kapanWita(new Date(p.habis))), baris("Keparahan", namaTingkat(p)), barisStatus("peringatan")), tautan(HALAMAN_PERINGATAN, "Lihat peringatan resmi di BMKG")),
     penafian(),
   ];
@@ -174,11 +174,16 @@ interface Kepala {
   keterangan: string;
 }
 
+function tanpaPrakiraan(waktu: Date): string {
+  if (keadaan.prakiraan) return `Tidak ada prakiraan untuk ${kapanWita(waktu)}`;
+  return keadaan.sedang.has("prakiraan") ? "Mengambil prakiraan BMKG" : "Prakiraan BMKG gagal diambil, dicoba lagi otomatis";
+}
+
 function kepalaRingkasan(waktu: Date): Kepala {
   const langkah = KECAMATAN.map((k) => langkahPada(k.kode, waktu)).filter((l) => l !== null);
   const suhu = langkah.map((l) => l[1]).filter((s) => s !== null);
   const tempat = "Pulau Lombok";
-  if (!suhu.length) return { tempat, judul: "Prakiraan cuaca", bacaan: "Belum ada data", keterangan: keadaan.sedang.has("prakiraan") && !keadaan.prakiraan ? "Mengambil prakiraan BMKG" : `Tidak ada prakiraan untuk ${kapanWita(waktu)}` };
+  if (!suhu.length) return { tempat, judul: "Prakiraan cuaca", bacaan: "Belum ada data", keterangan: tanpaPrakiraan(waktu) };
   const hujan = langkah.filter((l) => kodeHujan(l[2])).length;
   const [min, maks] = [Math.min(...suhu), Math.max(...suhu)];
   return {
@@ -194,7 +199,7 @@ function susun(pilihan: Pilihan, waktu: Date): { kepala: Kepala; isi: () => Node
     const k = cariKecamatan(pilihan.kode);
     const l = langkahPada(k.kode, waktu);
     return {
-      kepala: { tempat: `${k.nama}, ${k.kabupaten}`, judul: l ? `Prakiraan ${kapanWita(new Date(l[0]))}` : "Prakiraan cuaca", bacaan: l?.[1] == null ? "Belum ada data" : `${l[1]}°`, keterangan: l?.[3] || `Tidak ada prakiraan untuk ${kapanWita(waktu)}` },
+      kepala: { tempat: `${k.nama}, ${k.kabupaten}`, judul: l ? `Prakiraan ${kapanWita(new Date(l[0]))}` : "Prakiraan cuaca", bacaan: l?.[1] == null ? "Belum ada data" : `${l[1]}°`, keterangan: l?.[3] || tanpaPrakiraan(waktu) },
       isi: () => isiKecamatan(k, waktu),
     };
   }

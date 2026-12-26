@@ -16,17 +16,19 @@ self.addEventListener("activate", (e) => {
   );
 });
 
+const SABAR_MS = 4000;
+
+// Di sinyal lemah, simpanan dipakai setelah 4 detik. Jawaban yang datang belakangan tetap disimpan untuk kunjungan berikutnya.
 async function jaringanDulu(permintaan, wadah, kunci = permintaan) {
   const simpanan = await caches.open(wadah);
-  try {
-    const respons = await fetch(permintaan);
+  const lama = await simpanan.match(kunci, { ignoreVary: true });
+  const baru = fetch(permintaan).then(async (respons) => {
     if (respons.ok) await simpanan.put(kunci, respons.clone());
     return respons;
-  } catch (galat) {
-    const lama = await simpanan.match(kunci);
-    if (lama) return lama;
-    throw galat;
-  }
+  });
+  if (!lama) return baru;
+  const batas = new Promise((selesai) => setTimeout(selesai, SABAR_MS, lama));
+  return Promise.race([baru.catch(() => lama), batas]);
 }
 
 // Ubin peta dan data langsung BMKG sengaja dibiarkan lewat, hanya milik situs ini yang disimpan.

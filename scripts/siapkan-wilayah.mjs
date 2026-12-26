@@ -1,4 +1,4 @@
-// Menyusun batas kecamatan, daftar tempat, dan desa wakil prakiraan BMKG untuk Lombok.
+// Menyusun daftar kecamatan, daftar desa, dan desa wakil prakiraan BMKG untuk Lombok. Batasnya disusun buat-batas.mjs.
 // Sumber: github.com/cahyadsn/wilayah_boundaries (MIT), sesuai Kepmendagri No 300.2.2-2430 Tahun 2025.
 import { mkdirSync, writeFileSync } from "node:fs";
 
@@ -19,22 +19,9 @@ async function baris(berkas, pola) {
   return [...(await respons.text()).matchAll(pola)];
 }
 
-const kedalaman = (a) => (Array.isArray(a) ? 1 + kedalaman(a[0]) : 0);
-const cincin = (titik) => {
-  const hasil = titik.map(([lat, lon]) => [bulat(lon), bulat(lat)]).filter((t, i, s) => !i || t[0] !== s[i - 1][0] || t[1] !== s[i - 1][1]);
-  const [awal, akhir] = [hasil[0], hasil.at(-1)];
-  if (awal[0] !== akhir[0] || awal[1] !== akhir[1]) hasil.push([...awal]);
-  return hasil;
-};
-
-const kecamatan = (await baris("kec/wilayah_boundaries_kec_52.sql", /\('(52\.\d{2}\.\d{2})','([^']*)',(-?[\d.]+),(-?[\d.]+),'(\[[^']*\])'/g))
+const kecamatan = (await baris("kec/wilayah_boundaries_kec_52.sql", /\('(52\.\d{2}\.\d{2})','([^']*)',(-?[\d.]+),(-?[\d.]+)/g))
   .filter((m) => KABUPATEN[m[1].slice(0, 5)])
-  .map(([, kode, nama, lat, lon, jalur]) => {
-    const mentah = JSON.parse(jalur);
-    const banyak = kedalaman(mentah) === 4 ? mentah : [mentah];
-    const poligon = banyak.map((p) => p.map(cincin).filter((c) => c.length >= 4)).filter((p) => p.length);
-    return { kode, nama, kabupaten: KABUPATEN[kode.slice(0, 5)], lon: bulat(+lon), lat: bulat(+lat), poligon };
-  })
+  .map(([, kode, nama, lat, lon]) => ({ kode, nama, kabupaten: KABUPATEN[kode.slice(0, 5)], lon: bulat(+lon), lat: bulat(+lat) }))
   .sort((a, b) => a.kode.localeCompare(b.kode));
 if (kecamatan.length !== 54) throw new Error(`Diharapkan 54 kecamatan, dapat ${kecamatan.length}`);
 
@@ -68,21 +55,9 @@ for (const k of kecamatan) {
 }
 
 mkdirSync("public/data", { recursive: true });
-writeFileSync(
-  "public/data/kecamatan.json",
-  JSON.stringify({
-    type: "FeatureCollection",
-    features: kecamatan.map((k) => ({
-      type: "Feature",
-      id: Number(k.kode.replaceAll(".", "")),
-      properties: { kode: k.kode, nama: k.nama },
-      geometry: { type: "MultiPolygon", coordinates: k.poligon },
-    })),
-  }),
-);
 writeFileSync("public/data/desa.json", JSON.stringify(desa.map((d) => [d.nama, d.kec, d.lon, d.lat])));
 writeFileSync(
   "bersama/kecamatan.json",
-  `${JSON.stringify(kecamatan.map(({ poligon, ...k }) => ({ ...k, wakil: wakil[k.kode] ?? null })), null, 1)}\n`,
+  `${JSON.stringify(kecamatan.map((k) => ({ ...k, wakil: wakil[k.kode] ?? null })), null, 1)}\n`,
 );
 console.log(`${kecamatan.length} kecamatan, ${desa.length} desa, ${Object.keys(wakil).length} desa wakil`);

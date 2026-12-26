@@ -15,3 +15,10 @@
 | 27 Des 2026 | Ubin yang gagal dicoba ulang dua kali sebelum ada pesan | Kegagalan sesaat biasa terjadi di jaringan seluler. |
 | 27 Des 2026 | Situs publik memakai alamat pages.dev, API tetap di Worker | DNS di jaringan pemilik proyek membelokkan semua alamat workers.dev, dan pages.dev tidak. |
 | 27 Des 2026 | Worker mendukung key adsb.lol | Tanpa key, kuota dihitung per IP, dan IP Worker dipakai bersama. |
+| 27 Des 2026 | Arsip disimpan di SQLite milik Durable Object, bukan D1 | Gratis, tidak perlu pengaturan tambahan, dan satu tempat dengan pencatatnya. Isinya disimpan 30 hari. |
+| 27 Des 2026 | Garis Rinjani memakai titik tertinggi di tiap bujur | Bentuknya jadi garis langit Lombok dari barat ke timur, dan puncak Rinjani tetap terbaca. |
+| 27 Des 2026 | Pesawat berhenti diperiksa terjadwal sampai key adsb.lol ada | Tiga sumber sudah terbukti menolak Worker, jadi mencoba terus hanya membebani mereka. |
+| 27 Des 2026 | Peringatan aktif selalu mengikuti jam nyata, walau penggeser dipindah | Peringatan yang sedang berlaku tidak boleh hilang karena pengunjung melihat jam lain. |
+| 27 Des 2026 | Label cuaca menggantikan nama kota dari OSM selama lapisannya aktif | Dua label untuk tempat yang sama saling menutupi di layar HP. |
+| 27 Des 2026 | Kartu punya langkah riwayat browser sendiri | Tombol Kembali di Android menutup kartu, bukan situsnya. |
+| 27 Des 2026 | Mode luring menyimpan aplikasi dan data terakhir, belum ubin peta | Ubin peta butuh pengaturan ruang simpan. Itu bagian Fase 4. |

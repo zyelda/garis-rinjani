@@ -91,8 +91,8 @@ async function perbaruiHujan(): Promise<void> {
   if (baru === kekuatanHujan) return;
   kekuatanHujan = baru;
   if (!baru) return hujan?.hentikanHujan();
-  hujan ??= await import("./hujan");
-  if (kekuatanHujan) hujan.mulaiHujan(ambilEl("wadah-peta"), kekuatanHujan);
+  hujan ??= await import("./hujan").catch(() => null);
+  if (kekuatanHujan) hujan?.mulaiHujan(ambilEl("wadah-peta"), kekuatanHujan);
 }
 
 function terapkanTema(siang: boolean): void {
@@ -155,15 +155,23 @@ function pakaiTingkat(baru: Tingkat): void {
   void perbaruiHujan();
 }
 
+// Di HP bagian atas dan lembar menutupi peta, jadi tujuan ditaruh di tengah bagian yang terlihat.
+function ruangTerlihat() {
+  const bawah = tinggiLembar();
+  return { top: bawah ? ambilEl("atas").offsetHeight : 0, right: 0, bottom: bawah, left: 0 };
+}
+
 function arahkanKe(letak: [number, number], zoom: number): void {
-  if (!peta) return;
-  peta.easeTo({ center: letak, zoom: Math.max(peta.getZoom(), zoom), padding: { top: 0, right: 0, left: 0, bottom: tinggiLembar() }, duration: gerakDikurangi.matches ? 0 : 900 });
+  peta?.easeTo({ center: letak, zoom, padding: ruangTerlihat(), duration: gerakDikurangi.matches ? 0 : 900 });
 }
 
 let fokusSebelum: HTMLElement | null = null;
 
 function pilih(baru: Pilihan, letak?: [number, number]): void {
-  if (pilihan.jenis === "ringkasan" && baru.jenis !== "ringkasan") fokusSebelum = document.activeElement as HTMLElement | null;
+  if (pilihan.jenis === "ringkasan" && baru.jenis !== "ringkasan") {
+    fokusSebelum = document.activeElement as HTMLElement | null;
+    history.pushState({ kartu: true }, "");
+  }
   pilihan = baru;
   if (peta && gayaSiap) sorotKecamatan(peta, baru.jenis === "kecamatan" ? baru.kode : "");
   if (baru.jenis === "cari" || baru.jenis === "atur") {
@@ -186,7 +194,12 @@ function pilih(baru: Pilihan, letak?: [number, number]): void {
   }
   if (baru.jenis === "peringatan") {
     const p = keadaan.peringatan?.data.find((d) => d.id === baru.id);
-    if (p) waktuTerlihat(p.berlaku, p.habis);
+    if (p) {
+      waktuTerlihat(p.berlaku, p.habis);
+      const kena = p.kecamatan.map(cariKecamatan);
+      const tengah = (nilai: number[]) => (Math.min(...nilai) + Math.max(...nilai)) / 2;
+      if (kena.length) arahkanKe([tengah(kena.map((k) => k.lon)), tengah(kena.map((k) => k.lat))], 9);
+    }
   }
   if (baru.jenis === "gempa") {
     const g = gempaDekat().find((d) => kunciGempa(d) === baru.kunci);
@@ -195,6 +208,12 @@ function pilih(baru: Pilihan, letak?: [number, number]): void {
       if (!gerakDikurangi.matches) gelombangGempa(peta, g);
     }
   }
+}
+
+// Kartu punya langkah riwayat sendiri, supaya tombol Kembali di HP menutup kartu dan bukan situsnya.
+function tutupKartu(): void {
+  if (history.state?.kartu) history.back();
+  else pilih({ jenis: "ringkasan" });
 }
 
 // Peringatan yang sudah lewat hanya tampak di peta kalau jamnya ikut dipindah ke masa berlakunya.
@@ -207,6 +226,12 @@ function waktuTerlihat(mulai: string, habis: string): void {
   tampilkan();
 }
 
+// Potongan kode lama hilang dari server setelah ada versi baru. Memuat ulang mengambil versi itu.
+const muatUlangHalaman = () => {
+  location.reload();
+  return null;
+};
+
 async function bukaAlat(jenis: "cari" | "atur"): Promise<void> {
   gambarPanel({ jenis }, waktu, versiData);
   ambilEl("judul-lembar").textContent = jenis === "cari" ? "Cari tempat" : "Setelan";
@@ -215,13 +240,13 @@ async function bukaAlat(jenis: "cari" | "atur"): Promise<void> {
   ambilEl("tutup-lembar").hidden = false;
   aturPosisi(jenis === "cari" ? "penuh" : "setengah");
   if (jenis === "cari") {
-    const { bukaCari } = await import("./cari");
-    if (pilihan.jenis === "cari") bukaCari(pilih);
+    const cari = await import("./cari").catch(muatUlangHalaman);
+    if (cari && pilihan.jenis === "cari") cari.bukaCari(pilih);
     return;
   }
-  const { bukaAtur } = await import("./atur");
-  if (pilihan.jenis !== "atur") return;
-  bukaAtur({
+  const atur = await import("./atur").catch(muatUlangHalaman);
+  if (!atur || pilihan.jenis !== "atur") return;
+  atur.bukaAtur({
     peta,
     tingkat: () => tingkat,
     siapDalamMs: () => siapDalamMs,
@@ -352,10 +377,14 @@ tombolSekarang.addEventListener("click", kembaliKeSekarang);
 tombolMuatUlang.addEventListener("click", () => location.reload());
 ambilEl("buka-cari").addEventListener("click", () => pilih({ jenis: "cari" }));
 ambilEl("buka-atur").addEventListener("click", () => pilih({ jenis: "atur" }));
-ambilEl("tutup-lembar").addEventListener("click", () => pilih({ jenis: "ringkasan" }));
+ambilEl("tutup-lembar").addEventListener("click", tutupKartu);
+history.replaceState(null, "");
+addEventListener("popstate", () => {
+  if (pilihan.jenis !== "ringkasan") pilih({ jenis: "ringkasan" });
+});
 document.addEventListener("keydown", (e) => {
   if (e.key !== "Escape") return;
-  if (pilihan.jenis !== "ringkasan") pilih({ jenis: "ringkasan" });
+  if (pilihan.jenis !== "ringkasan") tutupKartu();
   else if (posisiLembar() !== "intip") aturPosisi("intip");
 });
 document.addEventListener("visibilitychange", aturDetak);

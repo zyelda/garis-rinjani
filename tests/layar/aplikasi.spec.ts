@@ -105,6 +105,10 @@ test("kecamatan, peringatan, gempa, dan cari", async ({ page }) => {
   await tutup.click();
   await expect(tempat).toHaveText("Pulau Lombok");
   await expect(page.locator("#peringatan-aktif")).toBeFocused();
+  await page.locator("#peringatan-aktif").click();
+  await expect(page.locator("#judul-lembar")).toHaveText("Peringatan dini");
+  await page.goBack();
+  await expect(page.locator("#judul-lembar")).toHaveText(/^Prakiraan sekitar/);
 
   if (!lebar()) await page.locator("#pegangan").press("Enter");
   await isi.locator("summary", { hasText: "Lombok Utara" }).click();
@@ -228,6 +232,7 @@ test("semua sumber gagal tetap memberi jalan keluar", async ({ page }) => {
   const isi = page.locator("#isi-lembar");
   await expect(isi).toContainText("Data peringatan dini gagal diambil. Dicoba lagi otomatis", { timeout: 15_000 });
   await expect(page.locator('#isi-lembar [data-status="gagal"]')).toHaveCount(3);
+  await expect(page.locator("#ket-lembar")).toHaveText("Prakiraan BMKG gagal diambil, dicoba lagi otomatis");
   await expect(isi.getByRole("link", { name: "Lihat peringatan dini di BMKG" })).toBeVisible();
   await expect(page.locator("body")).not.toContainText(/\baman\b/i);
   await potret(page, "data-gagal");

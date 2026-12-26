@@ -11,7 +11,7 @@ Mode antislop: DURING. Setelah Fase 4: AFTER.
 - `npm run dev`: situs saja, bisa dibuka dari HP di Wi-Fi yang sama
 - `npx wrangler dev --port 8787 --test-scheduled`: situs hasil build beserta Worker
 - `npm test`: tes logika (Vitest)
-- `npm run uji:layar`: tes browser (Playwright), butuh wrangler dev di port 8787
+- `npm run uji:layar`: tes browser (Playwright). Butuh wrangler dev di port 8787, atau `ALAMAT=http://127.0.0.1:4173` dengan `npm run pratinjau`
 - `npm run typecheck`, `npm run build`
 - `npm run cek:kontras`: rasio kontras token DESIGN.md
 - `npm run uji:sumber`: panggil semua sumber data, hasil di `laporan/`
@@ -19,13 +19,16 @@ Mode antislop: DURING. Setelah Fase 4: AFTER.
 
 ## Struktur
 
-- `src/`: aplikasi. `main.ts` merangkai, `peta.ts` MapLibre, `matahari.ts` cahaya, `ubin.ts` coba ulang, `kualitas.ts` dan `fps.ts` kelancaran
-- `worker/`: API perantara dan pencatat uji sumber (Durable Object)
-- `scripts/`: uji sumber dan cek kontras
-- `tests/`: tes logika. `tests/layar/`: tes browser
+- `src/`: aplikasi. `main.ts` merangkai, `peta.ts` dan `lapisan.ts` MapLibre, `data.ts` pengambilan data, `panel.ts` isi lembar, `lembar.ts` geraknya, `garis.ts` kontrol waktu, `matahari.ts` cahaya, `sw.js` mode luring
+- `bersama/`: tipe, pembaca BMKG, dan daftar kecamatan. Dipakai situs dan Worker
+- `worker/`: API, arsip 30 hari, dan pencatat uji sumber (Durable Object)
+- `halaman/`: Cloudflare Pages, meneruskan `/api` ke Worker
+- `public/data/`: batas kecamatan dan daftar desa, dibuat `scripts/siapkan-wilayah.mjs` lalu `scripts/buat-batas.mjs`
+- `scripts/`: uji sumber, cek kontras, penyusun data wilayah, punggungan, dan ikon
+- `tests/`: tes logika. `tests/layar/`: tes browser, data contohnya di `contoh.ts`
 - `docs/SUMBER-DATA.md`: status, batas, dan lisensi tiap sumber
 - `docs/KEPUTUSAN.md`: keputusan dan alasannya
-- `docs/FASE-0.md`: hasil uji kelayakan
+- `docs/FASE-0.md`, `docs/FASE-1.md`: hasil uji tiap fase
 
 ## Aturan kerja
 
@@ -49,3 +52,5 @@ Mode antislop: DURING. Setelah Fase 4: AFTER.
 - MapLibre dan worker-nya memakai sekitar 414 KB dari batas 450 KB gzip. Fitur baru dimuat dengan `import()`.
 - Token warna `line` hanya untuk pemisah. Batas kontrol memakai `muted`.
 - Data kosong ditulis "Belum ada data", jangan "Aman".
+- Wrangler dev bisa kehilangan `dist/` setelah build ulang dan menjawab 404. Nyalakan ulang wrangler.
+- Cloudflare mengalihkan `/sumber.html` ke `/sumber`. Tautan dan service worker harus memakai `/sumber`.

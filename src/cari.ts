@@ -22,7 +22,7 @@ const ambilDesa = () =>
       throw galat;
     }));
 
-function cocok(kata: string, daftarDesa: Desa[]): Tempat[] {
+export function cocok(kata: string, daftarDesa: Desa[]): Tempat[] {
   const cari = rapat(kata);
   if (cari.length < 2) return [];
   const semua: Tempat[] = [
