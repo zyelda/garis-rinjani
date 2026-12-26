@@ -19,7 +19,8 @@ Status per 27 Desember 2026, 04.25 WITA: **berjalan**. Situs online di https://g
 | Worker dan pencatat uji | LULUS | Putaran terjadwal pertama di Cloudflare tercatat 04.30 WITA, 7 sumber |
 | Pesawat dari Worker yang di-deploy | PERLU ALTERNATIF | Tiga kali uji, hasilnya sama: adsb.fi 403 dari halaman blokir Cloudflare, adsb.lol 429, OpenSky tidak menjawab dalam 8 detik. Usulan: key gratis adsb.lol |
 | BMKG dari Worker | LULUS | Gempa dan peringatan menjawab 200 pada putaran terjadwal pertama |
-| BMKG dari GitHub Actions | BELUM DIUJI | Repo sudah ada, alur kerja belum pernah jalan |
+| Alur kerja GitHub Actions | LULUS | Jalan pertama selesai 04.31 WITA. Hasil per sumber dibaca mulai putaran berikutnya |
+| BMKG dari GitHub Actions | BELUM DIBACA | Menunggu hasil per sumber |
 | BMKG, Open-Meteo, GIBS, OpenFreeMap, EOX, Mapterhorn | LULUS | Lihat SUMBER-DATA.md |
 | RSS ANTARA per kabupaten | PERLU ALTERNATIF | 404. Pengganti: `kabar-ntb.xml` dan kamus nama tempat |
 | Lalu lintas Mataram dan Praya | LULUS, jam sibuk belum | Ubin zoom 11 dan 13 berisi jalan untuk kedua kota, diuji sekitar 04.20 WITA |

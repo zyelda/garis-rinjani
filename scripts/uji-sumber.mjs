@@ -163,3 +163,10 @@ console.log(tabel);
 mkdirSync("laporan", { recursive: true });
 writeFileSync(`laporan/uji-sumber-${waktu.replaceAll(":", "")}.json`, JSON.stringify({ waktu, hasil }, null, 2));
 if (GITHUB_STEP_SUMMARY) appendFileSync(GITHUB_STEP_SUMMARY, tabel);
+
+// Anotasi bisa dibaca lewat API publik GitHub, sedangkan log dan ringkasan butuh login.
+if (process.env.GITHUB_ACTIONS) {
+  const baris = hasil.map((h) => `${h.nama}: ${h.hasil} ${h.kode} ${h.isi}`).join("\n");
+  const aman = [TOMTOM_KEY, FIRMS_MAP_KEY].filter(Boolean).reduce((s, kunci) => s.replaceAll(kunci, "[KEY]"), baris);
+  console.log(`::notice title=Hasil uji sumber::${aman.replaceAll("%", "%25").replaceAll("\r", "%0D").replaceAll("\n", "%0A")}`);
+}
