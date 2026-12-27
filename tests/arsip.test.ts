@@ -1,21 +1,10 @@
-import { DatabaseSync, type SQLInputValue } from "node:sqlite";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { Arsip } from "../worker/arsip";
+import { basisData } from "./basis";
 
 const cuaca = { data: [{ cuaca: [[{ datetime: "2026-12-27T04:00:00Z", t: 29, weather: 3, weather_desc: "Berawan", hu: 77, ws: 9, wd: "W", tcc: 80, analysis_date: "2026-12-26T12:00:00" }]] }] };
 
-function buatArsip(): Arsip {
-  const basis = new DatabaseSync(":memory:");
-  const exec = (kueri: string, ...isi: SQLInputValue[]) => {
-    if (kueri.trim().split(";").filter((k) => k.trim()).length > 1) {
-      basis.exec(kueri);
-      return { toArray: () => [] };
-    }
-    const baris = basis.prepare(kueri).all(...isi);
-    return { toArray: () => baris };
-  };
-  return new Arsip({ exec } as unknown as SqlStorage);
-}
+const buatArsip = () => new Arsip(basisData());
 
 async function putar(arsip: Arsip, jawab: (ke: number) => Response): Promise<number> {
   let ke = 0;

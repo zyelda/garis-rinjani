@@ -1,12 +1,14 @@
 import { DurableObject } from "cloudflare:workers";
-import type { CatatanArsip, Gempa, Hasil as HasilData, Peringatan, TitikPanas } from "../bersama/tipe";
+import type { CatatanArsip, Gempa, Hasil as HasilData, Penerbangan, Peringatan, Pesawat, TitikPanas } from "../bersama/tipe";
 import { Arsip } from "./arsip";
-import { SUMBER_PESAWAT, type Pesawat, type SumberPesawat } from "./pesawat";
+import { Pergerakan, type JawabanUbin } from "./pergerakan";
+import { SUMBER_PESAWAT, type SumberPesawat } from "./pesawat";
 
 export interface Env {
   PEMANTAU: DurableObjectNamespace<Pemantau>;
   ADSBLOL_KEY?: string;
   FIRMS_MAP_KEY?: string;
+  TOMTOM_KEY?: string;
 }
 
 interface Hasil {
@@ -32,12 +34,6 @@ const BATAS_TUNGGU_MS = 8_000;
 const JEDA_DITOLAK_MS = 15 * 60 * 1000;
 const SIMPAN_MS = 7 * 24 * 60 * 60 * 1000;
 
-const jumlahItem = (isi: string) => isi.split("<item>").length - 1;
-const UJI_LAIN: { nama: string; url: string; hitung: (isi: string) => number }[] = [
-  { nama: "ANTARA kabar-ntb", url: "https://mataram.antaranews.com/rss/kabar-ntb.xml", hitung: jumlahItem },
-  { nama: "ANTARA lombok-barat", url: "https://mataram.antaranews.com/rss/kabar-ntb-lombok-barat.xml", hitung: jumlahItem },
-];
-
 const ambil = (url: string, tambahan: Record<string, string> = {}) =>
   fetch(url, {
     headers: { ...tambahan, "User-Agent": "peta-nonkomersial/0.1", Accept: "application/json, application/xml, text/xml, text/csv" },
@@ -51,10 +47,12 @@ export class Pemantau extends DurableObject<Env> {
   private berjalan: Promise<Hasil> | null = null;
   private jeda = new Map<string, number>();
   private arsip: Arsip;
+  private pergerakan: Pergerakan;
 
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env);
     this.arsip = new Arsip(ctx.storage.sql);
+    this.pergerakan = new Pergerakan(ctx.storage.sql, this.arsip);
     ctx.storage.sql.exec(
       "CREATE TABLE IF NOT EXISTS uji (pada INTEGER, sumber TEXT, kode INTEGER, ms INTEGER, jumlah INTEGER, catatan TEXT)",
     );
@@ -83,6 +81,7 @@ export class Pemantau extends DurableObject<Env> {
         data,
       };
       this.terakhir = { pada: Date.now(), hasil };
+      this.pergerakan.catatJejak(data);
       return hasil;
     }
     // Jeda yang sama berlaku setelah gagal, supaya sumber yang sedang bermasalah tidak dibanjiri.
@@ -120,35 +119,15 @@ export class Pemantau extends DurableObject<Env> {
     }
   }
 
-  private async cobaLain(uji: (typeof UJI_LAIN)[number]): Promise<CatatanUji> {
-    const pada = Date.now();
-    const catatan: CatatanUji = { pada, sumber: uji.nama, kode: 0, ms: 0, jumlah: null, catatan: "" };
-    try {
-      const respons = await ambil(uji.url);
-      catatan.kode = respons.status;
-      const isi = await respons.text();
-      if (respons.ok) catatan.jumlah = uji.hitung(isi);
-    } catch (galat) {
-      catatan.catatan = String(galat).slice(0, 160);
-    }
-    catatan.ms = Date.now() - pada;
-    return catatan;
-  }
-
   private simpan(daftar: CatatanUji[]): void {
     for (const c of daftar) {
       this.ctx.storage.sql.exec("INSERT INTO uji VALUES (?, ?, ?, ?, ?, ?)", c.pada, c.sumber, c.kode, c.ms, c.jumlah, c.catatan);
     }
   }
 
-  // Sumber pesawat tidak diuji terjadwal selama key adsb.lol belum ada, karena penolakannya selalu sama.
   async catatBerkala(): Promise<void> {
-    const pesawat = this.env.ADSBLOL_KEY ? SUMBER_PESAWAT.filter((s) => s.kunci) : [];
-    const [uji] = await Promise.all([
-      Promise.all([...pesawat.map((s) => this.cobaPesawat(s).then((h) => h.catatan)), ...UJI_LAIN.map((u) => this.cobaLain(u))]),
-      this.arsip.catat(ambil, this.env.FIRMS_MAP_KEY),
-    ]);
-    this.simpan(uji);
+    const [lalin] = await Promise.all([this.pergerakan.ujiJamSibuk(ambil, this.env.TOMTOM_KEY), this.arsip.catat(ambil, this.env.FIRMS_MAP_KEY), this.pergerakan.catat(ambil)]);
+    this.simpan(lalin.map((l) => ({ pada: Date.now(), sumber: `TomTom ${l.kota}`, kode: 200, ms: 0, jumlah: l.ruas, catatan: `ramai ${l.ramai}, padat ${l.padat}, macet ${l.macet}, tutup ${l.tutup}` })));
     this.ctx.storage.sql.exec("DELETE FROM uji WHERE pada < ?", Date.now() - SIMPAN_MS);
   }
 
@@ -164,8 +143,24 @@ export class Pemantau extends DurableObject<Env> {
     return this.arsip.prakiraan();
   }
 
-  async salinan(jenis: "laut" | "udara"): Promise<string> {
+  async salinan(jenis: "laut" | "udara" | "berita"): Promise<string> {
     return this.arsip.salinan(jenis);
+  }
+
+  async penerbangan(): Promise<HasilData<Penerbangan[]>> {
+    return this.pergerakan.penerbangan(ambil);
+  }
+
+  async ringkasanLalin(): Promise<unknown> {
+    return this.pergerakan.ringkasanLalin(ambil, this.env.TOMTOM_KEY);
+  }
+
+  async ubinLalin(z: number, x: number, y: number): Promise<JawabanUbin> {
+    return this.pergerakan.ubinLalin(ambil, this.env.TOMTOM_KEY, z, x, y);
+  }
+
+  async lapor(tautan: string): Promise<boolean> {
+    return this.pergerakan.lapor(tautan);
   }
 
   async panas(): Promise<HasilData<TitikPanas[]>> {
@@ -176,9 +171,11 @@ export class Pemantau extends DurableObject<Env> {
     return this.arsip.catatan();
   }
 
-  async laporan(): Promise<{ ringkasan: unknown[]; rinci: CatatanUji[] }> {
+  async laporan(): Promise<Record<string, unknown>> {
     const sql = this.ctx.storage.sql;
     return {
+      ubinTomTomBulanIni: this.pergerakan.terpakai(),
+      laporanLokasi: this.pergerakan.laporan(),
       ringkasan: sql
         .exec(
           `SELECT sumber, COUNT(*) AS percobaan, SUM(kode = 200) AS berhasil, SUM(jumlah > 0) AS berisi,
@@ -193,12 +190,30 @@ export class Pemantau extends DurableObject<Env> {
 
 const pemantau = (env: Env) => env.PEMANTAU.get(env.PEMANTAU.idFromName("lombok"), { locationHint: "apac" });
 
+async function terimaLaporan(permintaan: Request, env: Env): Promise<Response> {
+  // Situs lain tidak boleh mengirim laporan lewat browser pengunjungnya.
+  if ((permintaan.headers.get("sec-fetch-site") ?? "same-origin") !== "same-origin") return Response.json({ galat: "Asal permintaan ditolak" }, { status: 403 });
+  const isi = (await permintaan.json().catch(() => null)) as { tautan?: unknown } | null;
+  const diterima = typeof isi?.tautan === "string" && isi.tautan.length < 500 && (await pemantau(env).lapor(isi.tautan));
+  return Response.json({ diterima }, { status: diterima ? 200 : 404, headers: { "Cache-Control": "no-store" } });
+}
+
+async function kirimUbin(env: Env, letak: number[]): Promise<Response> {
+  const jawaban = await pemantau(env).ubinLalin(letak[0]!, letak[1]!, letak[2]!);
+  if ("alasan" in jawaban) return Response.json({ alasan: jawaban.alasan }, { status: 503, headers: { "Cache-Control": "no-store" } });
+  const sisa = Math.max(0, Math.floor((jawaban.sampai - Date.now()) / 1000));
+  return new Response(jawaban.isi, { headers: { "Content-Type": "application/x-protobuf", "Cache-Control": sisa ? `private, max-age=${sisa}` : "no-store" } });
+}
+
 export default {
   async fetch(permintaan, env) {
     const { pathname } = new URL(permintaan.url);
+    if (permintaan.method === "POST" && pathname === "/api/lapor") return terimaLaporan(permintaan, env);
     if (permintaan.method !== "GET") return new Response("Metode tidak didukung", { status: 405 });
     const simpan = (detik: number) => ({ headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": detik ? `public, max-age=${detik}` : "no-store" } });
     const objek = pemantau(env);
+    const ubin = pathname.match(/^\/api\/lalin\/(\d{1,2})\/(\d{1,6})\/(\d{1,6})$/);
+    if (ubin) return kirimUbin(env, ubin.slice(1).map(Number));
     switch (pathname) {
       case "/api/gempa":
         return Response.json(await objek.gempa(), simpan(60));
@@ -208,7 +223,12 @@ export default {
         return new Response(await objek.prakiraan(), simpan(300));
       case "/api/laut":
       case "/api/udara":
-        return new Response(await objek.salinan(pathname === "/api/laut" ? "laut" : "udara"), simpan(300));
+      case "/api/berita":
+        return new Response(await objek.salinan(pathname.slice(5) as "laut" | "udara" | "berita"), simpan(300));
+      case "/api/penerbangan":
+        return Response.json(await objek.penerbangan(), simpan(60));
+      case "/api/lalin":
+        return Response.json(await objek.ringkasanLalin(), simpan(60));
       case "/api/panas":
         return Response.json(await objek.panas(), simpan(300));
       case "/api/arsip":

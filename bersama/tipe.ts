@@ -99,3 +99,59 @@ export interface TitikPanas {
   keyakinan: "rendah" | "sedang" | "tinggi";
   dayaMw: Angka;
 }
+
+export type TingkatLokasi = "desa" | "kecamatan" | "kabupaten";
+
+export interface LokasiBerita {
+  id: string;
+  nama: string;
+  tingkat: TingkatLokasi;
+  // Kode kecamatan, kosong untuk tempat yang lebih luas dari satu kecamatan.
+  kode: string | null;
+  lon: number;
+  lat: number;
+}
+
+export interface Berita {
+  judul: string;
+  media: string;
+  waktu: string;
+  tautan: string;
+  lokasi: LokasiBerita | null;
+  // Lokasi sengaja tidak ditulis, misalnya karena korbannya anak.
+  dilindungi: boolean;
+  lain: { media: string; tautan: string }[];
+}
+
+export interface Penerbangan {
+  arah: "datang" | "berangkat";
+  nomor: string;
+  maskapai: string | null;
+  kota: string;
+  jadwal: string;
+  perkiraan: string | null;
+  nyata: string | null;
+  status: string;
+}
+
+export interface Pesawat {
+  hex: string;
+  panggilan: string | null;
+  tipe: string | null;
+  bujur: number;
+  lintang: number;
+  ketinggianKaki: Angka;
+  arah: Angka;
+  kecepatanKnot: Angka;
+  posisiPada: string;
+}
+
+export interface RingkasLalin {
+  id: string;
+  kota: string;
+  ruas: number;
+  ramai: number;
+  padat: number;
+  macet: number;
+  tutup: number;
+}

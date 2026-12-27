@@ -4,15 +4,16 @@ import {
 import {
   ALAMAT_LINGKUNGAN, ATRIBUSI_LAUT, ATRIBUSI_PANAS, ATRIBUSI_UDARA, SATELIT_PANAS, alamatPanas, uraiLaut, uraiTitikPanas, uraiUdara, type SumberPanas,
 } from "../bersama/lingkungan";
+import { ATRIBUSI_BERITA } from "../bersama/berita";
+import { ATRIBUSI_BANDARA } from "../bersama/penerbangan";
 import type { CatatanArsip, Gempa, Hasil, Peringatan, TitikPanas } from "../bersama/tipe";
 
-type Ambil = (url: string) => Promise<Response>;
+export type Ambil = (url: string) => Promise<Response>;
 
-const MENIT = 60_000;
-const HARI = 24 * 60 * MENIT;
-const SIMPAN_HARI = 30;
+export const MENIT = 60_000;
+export const HARI = 24 * 60 * MENIT;
+export const SIMPAN_HARI = 30;
 const SLOT_MS = 15 * MENIT;
-const SEGAR_MS = 20 * MENIT;
 const ULANG_PRAKIRAAN_MS = 2 * 60 * MENIT;
 // Paket gratis membatasi 50 permintaan keluar per panggilan, dan BMKG meminta jeda.
 const PRAKIRAAN_SEKALI_JALAN = 18;
@@ -20,12 +21,13 @@ const WITA_MS = 8 * 60 * MENIT;
 // Model Open-Meteo diperbarui beberapa jam sekali, dan satelit titik panas lewat beberapa kali sehari.
 const ULANG_MODEL_MS = 55 * MENIT;
 const ULANG_PANAS_MS = 25 * MENIT;
-const SEGAR_LINGKUNGAN_MS = 3 * 60 * MENIT;
+// Batas umur sebelum statusnya ditulis terlambat. Yang tidak disebut memakai 20 menit.
+const SEGAR_MS: Record<string, number> = { laut: 180 * MENIT, udara: 180 * MENIT, panas: 180 * MENIT, berita: 90 * MENIT };
 const PANAS_MS = 3 * HARI;
-const ATRIBUSI: Record<string, string> = { laut: ATRIBUSI_LAUT, udara: ATRIBUSI_UDARA, panas: ATRIBUSI_PANAS };
+const ATRIBUSI: Record<string, string> = { laut: ATRIBUSI_LAUT, udara: ATRIBUSI_UDARA, panas: ATRIBUSI_PANAS, berita: ATRIBUSI_BERITA, penerbangan: ATRIBUSI_BANDARA };
 
 const tunggu = (ms: number) => new Promise((lanjut) => setTimeout(lanjut, ms));
-const awalHariWita = (kini: number) => Math.floor((kini + WITA_MS) / HARI) * HARI - WITA_MS;
+export const awalHariWita = (kini: number) => Math.floor((kini + WITA_MS) / HARI) * HARI - WITA_MS;
 const iso = (ms: number | null) => (ms === null ? null : new Date(ms).toISOString());
 
 export class Arsip {
@@ -49,10 +51,9 @@ export class Arsip {
   private async catatLingkungan(ambil: Ambil, kunciFirms?: string): Promise<void> {
     const json = async (url: string) => JSON.parse(await this.baca(ambil, url)) as unknown;
     const simpan = (jenis: string, isi: unknown) => this.sql.exec("INSERT OR REPLACE INTO salinan VALUES (?, ?)", jenis, JSON.stringify(isi));
-    const umur = (jenis: string) => Date.now() - (this.sql.exec<{ berhasil: number | null }>("SELECT berhasil FROM ambilan WHERE jenis = ?", jenis).toArray()[0]?.berhasil ?? 0);
-    if (umur("laut") > ULANG_MODEL_MS) await this.coba("laut", async () => simpan("laut", uraiLaut(await json(ALAMAT_LINGKUNGAN.ombak), await json(ALAMAT_LINGKUNGAN.angin))));
-    if (umur("udara") > ULANG_MODEL_MS) await this.coba("udara", async () => simpan("udara", uraiUdara(await json(ALAMAT_LINGKUNGAN.udara))));
-    if (umur("panas") > ULANG_PANAS_MS) await this.coba("panas", () => this.catatPanas(ambil, kunciFirms));
+    if (this.umur("laut") > ULANG_MODEL_MS) await this.coba("laut", async () => simpan("laut", uraiLaut(await json(ALAMAT_LINGKUNGAN.ombak), await json(ALAMAT_LINGKUNGAN.angin))));
+    if (this.umur("udara") > ULANG_MODEL_MS) await this.coba("udara", async () => simpan("udara", uraiUdara(await json(ALAMAT_LINGKUNGAN.udara))));
+    if (this.umur("panas") > ULANG_PANAS_MS) await this.coba("panas", () => this.catatPanas(ambil, kunciFirms));
     this.sql.exec("DELETE FROM panas WHERE waktu < ?", Date.now() - SIMPAN_HARI * HARI);
   }
 
@@ -89,7 +90,11 @@ export class Arsip {
     this.sql.exec("DELETE FROM slot WHERE pada < ?", batas);
   }
 
-  private async coba(jenis: string, kerja: () => Promise<unknown>): Promise<boolean> {
+  umur(jenis: string): number {
+    return Date.now() - (this.sql.exec<{ berhasil: number | null }>("SELECT berhasil FROM ambilan WHERE jenis = ?", jenis).toArray()[0]?.berhasil ?? 0);
+  }
+
+  async coba(jenis: string, kerja: () => Promise<unknown>): Promise<boolean> {
     try {
       const kabar = await kerja();
       const sebagian = typeof kabar === "string" ? kabar : "";
@@ -101,7 +106,7 @@ export class Arsip {
     }
   }
 
-  private async baca(ambil: Ambil, url: string): Promise<string> {
+  async baca(ambil: Ambil, url: string): Promise<string> {
     const respons = await ambil(url);
     if (!respons.ok) throw new Error(`HTTP ${respons.status}`);
     return respons.text();
@@ -154,12 +159,12 @@ export class Arsip {
     return kabar;
   }
 
-  private bungkus<T>(jenis: string, data: T, berlakuPada: string | null): Hasil<T> {
+  bungkus<T>(jenis: string, data: T, berlakuPada: string | null): Hasil<T> {
     const catatan = this.sql.exec<{ berhasil: number | null }>("SELECT berhasil FROM ambilan WHERE jenis = ?", jenis).toArray()[0];
     const berhasil = catatan?.berhasil ?? null;
     return {
       sumber: "salinan server",
-      status: berhasil === null ? "gagal" : Date.now() - berhasil <= (jenis in ATRIBUSI ? SEGAR_LINGKUNGAN_MS : SEGAR_MS) ? "terbaru" : "terlambat",
+      status: berhasil === null ? "gagal" : Date.now() - berhasil <= (SEGAR_MS[jenis] ?? 20 * MENIT) ? "terbaru" : "terlambat",
       diambilPada: iso(berhasil),
       berlakuPada,
       atribusi: ATRIBUSI[jenis] ?? ATRIBUSI_BMKG,
@@ -197,8 +202,8 @@ export class Arsip {
   }
 
   // Disambung sebagai teks, sama seperti prakiraan.
-  salinan(jenis: "laut" | "udara"): string {
-    const isi = this.sql.exec<{ isi: string }>("SELECT isi FROM salinan WHERE jenis = ?", jenis).toArray()[0]?.isi ?? "{}";
+  salinan(jenis: "laut" | "udara" | "berita"): string {
+    const isi = this.sql.exec<{ isi: string }>("SELECT isi FROM salinan WHERE jenis = ?", jenis).toArray()[0]?.isi ?? (jenis === "berita" ? "[]" : "{}");
     const { data: _, ...kepala } = this.bungkus(jenis, null, null);
     return `${JSON.stringify(kepala).slice(0, -1)},"data":${isi}}`;
   }

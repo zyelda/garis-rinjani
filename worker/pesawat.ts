@@ -1,14 +1,4 @@
-export interface Pesawat {
-  hex: string;
-  panggilan: string | null;
-  tipe: string | null;
-  bujur: number;
-  lintang: number;
-  ketinggianKaki: number | null;
-  arah: number | null;
-  kecepatanKnot: number | null;
-  posisiPada: string;
-}
+import type { Pesawat } from "../bersama/tipe";
 
 const angka = (nilai: unknown): number | null => (typeof nilai === "number" && Number.isFinite(nilai) ? nilai : null);
 const teks = (nilai: unknown): string | null => (typeof nilai === "string" && nilai.trim() ? nilai.trim() : null);
