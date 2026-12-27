@@ -72,3 +72,30 @@ export interface CatatanArsip {
   kendala?: string[];
   slotHariIni: number[];
 }
+
+export type Angka = number | null;
+
+// Deret per jam. Indeks 0 adalah jam `mulai` (milidetik UTC).
+export interface DeretLaut {
+  mulai: number;
+  ombak: Angka[];
+  arahOmbak: Angka[];
+  periode: Angka[];
+  angin: Angka[];
+  arahAngin: Angka[];
+  hembusan: Angka[];
+}
+
+export interface DeretUdara {
+  mulai: number;
+  pm25: Angka[];
+}
+
+export interface TitikPanas {
+  waktu: string;
+  bujur: number;
+  lintang: number;
+  satelit: string;
+  keyakinan: "rendah" | "sedang" | "tinggi";
+  dayaMw: Angka;
+}

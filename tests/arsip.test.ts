@@ -45,3 +45,43 @@ it("berhenti meminta begitu BMKG menolak karena terlalu sering", async () => {
   expect(await putar(arsip, (ke) => (ke <= 2 ? Response.json(cuaca) : new Response("", { status: 429 })))).toBe(3);
   expect(jumlah(arsip)).toBe(2);
 });
+
+const seri = (kolom: string[], titik: number) => Array.from({ length: titik }, () => ({ hourly: { time: [1798243200], ...Object.fromEntries(kolom.map((k) => [k, [1]])) } }));
+const firms = "latitude,longitude,acq_date,acq_time,confidence,frp\n-8.5,116.3,2026-12-27,0310,h,4.5";
+function lingkungan(url: string): Response {
+  if (url.includes("marine-api")) return Response.json(seri(["wave_height", "wave_direction", "wave_period"], 8));
+  if (url.includes("air-quality")) return Response.json(seri(["pm2_5"], 5));
+  if (url.includes("open-meteo")) return Response.json(seri(["wind_speed_10m", "wind_direction_10m", "wind_gusts_10m"], 8));
+  if (url.includes("MODIS")) return new Response("Invalid", { status: 500 });
+  return new Response(url.includes("NOAA21") ? firms : firms.split("\n")[0]);
+}
+async function catat(arsip: Arsip, kunci?: string): Promise<string[]> {
+  const diminta: string[] = [];
+  const selesai = arsip.catat(async (url) => {
+    diminta.push(url);
+    return url.includes("bmkg") ? new Response("", { status: 429 }) : lingkungan(url);
+  }, kunci);
+  await vi.runAllTimersAsync();
+  await selesai;
+  return diminta.filter((u) => !u.includes("bmkg"));
+}
+
+it("tetap menyimpan ombak, udara, dan titik panas saat BMKG menolak", async () => {
+  const arsip = buatArsip();
+  expect(await catat(arsip, "KUNCI-TES")).toHaveLength(7);
+  expect(JSON.parse(arsip.salinan("laut")!)).toMatchObject({ status: "terbaru", data: { gili: { ombak: [1], angin: [1] } } });
+  expect(JSON.parse(arsip.salinan("udara")!).data.selatan.pm25).toEqual([1]);
+  expect(arsip.panas().data).toEqual([{ waktu: "2026-12-27T03:10:00.000Z", bujur: 116.3, lintang: -8.5, satelit: "NOAA-21", keyakinan: "tinggi", dayaMw: 4.5 }]);
+  expect(JSON.stringify(arsip.catatan())).not.toContain("KUNCI-TES");
+  expect(arsip.catatan().kendala?.some((k) => /Terra dan Aqua/.test(k))).toBe(true);
+  // Data model tidak diminta lagi sebelum waktunya.
+  expect(await catat(arsip, "KUNCI-TES")).toEqual([]);
+});
+
+it("tanpa key FIRMS, titik panas gagal dengan sebab yang jelas dan yang lain tetap jalan", async () => {
+  const arsip = buatArsip();
+  expect((await catat(arsip)).some((u) => u.includes("firms"))).toBe(false);
+  expect(arsip.panas()).toMatchObject({ status: "gagal", diambilPada: null, data: [] });
+  expect(arsip.catatan().kendala?.join()).toContain("key FIRMS belum dipasang");
+  expect(arsip.salinan("laut")).not.toBeNull();
+});

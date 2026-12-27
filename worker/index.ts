@@ -1,11 +1,12 @@
 import { DurableObject } from "cloudflare:workers";
-import type { CatatanArsip, Gempa, Hasil as HasilData, Peringatan } from "../bersama/tipe";
+import type { CatatanArsip, Gempa, Hasil as HasilData, Peringatan, TitikPanas } from "../bersama/tipe";
 import { Arsip } from "./arsip";
 import { SUMBER_PESAWAT, type Pesawat, type SumberPesawat } from "./pesawat";
 
 export interface Env {
   PEMANTAU: DurableObjectNamespace<Pemantau>;
   ADSBLOL_KEY?: string;
+  FIRMS_MAP_KEY?: string;
 }
 
 interface Hasil {
@@ -39,7 +40,7 @@ const UJI_LAIN: { nama: string; url: string; hitung: (isi: string) => number }[]
 
 const ambil = (url: string, tambahan: Record<string, string> = {}) =>
   fetch(url, {
-    headers: { ...tambahan, "User-Agent": "peta-nonkomersial/0.1", Accept: "application/json, application/xml, text/xml" },
+    headers: { ...tambahan, "User-Agent": "peta-nonkomersial/0.1", Accept: "application/json, application/xml, text/xml, text/csv" },
     signal: AbortSignal.timeout(BATAS_TUNGGU_MS),
   });
 
@@ -145,7 +146,7 @@ export class Pemantau extends DurableObject<Env> {
     const pesawat = this.env.ADSBLOL_KEY ? SUMBER_PESAWAT.filter((s) => s.kunci) : [];
     const [uji] = await Promise.all([
       Promise.all([...pesawat.map((s) => this.cobaPesawat(s).then((h) => h.catatan)), ...UJI_LAIN.map((u) => this.cobaLain(u))]),
-      this.arsip.catat(ambil),
+      this.arsip.catat(ambil, this.env.FIRMS_MAP_KEY),
     ]);
     this.simpan(uji);
     this.ctx.storage.sql.exec("DELETE FROM uji WHERE pada < ?", Date.now() - SIMPAN_MS);
@@ -161,6 +162,14 @@ export class Pemantau extends DurableObject<Env> {
 
   async prakiraan(): Promise<string> {
     return this.arsip.prakiraan();
+  }
+
+  async salinan(jenis: "laut" | "udara"): Promise<string> {
+    return this.arsip.salinan(jenis);
+  }
+
+  async panas(): Promise<HasilData<TitikPanas[]>> {
+    return this.arsip.panas();
   }
 
   async catatanArsip(): Promise<CatatanArsip> {
@@ -197,6 +206,11 @@ export default {
         return Response.json(await objek.peringatan(), simpan(60));
       case "/api/prakiraan":
         return new Response(await objek.prakiraan(), simpan(300));
+      case "/api/laut":
+      case "/api/udara":
+        return new Response(await objek.salinan(pathname === "/api/laut" ? "laut" : "udara"), simpan(300));
+      case "/api/panas":
+        return Response.json(await objek.panas(), simpan(300));
       case "/api/arsip":
         return Response.json(await objek.catatanArsip(), simpan(60));
       case "/api/pesawat":

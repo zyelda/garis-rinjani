@@ -1,7 +1,10 @@
 import {
   ALAMAT, ATRIBUSI_BMKG, JEDA_BMKG_MS, KECAMATAN, gabungGempa, tautanPeringatanNtb, uraiGempa, uraiPeringatan, uraiPrakiraan,
 } from "../bersama/bmkg";
-import type { CatatanArsip, Gempa, Hasil, Peringatan } from "../bersama/tipe";
+import {
+  ALAMAT_LINGKUNGAN, ATRIBUSI_LAUT, ATRIBUSI_PANAS, ATRIBUSI_UDARA, SATELIT_PANAS, alamatPanas, uraiLaut, uraiTitikPanas, uraiUdara, type SumberPanas,
+} from "../bersama/lingkungan";
+import type { CatatanArsip, Gempa, Hasil, Peringatan, TitikPanas } from "../bersama/tipe";
 
 type Ambil = (url: string) => Promise<Response>;
 
@@ -14,6 +17,12 @@ const ULANG_PRAKIRAAN_MS = 2 * 60 * MENIT;
 // Paket gratis membatasi 50 permintaan keluar per panggilan, dan BMKG meminta jeda.
 const PRAKIRAAN_SEKALI_JALAN = 18;
 const WITA_MS = 8 * 60 * MENIT;
+// Model Open-Meteo diperbarui beberapa jam sekali, dan satelit titik panas lewat beberapa kali sehari.
+const ULANG_MODEL_MS = 55 * MENIT;
+const ULANG_PANAS_MS = 25 * MENIT;
+const SEGAR_LINGKUNGAN_MS = 3 * 60 * MENIT;
+const PANAS_MS = 3 * HARI;
+const ATRIBUSI: Record<string, string> = { laut: ATRIBUSI_LAUT, udara: ATRIBUSI_UDARA, panas: ATRIBUSI_PANAS };
 
 const tunggu = (ms: number) => new Promise((lanjut) => setTimeout(lanjut, ms));
 const awalHariWita = (kini: number) => Math.floor((kini + WITA_MS) / HARI) * HARI - WITA_MS;
@@ -27,11 +36,46 @@ export class Arsip {
       CREATE TABLE IF NOT EXISTS langkah (kode TEXT, waktu INTEGER, isi TEXT, PRIMARY KEY (kode, waktu)) WITHOUT ROWID;
       CREATE TABLE IF NOT EXISTS desa (kode TEXT PRIMARY KEY, pada INTEGER, analisis TEXT) WITHOUT ROWID;
       CREATE TABLE IF NOT EXISTS ambilan (jenis TEXT PRIMARY KEY, berhasil INTEGER, galat TEXT) WITHOUT ROWID;
+      CREATE TABLE IF NOT EXISTS salinan (jenis TEXT PRIMARY KEY, isi TEXT) WITHOUT ROWID;
+      CREATE TABLE IF NOT EXISTS panas (kunci TEXT PRIMARY KEY, waktu INTEGER, isi TEXT) WITHOUT ROWID;
       CREATE TABLE IF NOT EXISTS slot (pada INTEGER PRIMARY KEY) WITHOUT ROWID;
     `);
   }
 
-  async catat(ambil: Ambil): Promise<void> {
+  async catat(ambil: Ambil, kunciFirms?: string): Promise<void> {
+    await Promise.all([this.catatBmkg(ambil), this.catatLingkungan(ambil, kunciFirms)]);
+  }
+
+  private async catatLingkungan(ambil: Ambil, kunciFirms?: string): Promise<void> {
+    const json = async (url: string) => JSON.parse(await this.baca(ambil, url)) as unknown;
+    const simpan = (jenis: string, isi: unknown) => this.sql.exec("INSERT OR REPLACE INTO salinan VALUES (?, ?)", jenis, JSON.stringify(isi));
+    const umur = (jenis: string) => Date.now() - (this.sql.exec<{ berhasil: number | null }>("SELECT berhasil FROM ambilan WHERE jenis = ?", jenis).toArray()[0]?.berhasil ?? 0);
+    if (umur("laut") > ULANG_MODEL_MS) await this.coba("laut", async () => simpan("laut", uraiLaut(await json(ALAMAT_LINGKUNGAN.ombak), await json(ALAMAT_LINGKUNGAN.angin))));
+    if (umur("udara") > ULANG_MODEL_MS) await this.coba("udara", async () => simpan("udara", uraiUdara(await json(ALAMAT_LINGKUNGAN.udara))));
+    if (umur("panas") > ULANG_PANAS_MS) await this.coba("panas", () => this.catatPanas(ambil, kunciFirms));
+    this.sql.exec("DELETE FROM panas WHERE waktu < ?", Date.now() - SIMPAN_HARI * HARI);
+  }
+
+  private async catatPanas(ambil: Ambil, kunci?: string): Promise<string> {
+    if (!kunci) throw new Error("key FIRMS belum dipasang di Cloudflare");
+    const gagal: string[] = [];
+    const sumber = Object.keys(SATELIT_PANAS) as SumberPanas[];
+    await Promise.all(
+      sumber.map(async (s) => {
+        try {
+          for (const t of uraiTitikPanas(await this.baca(ambil, alamatPanas(kunci, s)), s)) {
+            this.sql.exec("INSERT OR REPLACE INTO panas VALUES (?, ?, ?)", `${t.waktu} ${t.satelit} ${t.bujur} ${t.lintang}`, Date.parse(t.waktu), JSON.stringify(t));
+          }
+        } catch (galat) {
+          gagal.push(`${SATELIT_PANAS[s]} ${String(galat).replaceAll(kunci, "")}`.slice(0, 80));
+        }
+      }),
+    );
+    if (gagal.length === sumber.length) throw new Error(gagal[0]);
+    return gagal.join(", ");
+  }
+
+  private async catatBmkg(ambil: Ambil): Promise<void> {
     const kini = Date.now();
     const gempa = await this.coba("gempa", () => this.catatGempa(ambil));
     await tunggu(JEDA_BMKG_MS);
@@ -45,9 +89,10 @@ export class Arsip {
     this.sql.exec("DELETE FROM slot WHERE pada < ?", batas);
   }
 
-  private async coba(jenis: string, kerja: () => Promise<string | void>): Promise<boolean> {
+  private async coba(jenis: string, kerja: () => Promise<unknown>): Promise<boolean> {
     try {
-      const sebagian = (await kerja()) ?? "";
+      const kabar = await kerja();
+      const sebagian = typeof kabar === "string" ? kabar : "";
       this.sql.exec("INSERT INTO ambilan VALUES (?1, ?2, ?3) ON CONFLICT(jenis) DO UPDATE SET berhasil = ?2, galat = ?3", jenis, Date.now(), sebagian);
       return true;
     } catch (galat) {
@@ -114,10 +159,10 @@ export class Arsip {
     const berhasil = catatan?.berhasil ?? null;
     return {
       sumber: "salinan server",
-      status: berhasil === null ? "gagal" : Date.now() - berhasil <= SEGAR_MS ? "terbaru" : "terlambat",
+      status: berhasil === null ? "gagal" : Date.now() - berhasil <= (jenis in ATRIBUSI ? SEGAR_LINGKUNGAN_MS : SEGAR_MS) ? "terbaru" : "terlambat",
       diambilPada: iso(berhasil),
       berlakuPada,
-      atribusi: ATRIBUSI_BMKG,
+      atribusi: ATRIBUSI[jenis] ?? ATRIBUSI_BMKG,
       data,
     };
   }
@@ -149,6 +194,21 @@ export class Arsip {
     const { data: _, ...kepala } = this.bungkus("prakiraan", null, analisis);
     const isi = baris.map((b) => `"${b.kode}":{"analisis":${JSON.stringify(b.analisis)},"diambilPada":"${iso(b.pada)}","langkah":[${b.langkah}]}`);
     return `${JSON.stringify(kepala).slice(0, -1)},"data":{${isi.join(",")}}}`;
+  }
+
+  // Disambung sebagai teks, sama seperti prakiraan.
+  salinan(jenis: "laut" | "udara"): string {
+    const isi = this.sql.exec<{ isi: string }>("SELECT isi FROM salinan WHERE jenis = ?", jenis).toArray()[0]?.isi ?? "{}";
+    const { data: _, ...kepala } = this.bungkus(jenis, null, null);
+    return `${JSON.stringify(kepala).slice(0, -1)},"data":${isi}}`;
+  }
+
+  panas(): Hasil<TitikPanas[]> {
+    const data = this.sql
+      .exec<{ isi: string }>("SELECT isi FROM panas WHERE waktu > ? ORDER BY waktu DESC LIMIT 400", Date.now() - PANAS_MS)
+      .toArray()
+      .map((b) => JSON.parse(b.isi) as TitikPanas);
+    return this.bungkus("panas", data, data[0]?.waktu ?? null);
   }
 
   catatan(): CatatanArsip {
