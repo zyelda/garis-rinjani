@@ -7,7 +7,7 @@ import { keadaan } from "./data";
 import { h } from "./dom";
 import type { KeadaanGerak } from "./gerak";
 import { ikon } from "./ikon";
-import { GELAP, HURUF, KOSONG, TERANG, gambarIkon, titik } from "./lapisan";
+import { GELAP, HURUF, SUMBER_TITIK, TERANG, gambarIkon, titik } from "./lapisan";
 import { letakPada, lintasanBaru, posisiBasi, type Lintasan } from "./lintasan";
 import { namaArah } from "./matahari";
 import { setelan } from "./setelan";
@@ -110,8 +110,8 @@ function pasang(aktif: PetaMapLibre): void {
   peta = aktif;
   aktif.addImage("bandara", gambarIkon("bandara", TERANG), { pixelRatio: 2 });
   aktif.addImage("pesawat", gambarIkon("pesawat", TERANG), { pixelRatio: 2 });
-  aktif.addSource("bandara", { type: "geojson", data: KOSONG });
-  aktif.addSource("pesawat", { type: "geojson", data: KOSONG });
+  aktif.addSource("bandara", SUMBER_TITIK);
+  aktif.addSource("pesawat", SUMBER_TITIK);
   const huruf = { "text-color": TERANG, "text-halo-color": GELAP, "text-halo-width": 2 };
   aktif.addLayer({ id: "bandara", type: "symbol", source: "bandara", layout: { "icon-image": "bandara", "icon-anchor": "bottom", "icon-allow-overlap": true, "text-field": ["get", "nama"], "text-font": HURUF, "text-size": 13, "text-anchor": "top", "text-line-height": 1.15, "text-optional": true }, paint: huruf });
   aktif.addLayer({

@@ -35,6 +35,9 @@ export const WARNA_LALIN = { lancar: "#7cc4c9", ramai: "#e6dcc0", padat: HANGAT.
 export const HURUF = ["Noto Sans Regular"];
 export const KOSONG = { type: "FeatureCollection" as const, features: [] };
 
+// MapLibre menghitung ubin tiap sumber di setiap bingkai. Zoom 9 cukup teliti (10 m) dan ubinnya jauh lebih sedikit dari bawaannya, zoom 18.
+export const SUMBER_TITIK = { type: "geojson" as const, data: KOSONG, maxzoom: 9 };
+
 export function gambarIkon(nama: NamaIkon, isi?: string): ImageData {
   const kanvas = document.createElement("canvas");
   kanvas.width = kanvas.height = 56;
@@ -58,7 +61,7 @@ export function gambarIkon(nama: NamaIkon, isi?: string): ImageData {
 
 export function pasangLapisan(peta: PetaMapLibre): void {
   for (const nama of IKON_CUACA) if (!peta.hasImage(nama)) peta.addImage(nama, gambarIkon(nama), { pixelRatio: 2 });
-  peta.addSource("kecamatan", { type: "geojson", data: "/data/kecamatan.json" });
+  peta.addSource("kecamatan", { type: "geojson", data: "/data/kecamatan.json", maxzoom: 11 });
   if (!peta.hasImage("panah")) {
     peta.addImage("panah", gambarIkon("panah"), { pixelRatio: 2 });
     peta.addImage("panas", gambarIkon("panas", HANGAT.siaga), { pixelRatio: 2 });
@@ -66,7 +69,7 @@ export function pasangLapisan(peta: PetaMapLibre): void {
   }
   peta.addSource("rinjani", { type: "geojson", data: { type: "Feature", properties: {}, geometry: { type: "Point", coordinates: KAWAH_BARUJARI } } });
   peta.addSource("rinjani-zona", { type: "geojson", data: { type: "Feature", properties: {}, geometry: { type: "Polygon", coordinates: [lingkaran(KAWAH_BARUJARI, RINJANI.radiusKm)] } } });
-  for (const nama of ["cuaca", "gempa", "peringatan", "laut", "udara", "panas"]) peta.addSource(nama, { type: "geojson", data: KOSONG });
+  for (const nama of ["cuaca", "gempa", "peringatan", "laut", "udara", "panas"]) peta.addSource(nama, SUMBER_TITIK);
 
   peta.addLayer({ id: "kecamatan-isi", type: "fill", source: "kecamatan", paint: { "fill-color": "#fffdf5", "fill-opacity": 0 } }, "jalan");
   peta.addLayer({ id: "peringatan-isi", type: "fill", source: "peringatan", paint: { "fill-color": HANGAT.siaga, "fill-opacity": 0.26 } }, "jalan");

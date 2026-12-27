@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 import { buka, bukaMenu, kontrolKecil, lebar, petaDiam, pikselWarna, pilihMode, potret, tanpaGalat, tanpaGalatKode, tanpaLuberan, tungguDiam } from "./alat";
 import { KINI, KOSONG, LENGKAP, berita, pasangContoh, pesawat } from "./contoh";
 
@@ -28,6 +28,14 @@ async function ketukTengah(halaman: Page, geser: [number, number] = [0, 0]): Pro
   await expect(halaman.locator("#lembar")).toBeHidden();
   await tungguDiam(halaman);
   await halaman.mouse.click(peta.width / 2 + geser[0], peta.height / 2 + geser[1]);
+}
+
+// Isi Menu disusun ulang tiap data tiba, jadi elemennya bisa berganti di tengah guliran.
+async function gulirKe(sasaran: Locator): Promise<void> {
+  await expect(async () => {
+    await sasaran.scrollIntoViewIfNeeded({ timeout: 1000 });
+    await expect(sasaran).toBeInViewport({ timeout: 500 });
+  }).toPass({ timeout: 10_000 });
 }
 
 test("lalu lintas tergambar untuk saat ini, diringkas per kota, dan disembunyikan di jam lain", async ({ page }) => {
@@ -83,6 +91,7 @@ test("jatah TomTom habis atau gagal dijelaskan, dan petanya tetap utuh", async (
   const isi = isiLembar(page);
   await expect(isi).toContainText("Jatah gratis TomTom bulan ini hampir habis");
   await expect(page.locator("#pesan")).toBeHidden();
+  await gulirKe(isi.getByText("Jatah gratis TomTom bulan ini hampir habis"));
   await potret(page, "lalin-jatah");
 
   alasan = "gagal";
@@ -332,6 +341,8 @@ test("bagian yang gagal dimuat bisa dicoba lagi dari Menu", async ({ page }) => 
   await bukaMenu(page);
   const isi = isiLembar(page);
   await expect(isi).toContainText("Bagian berita gagal dimuat. Periksa koneksi, lalu coba lagi.");
+  await gulirKe(isi.getByText("Bagian berita gagal dimuat"));
+  await page.waitForTimeout(400);
   await potret(page, "bagian-gagal");
   putus = false;
   await isi.getByRole("button", { name: "Muat berita" }).click();

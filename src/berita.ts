@@ -6,7 +6,7 @@ import { keadaan } from "./data";
 import { h } from "./dom";
 import type { KeadaanGerak } from "./gerak";
 import { ikon } from "./ikon";
-import { GELAP, HURUF, KOSONG, TERANG, gambarIkon, titik } from "./lapisan";
+import { GELAP, HURUF, SUMBER_TITIK, TERANG, gambarIkon, titik } from "./lapisan";
 import { kapanWita } from "./waktu";
 
 // Situs asal media yang RSS-nya dipakai, supaya pembaca tetap punya jalan saat daftarnya gagal dimuat.
@@ -57,7 +57,7 @@ export function gambarBerita(peta: PetaMapLibre, kini: KeadaanGerak): void {
   if (!peta.getSource("berita")) {
     if (!nyala.berita) return;
     peta.addImage("berita", gambarIkon("berita", TERANG), { pixelRatio: 2 });
-    peta.addSource("berita", { type: "geojson", data: KOSONG });
+    peta.addSource("berita", SUMBER_TITIK);
     // Ditempatkan setelah label cuaca. Berita yang tidak kebagian ruang muncul saat peta didekatkan, dan semuanya ada di Menu.
     peta.addLayer({
       id: "berita",
