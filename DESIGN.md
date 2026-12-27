@@ -57,8 +57,8 @@ typography:
     fontFeature: '"tnum" 1'
 rounded:
   none: 0px
-  control: 4px
-  sheet: 10px
+  control: 8px
+  sheet: 14px
 spacing:
   xs: 4px
   sm: 8px
@@ -71,7 +71,7 @@ motion:
     duration: 120ms
     timingFunction: ease-out
   sheet:
-    duration: 240ms
+    duration: 220ms
     timingFunction: cubic-bezier(0.2, 0, 0, 1)
   light:
     duration: 900ms
@@ -137,7 +137,9 @@ HP dirancang lebih dulu, 360px ke atas. Peta memenuhi layar, dan yang menetap di
 
 Yang lain muncul hanya saat dibutuhkan: peringatan aktif dan gempa baru di bawah ikon, tombol kembali ke jam sekarang saat peta menampilkan jam lain, dan satu baris jam citra di atas atribusi saat awan atau cahaya malam tampak.
 
-Empat mode, Garis Rinjani, dan ringkasan data ada di Menu. Detail muncul pada satu lembar bawah dengan dua ukuran, setengah dan penuh, dan hilang seluruhnya saat ditutup. Tidak boleh ada dua lembar bertumpuk. Di desktop dan HP mendatar, lembar menjadi panel kiri 360px.
+Empat mode, Garis Rinjani, dan ringkasan data ada di Menu. Semuanya, termasuk detail tempat, muncul pada satu pop up mengambang di bawah ikon, dan hilang seluruhnya saat ditutup. Tidak boleh ada dua pop up bertumpuk.
+
+Pop up selalu menyisakan peta di sekelilingnya dan tidak pernah menutupi atribusi. Di HP tegak lebarnya selebar layar dikurangi tepi 8px, tingginya sekitar setengah layar. Di layar lebar lebarnya 384px. Di HP mendatar ia berdiri di samping ikon, karena layarnya terlalu pendek untuk ditumpuk. Pop up ditutup lewat ikonnya sendiri, tombol Tutup, Escape, tombol Kembali HP, atau ketukan di laut.
 
 Hanya Pulau Lombok dan gili-gilinya yang digambar. Laut di sekitarnya polos.
 
@@ -147,15 +149,28 @@ Hormati safe area. Semua sasaran sentuh minimal 48px.
 
 ## Elevation & Depth
 
-Kedalaman datang dari medan peta, bukan dari antarmuka. Panel berwarna padat, tanpa kaca buram, karena blur berat di HP dan mengurangi keterbacaan di luar ruangan. Pemisah berupa garis 1px. Satu bayangan lembut hanya untuk lembar di atas peta.
+Kedalaman datang dari medan peta, bukan dari antarmuka. Panel berwarna padat, tanpa kaca buram, karena blur berat di HP dan mengurangi keterbacaan di luar ruangan. Pemisah berupa garis 1px. Satu bayangan lembut hanya untuk pop up, karena hanya ia yang mengambang di atas peta.
 
 ## Shapes
 
-Kontrol bersudut 4px, lembar bersudut 10px di sisi atas. Tidak ada kapsul. Lingkaran hanya untuk matahari, bulan, dan episentrum. Pesawat, titik panas, gempa, dan berita punya siluet berbeda supaya terbaca tanpa warna. Ikon digambar satu gaya, garis 1.75px. Tiga ikon utama tanpa teks atas permintaan pemilik proyek, jadi masing-masing wajib punya nama untuk pembaca layar dan keterangan saat ditunjuk tetikus.
+Kontrol bersudut 8px. Pop up dan baris ikon bersudut 14px, karena keduanya mengambang dan harus terlihat sepasang. Tidak ada kapsul. Lingkaran hanya untuk matahari, bulan, dan episentrum. Pesawat, titik panas, gempa, dan berita punya siluet berbeda supaya terbaca tanpa warna. Ikon digambar satu gaya, garis 1.75px. Tiga ikon utama tanpa teks atas permintaan pemilik proyek, jadi masing-masing wajib punya nama untuk pembaca layar dan keterangan saat ditunjuk tetikus. Bentuknya lembut dan sederhana: garis menu dengan baris terakhir pendek, kaca pembesar bergagang pendek, dan roda gigi enam lekuk. Ikon yang aktif berlatar Segara dan berubah menjadi silang.
 
 ## Motion & Micro-interaction
 
 Gerak hanya terjadi bila ada yang berubah di dunia nyata atau pengguna menyentuh sesuatu. Cahaya bergeser halus saat waktu diubah. Gempa baru menyebar tiga gelombang lalu diam. Pesawat bergerak di antara posisi. Awan maju per citra.
+
+Gerak kecil dan alasannya. Semuanya sekali jalan dan paling lama 450ms:
+
+| Gerak | Alasan |
+|---|---|
+| Pop up tumbuh dari tombol atau titik peta yang disentuh | memperlihatkan dari mana asalnya |
+| Ikon berubah menjadi silang | memberi tahu bahwa tekanan berikutnya menutup |
+| Isi masuk dari kanan, atau dari kiri saat mundur | memperlihatkan tingkatnya, searah tombol Kembali |
+| Garis penanda mode bergeser ke mode baru | menunjukkan apa yang berganti |
+| Batas kecamatan mulai tebal lalu mengecil | membuat kecamatan terpilih langsung ketemu di peta |
+| Peringatan dan gempa baru turun ke tempatnya | menarik mata sekali ke hal yang baru terjadi |
+| Garis jam menebal selama digeser | letaknya tetap terbaca di balik ibu jari |
+| Ikon mengecil saat ditekan | menjawab sentuhan |
 
 Tidak ada layar pembuka, animasi masuk serentak, denyut tanpa henti, atau kamera berputar sendiri. Pada reduced motion, semua menjadi perubahan langsung dan hujan dimatikan.
 

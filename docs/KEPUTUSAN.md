@@ -38,3 +38,6 @@
 | 27 Des 2026 | Kualitas udara tampil untuk empat wilayah besar | Model CAMS hanya punya satu angka per kotak sekitar 45 km. Angka per kecamatan akan tampak lebih teliti dari kenyataannya. |
 | 27 Des 2026 | Ubin citra zoom 7 sampai 11 disimpan di situs sendiri | Server EOX jauh dan hanya melayani 6 ubin sekaligus, sehingga medan ikut mengantre. Lisensi nonkomersialnya membolehkan. |
 | 27 Des 2026 | Mode luring dipasang setelah peta siap, paling lambat 30 detik | Sebelumnya pemasangannya berebut jaringan dengan peta dan menggandakan unduhan kunjungan pertama. |
+| 27 Des 2026 | Menu, Cari, dan Setelan membuka pop up, bukan panel samping atau lembar bawah | Permintaan pemilik proyek. Peta tetap terlihat di sekelilingnya. |
+| 27 Des 2026 | Ketiga ikon saling menggantikan, dan ikon yang aktif berubah menjadi tanda silang | Satu tombol cukup untuk membuka dan menutup, dan tombol kembali tidak menumpuk pop up. |
+| 27 Des 2026 | Gerak kecil hanya sekali jalan dan mati pada setelan kurangi gerak | Tiap gerak punya alasan tertulis di DESIGN.md. Tidak ada yang berputar terus, jadi baterai tidak terpakai. |

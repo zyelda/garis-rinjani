@@ -19,7 +19,7 @@ Mode antislop: DURING. Setelah Fase 4: AFTER.
 
 ## Struktur
 
-- `src/`: aplikasi. `main.ts` merangkai, `peta.ts` dan `lapisan.ts` MapLibre, `data.ts` pengambilan data, `panel.ts` isi lembar, `lembar.ts` geraknya, `garis.ts` kontrol waktu, `matahari.ts` cahaya, `ubin-lombok.ts` memotong ubin ke zona Lombok, `sw.js` mode luring
+- `src/`: aplikasi. `main.ts` merangkai, `peta.ts` dan `lapisan.ts` MapLibre, `data.ts` pengambilan data, `panel.ts` isi lembar, `lembar.ts` letak dan gerak pop up, `garis.ts` kontrol waktu, `matahari.ts` cahaya, `ubin-lombok.ts` memotong ubin ke zona Lombok, `sw.js` mode luring
 - `src/` untuk lapisan: `mode.ts` empat mode, `citra.ts` mengatur `awan.ts` dan `cahaya-malam.ts` (keduanya membaca `gibs.ts`), `panel-lingkungan.ts` lembar laut, udara, titik panas, dan Rinjani
 - `data/rinjani.json`: status Rinjani, diisi manual. Caranya di `docs/SUMBER-DATA.md`
 - `bersama/`: tipe, pembaca BMKG, pembaca Open-Meteo dan FIRMS (`lingkungan.ts`), dan daftar kecamatan. Dipakai situs dan Worker
@@ -56,7 +56,7 @@ Mode antislop: DURING. Setelah Fase 4: AFTER.
 - Token warna `line` hanya untuk pemisah. Batas kontrol memakai `muted`.
 - Data kosong ditulis "Belum ada data", jangan "Aman".
 - `cameraForBounds` ikut menghitung ruang lembar yang tersisa. Pakai `absolutePadding`.
-- Di atas peta hanya ada ikon Menu, Cari, dan Setelan. Fitur baru masuk ke lembar, bukan panel tetap.
+- Di atas peta hanya ada ikon Menu, Cari, dan Setelan. Fitur baru masuk ke pop up (`#lembar`), bukan panel tetap atau panel samping.
 - Laptop pengembang punya 7,4 GB RAM. Tes browser paling banyak dua pekerja, lebih dari itu peramban mati.
 - Wrangler dev bisa kehilangan `dist/` setelah build ulang dan menjawab 404. Nyalakan ulang wrangler.
 - Daftar waktu NASA bisa menyebut citra awan yang gambarnya masih kosong. `awan.ts` menolaknya, jangan dihapus.
