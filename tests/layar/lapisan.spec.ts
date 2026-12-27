@@ -330,7 +330,7 @@ test("empat mode tetap terbaca pada layar 320 dan teks 200%", async ({ page }) =
   await page.addStyleTag({ content: "html{font-size:200%}" });
   for (const nama of ["Bencana", "Wisata", "Malam"]) {
     const tombol = page.locator("#pilih-mode").getByRole("button", { name: nama });
-    await tombol.scrollIntoViewIfNeeded();
+    await gulirKe(tombol);
     await tombol.click();
     await tanpaLuberan(page);
     const luber = await page.locator("#lembar *:visible").evaluateAll((daftar) => daftar.filter((e) => e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).overflowX !== "visible").map((e) => e.id || e.className));

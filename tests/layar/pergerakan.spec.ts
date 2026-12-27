@@ -47,7 +47,7 @@ test("lalu lintas tergambar untuk saat ini, diringkas per kota, dan disembunyika
   await expect(kota).toContainText("Belum ada data");
   await expect(isi).toContainText("Pengamatan TomTom, diambil 12.28 WITA");
   await expect(isi.locator(".legenda-lalin li")).toHaveCount(5);
-  await kota.scrollIntoViewIfNeeded();
+  await gulirKe(kota);
   await potret(page, "lalin-menu");
 
   await page.locator("#penggeser").fill("540");
@@ -119,7 +119,7 @@ test("daftar berita menyebut media, waktu, dan seberapa yakin lokasinya", async 
   await expect(judul(9)).toBeHidden();
   expect(await kontrolKecil(page)).toEqual([]);
   await tanpaLuberan(page);
-  await judul(1).scrollIntoViewIfNeeded();
+  await gulirKe(judul(1));
   await potret(page, "berita-menu");
 
   // Berita yang belum terbit pada jam peta tidak ikut tampil.

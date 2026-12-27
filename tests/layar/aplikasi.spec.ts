@@ -524,7 +524,7 @@ test("teks 200% dan layar 320 tidak memotong isi", async ({ page }) => {
   await potret(page, "teks-200");
   await page.locator("#sekarang").scrollIntoViewIfNeeded();
   await expect(page.locator("#sekarang")).toBeInViewport();
-  await page.locator("#isi-lembar .penafian a").scrollIntoViewIfNeeded();
+  await gulirKe(page.locator("#isi-lembar .penafian a"));
   await expect(page.locator("#isi-lembar .penafian a")).toBeInViewport();
 });
 
