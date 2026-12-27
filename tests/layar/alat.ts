@@ -20,10 +20,16 @@ export const tanpaLuberan = async (halaman: Page) => {
   expect(await halaman.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(halaman.viewportSize()!.width);
 };
 // Kotak atribusi sengaja tipis, daerah sentuhnya dilebarkan lewat ::after dan diuji sendiri.
-export const kontrolKecil = (halaman: Page) =>
-  halaman
-    .locator("button:visible, #isi-lembar summary:visible, .berita > a:visible, .pilihan:visible, .tautan:visible, input[type=search]:visible, #penggeser:visible")
-    .evaluateAll((daftar) => daftar.map((e) => ({ nama: e.id || e.textContent, t: Math.round(e.getBoundingClientRect().height) })).filter((e) => e.t < 48));
+export async function kontrolKecil(halaman: Page): Promise<{ nama: string | null; t: number }[]> {
+  for (;;) {
+    // Pop up yang masih tumbuh, atau isi yang baru diganti, memberi ukuran yang keliru.
+    await halaman.evaluate(() => Promise.allSettled(document.getAnimations().map((a) => a.finished)));
+    const kecil = await halaman
+      .locator("button:visible, #isi-lembar summary:visible, .berita > a:visible, .pilihan:visible, .tautan:visible, input[type=search]:visible, #penggeser:visible")
+      .evaluateAll((daftar) => (daftar.every((e) => e.isConnected) ? daftar.map((e) => ({ nama: e.id || e.textContent, t: Math.round(e.getBoundingClientRect().height) })).filter((e) => e.t < 48) : null));
+    if (kecil) return kecil;
+  }
+}
 export const potret = (halaman: Page, nama: string) => halaman.screenshot({ path: `laporan/layar/${test.info().project.name}-${nama}.png` });
 // Dihitung di dalam halaman, supaya peramban yang tersendat tetap menyelesaikan geraknya dulu.
 export const tungguDiam = (halaman: Page, ms = 1200) =>

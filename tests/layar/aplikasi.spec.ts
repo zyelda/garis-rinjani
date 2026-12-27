@@ -1,5 +1,5 @@
-import { expect, test } from "@playwright/test";
-import { buka, bukaMenu, kontrolKecil, lebar, petaDiam, potret, tanpaGalat, tanpaLuberan, tungguDiam } from "./alat";
+import { expect, test, type Locator } from "@playwright/test";
+import { buka, bukaMenu, gulirKe, kontrolKecil, lebar, petaDiam, potret, tanpaGalat, tanpaLuberan, tungguDiam } from "./alat";
 import { KOSONG, LAMA, LENGKAP, pasangContoh } from "./contoh";
 
 test.use({ serviceWorkers: "block" });
@@ -440,13 +440,16 @@ test("halaman yang tidak ada memberi jalan pulang", async ({ page }) => {
   await expect(page.locator("#buka-menu")).toBeVisible();
 });
 
-test("hujan hanya saat prakiraan hujan, dan diam bila gerak dikurangi", async ({ page }) => {
+test("hujan hanya saat prakiraan hujan, bisa dimatikan, dan diam bila gerak dikurangi", async ({ page }) => {
   await buka(page);
   await page.locator("#buka-atur").click();
   await page.locator('input[value="tinggi"]').check();
-  await page.locator("#buka-cari").click();
-  await page.getByLabel("Nama desa atau kecamatan").fill("Mataram");
-  await page.getByLabel("Nama desa atau kecamatan").press("Enter");
+  const keMataram = async () => {
+    await page.locator("#buka-cari").click();
+    await page.getByLabel("Nama desa atau kecamatan").fill("Mataram");
+    await page.getByLabel("Nama desa atau kecamatan").press("Enter");
+  };
+  await keMataram();
   const ket = page.locator("#ket-lembar");
   const terlihat = { hujan: false, kering: false };
   for (const menit of [540, 720, 900, 1080]) {
@@ -458,12 +461,53 @@ test("hujan hanya saat prakiraan hujan, dan diam bila gerak dikurangi", async ({
     if (hujan) await potret(page, "hujan");
   }
   expect(terlihat).toEqual({ hujan: true, kering: true });
+
+  const gerak = page.getByLabel("Hujan turun dan pesawat meluncur");
+  const jumlahHujan = async () => {
+    let jumlah = 0;
+    for (const menit of [540, 720, 900, 1080]) {
+      await page.locator("#penggeser").fill(String(menit));
+      await page.waitForTimeout(400);
+      jumlah += await page.locator("canvas.hujan").count();
+    }
+    return jumlah;
+  };
+  await page.locator("#buka-atur").click();
+  await gerak.uncheck();
+  await keMataram();
+  expect(await jumlahHujan(), "dimatikan lewat Setelan").toBe(0);
+  await page.locator("#buka-atur").click();
+  await gerak.check();
+  await keMataram();
+  expect(await jumlahHujan(), "dinyalakan lagi").toBeGreaterThan(0);
+
   await page.emulateMedia({ reducedMotion: "reduce" });
   for (const menit of [540, 720, 900, 1080]) {
     await page.locator("#penggeser").fill(String(menit));
     await page.waitForTimeout(200);
     await expect(page.locator("canvas.hujan")).toHaveCount(0);
   }
+  await page.locator("#buka-atur").click();
+  await expect(gerak).toBeDisabled();
+});
+
+test("sorotan tetikus terbaca tanpa mengenali warna", async ({ page }) => {
+  test.skip(!lebar(), "Hanya untuk layar dengan tetikus.");
+  await buka(page);
+  const tebal = async (sasaran: Locator) => {
+    await gulirKe(sasaran);
+    const gaya = () => sasaran.evaluate((e) => getComputedStyle(e).boxShadow);
+    await page.mouse.move(5, 5);
+    const biasa = await gaya();
+    await sasaran.hover();
+    return biasa === "none" && (await gaya()) !== "none";
+  };
+  await bukaMenu(page);
+  for (const css of [".pilih-mode button", "#hari", "#isi-lembar summary"]) expect(await tebal(page.locator(css).first()), css).toBe(true);
+  await page.locator("#isi-lembar summary").first().click();
+  expect(await tebal(page.locator("#isi-lembar .tombol-baris:visible").first()), "baris").toBe(true);
+  await page.locator("#buka-atur").click();
+  expect(await tebal(page.locator(".pilihan").first()), "pilihan").toBe(true);
 });
 
 test("teks 200% dan layar 320 tidak memotong isi", async ({ page }) => {

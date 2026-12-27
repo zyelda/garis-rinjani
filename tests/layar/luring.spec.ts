@@ -27,6 +27,22 @@ test("tanpa jaringan, aplikasi tetap terbuka dengan data terakhir", async ({ pag
   await context.setOffline(false);
 });
 
+test("sinyal yang hilang di kunjungan pertama tetap menyisakan data", async ({ page, context }) => {
+  await page.goto("/");
+  await page.locator("#buka-menu").click();
+  await expect(page.locator("#bacaan-lembar")).toHaveText(/°/, { timeout: 15_000 });
+  const bacaan = await page.locator("#bacaan-lembar").textContent();
+  await expect(page.locator("#pesan")).toBeHidden({ timeout: 25_000 });
+  await page.evaluate(() => navigator.serviceWorker.ready);
+  await context.setOffline(true);
+  await expect(page.locator("#luring")).toBeVisible();
+  await page.reload();
+  await expect(page.locator("#luring")).toBeVisible();
+  await page.locator("#buka-menu").click();
+  await expect(page.locator("#bacaan-lembar")).toHaveText(bacaan!);
+  await context.setOffline(false);
+});
+
 test("mode luring baru dipasang setelah peta siap", async ({ page }) => {
   await pasangContoh(page, LENGKAP);
   let lepas = () => {};
