@@ -1,84 +1,53 @@
 import { ambilEl } from "./dom";
 
 export type Posisi = "tutup" | "setengah" | "penuh";
-const URUTAN: Posisi[] = ["tutup", "setengah", "penuh"];
 
 const lembar = ambilEl("lembar");
 const wadah = ambilEl("ruang-lembar");
-const kepala = ambilEl("kepala-lembar");
-const pegangan = ambilEl<HTMLButtonElement>("pegangan");
-// Harus sama dengan batas lembar samping di gaya.css.
-const layarLebar = matchMedia("(min-width: 960px), (min-width: 640px) and (max-height: 480px)");
+const gerakDikurangi = matchMedia("(prefers-reduced-motion: reduce)");
 
 let posisi: Posisi = "tutup";
+let asal = { x: innerWidth, y: 0 };
 
-const tinggiPosisi = (p: Posisi) => {
-  const penuh = wadah.clientHeight;
-  if (p === "tutup") return 0;
-  return p === "penuh" ? penuh : Math.min(penuh, Math.max(kepala.offsetHeight + 160, Math.round(innerHeight * 0.52)));
+// detail 0 berarti tombol ditekan lewat keyboard, jadi tidak ada letak penunjuknya.
+addEventListener(
+  "click",
+  (e) => {
+    const kotak = e.detail === 0 && e.target instanceof Element ? e.target.getBoundingClientRect() : null;
+    asal = kotak ? { x: kotak.x + kotak.width / 2, y: kotak.y + kotak.height / 2 } : { x: e.clientX, y: e.clientY };
+  },
+  true,
+);
+
+const letakLembar = () => {
+  const tepi = wadah.getBoundingClientRect();
+  return { kiri: tepi.left + lembar.offsetLeft, atas: tepi.top + lembar.offsetTop };
 };
 
 export function aturPosisi(baru: Posisi): void {
+  if (posisi === "tutup" && baru !== "tutup") {
+    // Tumbuh dari tombol atau titik peta yang baru disentuh, supaya terlihat dari mana asalnya.
+    const { kiri, atas } = letakLembar();
+    lembar.style.transformOrigin = `${Math.round(asal.x - kiri)}px ${Math.round(asal.y - atas)}px`;
+  }
   posisi = baru;
   lembar.dataset.posisi = baru;
   lembar.inert = baru === "tutup";
-  pegangan.setAttribute("aria-label", baru === "penuh" ? "Kecilkan lembar" : "Buka lembar penuh");
-  pegangan.setAttribute("aria-expanded", String(baru === "penuh"));
-  if (layarLebar.matches) lembar.style.height = "";
-  else if (baru !== "tutup") lembar.style.height = `${tinggiPosisi(baru)}px`;
 }
 
-const gantiUkuran = () => aturPosisi(posisi === "penuh" ? "setengah" : "penuh");
+// Isi yang lebih dalam masuk dari kanan dan yang lebih luar dari kiri, searah tombol Kembali.
+export function geserIsi(arah: 1 | -1): void {
+  if (gerakDikurangi.matches) return;
+  for (const id of ["kepala-lembar", "gulung-lembar"]) ambilEl(id).animate([{ opacity: 0, transform: `translateX(${arah * 16}px)` }, {}], { duration: 200, easing: "cubic-bezier(0.2, 0, 0, 1)" });
+}
 
-// Bagian peta yang tertutup kontrol atau lembar, supaya tujuan kamera jatuh di tengah bagian yang terlihat.
+// Tujuan kamera jatuh di tengah bagian peta yang terbuka: di kiri pop up atau di bawahnya, mana yang lebih luas.
 export function ruangTertutup(): { top: number; right: number; bottom: number; left: number } {
-  if (posisi === "tutup") return { top: 0, right: 0, bottom: 0, left: 0 };
-  if (layarLebar.matches) return { top: 0, right: 0, bottom: 0, left: lembar.offsetWidth };
-  return { top: ambilEl("atas").getBoundingClientRect().bottom, right: 0, bottom: tinggiPosisi(posisi), left: 0 };
-}
-
-export function siapkanLembar(saatDitutup: () => void): void {
-  let awalY = 0;
-  let awalTinggi = 0;
-  let digeser = false;
-
-  kepala.addEventListener("pointerdown", (e) => {
-    if (layarLebar.matches || (e.target as HTMLElement).closest("button:not(#pegangan)")) return;
-    awalY = e.clientY;
-    awalTinggi = lembar.offsetHeight;
-    digeser = false;
-    kepala.setPointerCapture(e.pointerId);
-  });
-  kepala.addEventListener("pointermove", (e) => {
-    if (!kepala.hasPointerCapture(e.pointerId)) return;
-    const geser = awalY - e.clientY;
-    if (!digeser && Math.abs(geser) < 6) return;
-    digeser = true;
-    lembar.dataset.digeser = "";
-    lembar.style.height = `${Math.min(tinggiPosisi("penuh"), Math.max(0, awalTinggi + geser))}px`;
-  });
-  const lepas = (e: PointerEvent) => {
-    if (!kepala.hasPointerCapture(e.pointerId)) return;
-    kepala.releasePointerCapture(e.pointerId);
-    delete lembar.dataset.digeser;
-    if (!digeser) {
-      if (e.type === "pointerup") gantiUkuran();
-      return;
-    }
-    const kini = lembar.offsetHeight;
-    const tujuan = URUTAN.reduce((a, b) => (Math.abs(tinggiPosisi(b) - kini) < Math.abs(tinggiPosisi(a) - kini) ? b : a));
-    if (tujuan === "tutup") saatDitutup();
-    else aturPosisi(tujuan);
-  };
-  kepala.addEventListener("pointerup", lepas);
-  kepala.addEventListener("pointercancel", lepas);
-  // Ketukan sudah ditangani pointerup. detail 0 berarti tombol ditekan lewat keyboard atau pembaca layar.
-  pegangan.addEventListener("click", (e) => {
-    if (e.detail === 0) gantiUkuran();
-  });
-  const ukurUlang = () => aturPosisi(posisi);
-  layarLebar.addEventListener("change", ukurUlang);
-  const pengamat = new ResizeObserver(ukurUlang);
-  pengamat.observe(wadah);
-  pengamat.observe(kepala);
+  const ruang = { top: 0, right: 0, bottom: 0, left: 0 };
+  if (posisi === "tutup") return ruang;
+  const { kiri, atas } = letakLembar();
+  const bawah = atas + lembar.offsetHeight;
+  if (kiri * innerHeight > innerWidth * (innerHeight - bawah)) ruang.right = innerWidth - kiri;
+  else ruang.top = bawah;
+  return ruang;
 }

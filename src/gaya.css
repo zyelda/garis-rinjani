@@ -48,32 +48,65 @@ body {
 .ikon-atas {
   display: flex;
   border: 1px solid var(--redup);
-  border-radius: 4px;
+  border-radius: var(--sudut-lembar);
   background: var(--permukaan);
 }
 
 .ikon-atas button {
+  position: relative;
   display: grid;
   place-items: center;
   width: 48px;
   height: 48px;
   padding: 0;
   border: 0;
+  border-radius: var(--sudut-lembar);
   background: none;
   color: var(--tinta);
 }
 
-.ikon-atas button + button {
-  border-left: 1px solid var(--garis);
+.ikon-atas button::before {
+  content: "";
+  position: absolute;
+  inset: 4px;
+  border-radius: 10px;
+  background: var(--garis);
+  opacity: 0;
+  transform: scale(0.8);
 }
 
 .ikon-atas button[aria-expanded="true"] {
-  box-shadow: inset 0 -3px var(--aksen);
-  color: var(--aksen);
+  color: var(--di-aksen);
 }
 
-.ikon-atas button:active {
-  background: var(--garis);
+.ikon-atas button[aria-expanded="true"]::before {
+  background: var(--aksen);
+  opacity: 1;
+  transform: none;
+}
+
+.ikon-atas .ikon {
+  position: relative;
+}
+
+.ikon-atas button:active .ikon {
+  transform: scale(0.88);
+}
+
+.gambar,
+.silang {
+  transform-origin: 12px 12px;
+}
+
+.silang,
+[aria-expanded="true"] .gambar {
+  opacity: 0;
+  transform: rotate(45deg) scale(0.6);
+}
+
+[aria-expanded="true"] .silang {
+  opacity: 1;
+  transform: none;
 }
 
 .ikon {
@@ -105,7 +138,7 @@ body {
 .luring,
 .pesan {
   border: 1px solid var(--redup);
-  border-radius: 4px;
+  border-radius: var(--sudut);
   background: var(--permukaan);
   color: var(--tinta);
   font-size: 0.875rem;
@@ -145,7 +178,7 @@ body {
   min-height: 48px;
   padding: 0 14px;
   border: 1px solid var(--redup);
-  border-radius: 4px;
+  border-radius: var(--sudut);
   background: var(--permukaan-naik);
   color: var(--tinta);
   font: 550 0.875rem/1.3 Archivo, system-ui, sans-serif;
@@ -171,74 +204,52 @@ body {
 .ruang-lembar {
   position: absolute;
   z-index: 2;
-  inset: calc(var(--dasar-atas, 64px) + 8px) 0 0;
-  overflow: hidden;
+  inset: calc(var(--dasar-atas, 58px) + 8px) calc(var(--kanan-aman) + 8px) calc(var(--bawah-aman) + 44px) calc(var(--kiri-aman) + 8px);
   pointer-events: none;
 }
 
 .lembar {
   position: absolute;
+  top: 0;
   right: 0;
-  bottom: 0;
-  left: 0;
   display: flex;
   flex-direction: column;
-  max-height: 100%;
+  width: min(100%, 440px);
+  max-height: min(100%, max(50vh, 24rem));
   overflow: hidden;
-  border-radius: 10px 10px 0 0;
+  border: 1px solid var(--garis);
+  border-radius: var(--sudut-lembar);
   background: var(--permukaan);
-  box-shadow: 0 -2px 12px rgb(8 18 16 / 22%);
+  box-shadow: 0 6px 20px rgb(8 18 16 / 28%);
   pointer-events: auto;
+}
+
+.lembar[data-posisi="penuh"] {
+  max-height: 100%;
 }
 
 .lembar[data-posisi="tutup"] {
   visibility: hidden;
-  transform: translateY(100%);
+  opacity: 0;
+  transform: scale(0.92);
 }
 
 .kepala-lembar {
-  position: relative;
   display: flex;
   flex: none;
   gap: 12px;
   align-items: center;
-  padding: 18px 16px 10px;
+  padding: 12px 12px 10px 16px;
   border-bottom: 1px solid var(--garis);
-  touch-action: none;
-}
-
-.pegangan-lembar {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  border: 0;
-  background: none;
-}
-
-.pegangan-lembar::before {
-  content: "";
-  position: absolute;
-  top: 7px;
-  left: 50%;
-  width: 40px;
-  height: 3px;
-  background: var(--redup);
-  transform: translateX(-50%);
-}
-
-.pegangan-lembar:focus-visible {
-  outline-offset: -3px;
 }
 
 .bacaan-utama {
-  position: relative;
   display: flex;
   flex: 1;
   flex-wrap: wrap;
   gap: 0 12px;
   align-items: baseline;
   min-width: 0;
-  pointer-events: none;
 }
 
 .bacaan-utama h2,
@@ -263,10 +274,6 @@ body {
   flex: 1 1 6.5rem;
   font-size: 0.875rem;
   line-height: 1.35;
-}
-
-#tutup-lembar {
-  position: relative;
 }
 
 h2,
@@ -474,7 +481,7 @@ input[type="search"] {
   margin: 6px 0 8px;
   padding: 0 12px;
   border: 1px solid var(--redup);
-  border-radius: 4px;
+  border-radius: var(--sudut);
   background: var(--permukaan-naik);
   color: var(--tinta);
   font: inherit;
@@ -503,6 +510,7 @@ input[type="search"] {
 }
 
 .pilih-mode button {
+  position: relative;
   min-height: 48px;
   padding: 0 4px;
   border: 0;
@@ -513,9 +521,16 @@ input[type="search"] {
 }
 
 .pilih-mode button[aria-pressed="true"] {
-  box-shadow: inset 0 -3px var(--aksen);
   color: var(--aksen);
   font-weight: 650;
+}
+
+.pilih-mode button[aria-pressed="true"]::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 -1px;
+  height: 3px;
+  background: var(--aksen);
 }
 
 .pilih-mode button:active {
@@ -612,6 +627,12 @@ input[type="search"] {
   stroke-width: 1.75;
 }
 
+/* Garis menebal selama digeser, supaya letak jari tetap terbaca di balik ibu jari. */
+.garis:has(#penggeser:active) .garis-pilih,
+.garis:has(#penggeser:active) .matahari {
+  stroke-width: 3.5;
+}
+
 .bulan-gelap {
   fill: var(--permukaan);
   stroke: var(--tinta);
@@ -698,7 +719,7 @@ input[type="search"] {
 
 .sumber {
   position: relative;
-  border-radius: 4px;
+  border-radius: var(--sudut);
   background: var(--permukaan);
   color: var(--redup);
 }
@@ -763,9 +784,13 @@ input[type="search"] {
   .pilihan:hover,
   .tombol-baris:hover,
   .peringatan-aktif:hover,
-  .ikon-atas button:hover,
   .pilih-mode button:hover {
     color: var(--aksen);
+  }
+
+  .ikon-atas button:hover::before {
+    opacity: 1;
+    transform: none;
   }
 }
 
@@ -774,57 +799,79 @@ input[type="search"] {
   background: var(--garis);
 }
 
-@media (min-width: 640px) and (max-width: 959px) and (min-height: 481px) {
+@media (min-width: 640px) {
   .lembar {
-    right: auto;
-    left: 16px;
-    width: 420px;
+    width: min(100%, 24rem);
+    max-height: min(100%, 40rem);
   }
 }
 
-/* Lembar menjadi panel samping. Batasnya harus sama dengan layarLebar di lembar.ts. */
-@media (min-width: 960px), (min-width: 640px) and (max-height: 480px) {
+/* Layar pendek tidak cukup tinggi untuk ikon dan pop up bertumpuk, jadi pop up berdiri di samping ikon. */
+@media (min-width: 640px) and (max-height: 480px) {
   .ruang-lembar {
-    inset: 0 auto 0 0;
-    width: calc(var(--kiri-aman) + 360px);
+    top: calc(var(--atas-aman) + 8px);
+    right: calc(var(--kanan-aman) + 184px);
+    bottom: calc(var(--bawah-aman) + 8px);
   }
 
   .lembar {
-    top: 0;
-    padding-left: var(--kiri-aman);
-    border-radius: 0;
-    box-shadow: 2px 0 12px rgb(8 18 16 / 22%);
+    width: min(100%, 360px, 46vw);
+    max-height: 100%;
   }
 
-  .lembar[data-posisi="tutup"] {
-    transform: translateX(-100%);
+  body:has(.lembar:not([data-posisi="tutup"])) .atas {
+    max-width: 168px;
   }
 
-  .kepala-lembar {
-    padding: 14px 16px 12px;
-    touch-action: auto;
-  }
-
-  .pegangan-lembar {
-    display: none;
+  .bawah {
+    right: auto;
+    left: calc(var(--kiri-aman) + 8px);
+    justify-items: start;
+    max-width: max(220px, 100vw - 184px - min(360px, 46vw) - 24px);
   }
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .tombol {
+  .tombol,
+  .ikon-atas .ikon {
     transition: transform 120ms ease-out;
   }
 
-  .lembar:not([data-digeser]) {
+  .ikon-atas button::before,
+  .gambar,
+  .silang {
     transition:
-      height 240ms cubic-bezier(0.2, 0, 0, 1),
-      transform 240ms cubic-bezier(0.2, 0, 0, 1);
+      opacity 160ms ease-out,
+      transform 200ms cubic-bezier(0.2, 0, 0, 1);
+  }
+
+  summary::before {
+    transition: transform 160ms ease-out;
+  }
+
+  .lembar {
+    transition:
+      opacity 140ms ease-out,
+      transform 220ms cubic-bezier(0.2, 0, 0, 1);
   }
 
   /* Hanya ditunda saat menutup. Saat membuka, judulnya harus langsung bisa menerima fokus. */
   .lembar[data-posisi="tutup"] {
     transition:
-      transform 240ms cubic-bezier(0.2, 0, 0, 1),
-      visibility 0s 240ms;
+      opacity 140ms ease-out,
+      transform 160ms ease-out,
+      visibility 0s 160ms;
+  }
+
+  .peringatan-aktif,
+  #ke-sekarang {
+    animation: turun 240ms cubic-bezier(0.2, 0, 0, 1);
+  }
+}
+
+@keyframes turun {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
   }
 }

@@ -142,11 +142,11 @@ export function buatPeta(wadah: HTMLElement): PetaMapLibre {
   return peta;
 }
 
-export function kameraPulau(peta: PetaMapLibre) {
+export function kameraPulau(peta: PetaMapLibre, tertutup = { top: 0, right: 0, bottom: 0, left: 0 }) {
   // Kemiringan kamera melebarkan sisi selatan, jadi layar lebar butuh tepi lebih longgar.
   const tepi = Math.max(14, peta.getContainer().clientWidth * 0.06);
   // Tanpa absolutePadding, sisa ruang lembar yang baru ditutup ikut dihitung dan pulau jadi terlalu kecil.
-  const pas = peta.cameraForBounds(PULAU, { padding: tepi, absolutePadding: true });
+  const pas = peta.cameraForBounds(PULAU, { padding: { top: tepi + tertutup.top, right: tepi + tertutup.right, bottom: tepi + tertutup.bottom, left: tepi + tertutup.left }, absolutePadding: true });
   return { center: pas?.center ?? ([116.32, -8.58] as [number, number]), zoom: pas?.zoom ?? 8, bearing: 0 };
 }
 

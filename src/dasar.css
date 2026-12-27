@@ -17,6 +17,8 @@
   --waspada: #7a5400;
   --siaga: #9a3f00;
   --awas: #a32018;
+  --sudut: 8px;
+  --sudut-lembar: 14px;
   --atas-aman: env(safe-area-inset-top, 0px);
   --bawah-aman: env(safe-area-inset-bottom, 0px);
   --kiri-aman: env(safe-area-inset-left, 0px);

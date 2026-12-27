@@ -10,7 +10,7 @@ import { ikon, kodeHujan } from "./ikon";
 import { keadaanAwan } from "./keadaan-citra";
 import { bacaPerangkat, setingkatDiBawah, tingkatAwal, type Tingkat } from "./kualitas";
 import { gelombangGempa, isiLapisan, isiLingkungan, kecamatanDi, pasangLapisan, sorotKecamatan, tampilkanLapisan, type NamaLapisan } from "./lapisan";
-import { aturPosisi, ruangTertutup, siapkanLembar } from "./lembar";
+import { aturPosisi, geserIsi, ruangTertutup } from "./lembar";
 import { cahayaUntuk, namaArah, namaFase, posisiBulan, posisiMatahari } from "./matahari";
 import { catatanLapisan, lapisanUntuk, type NamaMode } from "./mode";
 import { NAMA_LAPISAN, NAMA_MODE } from "./nama";
@@ -121,6 +121,12 @@ function saatCitraBerubah(hanyaPutaran: boolean): void {
 const JAM_MALAM = 20 * 60;
 const tombolMode = new Map<NamaMode, HTMLButtonElement>();
 
+// Garis penandanya bergeser dari mode lama, jadi mata mengikuti perpindahannya.
+function geserPenanda(lama: HTMLElement, baru: HTMLElement): void {
+  if (gerakDikurangi.matches || lama === baru || lama.offsetTop !== baru.offsetTop) return;
+  baru.animate([{ transform: `translateX(${lama.offsetLeft - baru.offsetLeft}px)` }, { transform: "none" }], { duration: 220, easing: "cubic-bezier(0.2, 0, 0, 1)", pseudoElement: "::after" });
+}
+
 function tandaiMode(): void {
   for (const [nama, tombol] of tombolMode) tombol.setAttribute("aria-pressed", String(nama === setelan.mode));
   const catatan = [jamDipindah && "Jam peta dipindah ke 20.00 WITA, karena cahaya malam baru tampak setelah matahari terbenam.", catatanLapisan(setelan.lapisan)].filter(Boolean).join(" ");
@@ -136,12 +142,14 @@ function pindahKeMalam(): void {
 }
 
 function pakaiMode(nama: NamaMode): void {
+  const lama = setelan.mode;
   setelan.mode = nama;
   setelan.lapisan = lapisanUntuk(nama);
   simpanSetelan();
   if (nama === "malam") pindahKeMalam();
   else if (jamDipindah) kembaliKeSekarang();
   terapkanLapisan();
+  geserPenanda(tombolMode.get(lama)!, tombolMode.get(nama)!);
   tampilkan();
 }
 
@@ -245,7 +253,12 @@ function arahkanKe(letak: [number, number], zoom: number): void {
 
 // Pandangan semula dikembalikan, kecuali petanya sudah digeser sendiri selama lembar terbuka.
 function pulihkanKamera(): void {
-  peta?.easeTo({ ...kameraSebelum, padding: ruangTertutup(), duration: lamaGerak() });
+  if (!peta) return;
+  const ruang = ruangTertutup();
+  const kamera = kameraSebelum && { ...kameraSebelum };
+  // Pandangan seluruh pulau dikecilkan secukupnya, supaya pulaunya tetap utuh di samping pop up.
+  if (kamera && kamera.zoom <= kameraPulau(peta).zoom + 0.2) kamera.zoom = Math.min(kamera.zoom, kameraPulau(peta, ruang).zoom);
+  peta.easeTo({ ...kamera, padding: ruang, duration: lamaGerak() });
 }
 
 let dalamRiwayat = 0;
@@ -270,7 +283,7 @@ function pilih(baru: Pilihan, letak?: [number, number]): void {
     const pusat = peta?.getCenter();
     kameraSebelum = peta && pusat ? { center: [pusat.lng, pusat.lat], zoom: peta.getZoom(), bearing: peta.getBearing() } : null;
   }
-  if (!lama || baru.jenis === "ringkasan") tumpukan = [baru];
+  if (!lama || JENIS_ALAT.includes(baru.jenis)) tumpukan = [baru];
   else if (lama.jenis === "ringkasan") tumpukan.push(baru);
   else tumpukan[tumpukan.length - 1] = baru;
   samakanRiwayat();
@@ -289,13 +302,24 @@ function tutupSemua(): void {
   bukaLembar();
 }
 
+// Urutannya sama dengan ikon di layar. Ketiganya setara, jadi yang baru menggantikan yang lama.
+const JENIS_ALAT: Pilihan["jenis"][] = ["ringkasan", "cari", "atur"];
+let sebelumnya: { dalam: number; jenis: Pilihan["jenis"] } | null = null;
+
+function arahGeser(kini: Pilihan): 1 | -1 {
+  const [lama, baru] = [JENIS_ALAT.indexOf(sebelumnya!.jenis), JENIS_ALAT.indexOf(kini.jenis)];
+  return tumpukan.length < sebelumnya!.dalam || (tumpukan.length === sebelumnya!.dalam && lama >= 0 && baru >= 0 && baru < lama) ? -1 : 1;
+}
+
 function bukaLembar(letak?: [number, number]): void {
   const kini = terbuka();
+  if (kini && sebelumnya) geserIsi(arahGeser(kini));
+  sebelumnya = kini && { dalam: tumpukan.length, jenis: kini.jenis };
   for (const [id, jenis] of [["buka-menu", "ringkasan"], ["buka-cari", "cari"], ["buka-atur", "atur"]] as const) ambilEl(id).setAttribute("aria-expanded", String(kini?.jenis === jenis));
   ambilEl("tutup-lembar").textContent = tumpukan.length > 1 ? "Kembali" : "Tutup";
   ambilEl("mode").hidden = kini?.jenis !== "ringkasan";
   ambilEl("waktu").hidden = !["ringkasan", "kecamatan", "laut", "udara"].includes(kini?.jenis ?? "");
-  if (peta && gayaSiap) sorotKecamatan(peta, kini?.jenis === "kecamatan" ? kini.kode : "");
+  if (peta && gayaSiap) sorotKecamatan(peta, kini?.jenis === "kecamatan" ? kini.kode : "", !gerakDikurangi.matches);
   terapkanLapisan();
   if (!kini) {
     aturPosisi("tutup");
@@ -389,7 +413,7 @@ async function bukaAlat(jenis: "cari" | "atur"): Promise<void> {
       if (ke === "dekat") peta.zoomIn(gerak);
       else if (ke === "jauh") peta.zoomOut(gerak);
       else if (ke === "utara") peta.easeTo({ bearing: 0, ...gerak });
-      else peta.easeTo({ ...kameraPulau(peta), padding: ruangTertutup(), duration: lamaGerak() });
+      else peta.easeTo({ ...kameraPulau(peta, ruangTertutup()), center: kameraPulau(peta).center, padding: ruangTertutup(), duration: lamaGerak() });
     },
     // Lembar yang terbuka menutupi peta dan membuat angka fps tidak mewakili pemakaian biasa.
     sebelumUkur: () => {
@@ -518,7 +542,10 @@ function mulaiPeta(): void {
     const wilayah = aktif.queryRenderedFeatures(e.point, { layers: ["udara", "cuaca", "kecamatan-isi"] })[0];
     if (wilayah?.layer.id === "udara") return pilih({ jenis: "udara", id: String(wilayah.properties.id) });
     if (wilayah) return pilih({ jenis: "kecamatan", kode: String(wilayah.properties.kode) });
-    void kecamatanDi([e.lngLat.lng, e.lngLat.lat]).then((kode) => kode && pilih({ jenis: "kecamatan", kode }));
+    void kecamatanDi([e.lngLat.lng, e.lngLat.lat]).then((kode) => {
+      if (kode) pilih({ jenis: "kecamatan", kode });
+      else if (tumpukan.length) tutupSemua();
+    });
   });
   aktif.on("movestart", (e) => {
     if ("originalEvent" in e && e.originalEvent) kameraSebelum = null;
@@ -595,7 +622,6 @@ for (const nama of Object.keys(NAMA_MODE) as NamaMode[]) tombolMode.set(nama, h(
 ambilEl("pilih-mode").append(...tombolMode.values());
 if (setelan.mode === "malam") pindahKeMalam();
 tandaiMode();
-siapkanLembar(tutupSemua);
 aturPosisi("tutup");
 mulaiPeta();
 kabarkanKoneksi();

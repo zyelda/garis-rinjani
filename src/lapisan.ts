@@ -225,7 +225,25 @@ export async function kecamatanDi(titik: Titik): Promise<string | null> {
   return kena?.properties.kode ?? null;
 }
 
-export const sorotKecamatan = (peta: PetaMapLibre, kode: string) => peta.setFilter("kecamatan-pilih", ["==", ["get", "kode"], kode]);
+const LAMA_SOROT_MS = 450;
+const TEBAL_SOROT = 3;
+let disorot = "";
+
+// Garis batasnya mulai tebal lalu mengecil, supaya kecamatan yang terpilih langsung ketemu di peta.
+export function sorotKecamatan(peta: PetaMapLibre, kode: string, bergerak: boolean): void {
+  if (kode === disorot) return;
+  disorot = kode;
+  peta.setFilter("kecamatan-pilih", ["==", ["get", "kode"], kode]);
+  if (!kode || !bergerak) return;
+  const mulai = performance.now();
+  const langkah = (kini: number) => {
+    if (disorot !== kode) return;
+    const sisa = 1 - Math.min(1, (kini - mulai) / LAMA_SOROT_MS);
+    peta.setPaintProperty("kecamatan-pilih", "line-width", TEBAL_SOROT + 7 * sisa * sisa);
+    if (sisa > 0) requestAnimationFrame(langkah);
+  };
+  requestAnimationFrame(langkah);
+}
 
 const LAMA_GELOMBANG_MS = 1400;
 let putaran = 0;
