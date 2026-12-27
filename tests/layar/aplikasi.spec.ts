@@ -92,23 +92,14 @@ test("kontrol waktu, lembar, dan gerak peta bekerja", async ({ page }) => {
   await expect(sekarang).toBeDisabled();
   expect(await kontrolKecil(page)).toEqual([]);
 
-  if (!lebar()) {
-    const pegangan = page.locator("#pegangan");
-    await pegangan.click({ position: { x: 60, y: 30 } });
-    await expect(lembar).toHaveAttribute("data-posisi", "penuh");
-    await expect(pegangan).toHaveAttribute("aria-expanded", "true");
-    await tungguDiam(page, 400);
-    const peringatan = (await page.locator("#peringatan-aktif").boundingBox())!;
-    expect((await lembar.boundingBox())!.y).toBeGreaterThanOrEqual(peringatan.y + peringatan.height - 1);
-    await pegangan.press("Enter");
-    await expect(lembar).toHaveAttribute("data-posisi", "setengah");
-    await tungguDiam(page, 400);
-    const kotak = (await pegangan.boundingBox())!;
-    await page.mouse.move(kotak.x + 60, kotak.y + 20);
-    await page.mouse.down();
-    await page.mouse.move(kotak.x + 60, kotak.y + 600, { steps: 8 });
-    await page.mouse.up();
-  } else await page.locator("#tutup-lembar").click();
+  // Pop up berdiri di bawah peringatan, dan menyisakan peta serta atribusinya.
+  await tungguDiam(page, 400);
+  const [kotak, peringatan, sumber] = [(await lembar.boundingBox())!, (await page.locator("#peringatan-aktif").boundingBox())!, (await page.locator(".sumber").boundingBox())!];
+  expect(kotak.y).toBeGreaterThanOrEqual(peringatan.y + peringatan.height);
+  expect(kotak.y + kotak.height).toBeLessThanOrEqual(sumber.y);
+  expect(kotak.x).toBeGreaterThanOrEqual(8);
+  expect(kotak.x + kotak.width).toBeLessThanOrEqual(page.viewportSize()!.width - 8);
+  await page.locator("#tutup-lembar").click();
   await expect(lembar).toHaveAttribute("data-posisi", "tutup");
   await expect(lembar).toBeHidden();
   await expect(page.locator("#buka-menu")).toHaveAttribute("aria-expanded", "false");
@@ -236,8 +227,59 @@ test("menutup kartu mengembalikan peta, dan kartu berikutnya tetap terbuka", asy
   tanpaGalat(page);
 });
 
-test("HP mendatar membuka lembar di samping peta", async ({ page }) => {
-  test.skip(lebar(), "Desktop sudah memakai lembar samping.");
+test("tiga ikon membuka pop up yang tumbuh dari tombolnya dan saling menggantikan", async ({ page }) => {
+  await buka(page);
+  const lembar = page.locator("#lembar");
+  const asal = () => lembar.evaluate((e) => {
+    const kotak = document.getElementById("ruang-lembar")!.getBoundingClientRect();
+    const [x, y] = (e as HTMLElement).style.transformOrigin.split(" ").map(parseFloat);
+    return { x: kotak.left + (e as HTMLElement).offsetLeft + x!, y: kotak.top + (e as HTMLElement).offsetTop + y! };
+  });
+  for (const [id, judul] of [["buka-menu", /^Prakiraan sekitar/], ["buka-cari", "Cari tempat"], ["buka-atur", "Setelan"]] as const) {
+    const tombol = page.locator(`#${id}`);
+    const kotak = (await tombol.boundingBox())!;
+    await tombol.click();
+    await expect(page.locator("#judul-lembar")).toHaveText(judul);
+    await expect(tombol).toHaveAttribute("aria-expanded", "true");
+    const titik = await asal();
+    expect(Math.abs(titik.x - (kotak.x + kotak.width / 2))).toBeLessThanOrEqual(2);
+    expect(Math.abs(titik.y - (kotak.y + kotak.height / 2))).toBeLessThanOrEqual(2);
+    await tombol.click();
+    await expect(lembar).toBeHidden();
+  }
+  await page.locator("#buka-menu").click();
+  await page.locator("#buka-atur").click();
+  await expect(page.locator("#judul-lembar")).toHaveText("Setelan");
+  await expect(page.locator("#tutup-lembar")).toHaveText("Tutup");
+  await expect(page.locator("#buka-menu")).toHaveAttribute("aria-expanded", "false");
+
+  // Ketukan di laut menutup pop up, seperti mengetuk di luar kotak.
+  await tungguDiam(page);
+  const layar = page.viewportSize()!;
+  await page.mouse.click(12, lebar() ? 12 : layar.height - 70);
+  await expect(lembar).toBeHidden();
+  tanpaGalat(page);
+});
+
+test("gerak kecil berhenti pada reduced motion", async ({ page }) => {
+  const gerak = () => page.evaluate(() => document.getAnimations().filter((a) => a.effect?.getComputedTiming().endTime !== 0).length);
+  for (const [setelan, ada] of [["no-preference", true], ["reduce", false]] as const) {
+    await page.emulateMedia({ reducedMotion: setelan });
+    await buka(page);
+    await page.waitForTimeout(600);
+    expect(await gerak(), "diam saat tidak disentuh").toBe(0);
+    await page.locator("#buka-menu").evaluate((e: HTMLElement) => e.click());
+    expect((await gerak()) > 0, setelan).toBe(ada);
+    await page.waitForTimeout(600);
+    expect(await gerak(), "selesai sendiri").toBe(0);
+    await page.getByRole("button", { name: "Bencana" }).evaluate((e: HTMLElement) => e.click());
+    expect((await gerak()) > 0, setelan).toBe(ada);
+    await page.unrouteAll({ behavior: "ignoreErrors" });
+  }
+});
+
+test("HP mendatar membuka pop up di samping ikon", async ({ page }) => {
+  test.skip(lebar(), "Hanya untuk layar pendek.");
   await page.setViewportSize({ width: page.viewportSize()!.height, height: page.viewportSize()!.width });
   await buka(page);
   await tanpaLuberan(page);
@@ -245,8 +287,10 @@ test("HP mendatar membuka lembar di samping peta", async ({ page }) => {
   await bukaMenu(page);
   await tungguDiam(page);
   const [lembar, ikon] = [(await page.locator("#lembar").boundingBox())!, (await page.locator(".ikon-atas").boundingBox())!];
-  expect(lembar.x + lembar.width).toBeLessThanOrEqual(page.viewportSize()!.width / 2);
   expect(lembar.x + lembar.width).toBeLessThan(ikon.x);
+  expect(lembar.x).toBeGreaterThan(200);
+  const atribusi = (await page.locator(".sumber").boundingBox())!;
+  expect(atribusi.x + atribusi.width).toBeLessThanOrEqual(lembar.x);
   await expect(page.locator("#penggeser")).toBeInViewport();
   const label = await page.locator("#garis text").evaluateAll((daftar) => daftar.map((e) => e.getBoundingClientRect()).map(({ left, right }) => ({ left, right })).sort((a, b) => a.left - b.left));
   for (let i = 1; i < label.length; i++) expect(label[i]!.left).toBeGreaterThan(label[i - 1]!.right + 4);

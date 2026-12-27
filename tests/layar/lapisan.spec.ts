@@ -142,8 +142,8 @@ test("lembar laut, udara, titik panas, dan Rinjani lengkap dengan sumbernya", as
     // Peta diperbesar di titik itu, lembar ditutup, lalu ikonnya diketuk langsung.
     const peta = (await page.locator("#wadah-peta").boundingBox())!;
     const samping = test.info().project.name === "desktop";
-    const [lembar, atas] = [(await page.locator("#lembar").boundingBox())!, (await page.locator("#atas").boundingBox())!];
-    const tengah = samping ? { x: (lembar.x + lembar.width + peta.width) / 2, y: peta.height / 2 } : { x: peta.width / 2, y: (atas.y + atas.height + lembar.y) / 2 };
+    const lembar = (await page.locator("#lembar").boundingBox())!;
+    const tengah = samping ? { x: lembar.x / 2, y: peta.height / 2 } : { x: peta.width / 2, y: (lembar.y + lembar.height + peta.height) / 2 };
     await page.mouse.move(tengah.x, tengah.y);
     await page.mouse.wheel(0, -40);
     await tungguDiam(page, 700);
@@ -192,7 +192,7 @@ test("pandangan yang diatur sendiri tidak dikembalikan saat lembar ditutup", asy
   await page.emulateMedia({ reducedMotion: "reduce" });
   await buka(page);
   const kotak = (await page.locator("#wadah-peta").boundingBox())!;
-  const [x, y] = [kotak.width * (lebar() ? 0.7 : 0.5), kotak.height * 0.3];
+  const [x, y] = [kotak.width * (lebar() ? 0.3 : 0.5), kotak.height * (lebar() ? 0.3 : 0.85)];
   const cubit = async () => {
     const cdp = await page.context().newCDPSession(page);
     const jari = (jarak: number) => [{ x: x - jarak, y, id: 1 }, { x: x + jarak, y, id: 2 }];
