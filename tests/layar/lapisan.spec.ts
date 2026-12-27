@@ -285,6 +285,34 @@ test("citra awan yang kosong dilewati, dan putarannya bisa dijalankan", async ({
   tanpaGalat(page);
 });
 
+test("mode yang diganti saat citra awan disiapkan tidak mematikan tombol putar", async ({ page }) => {
+  await buka(page);
+  await expect(catatanCitra(page)).toHaveText("Awan 12.00 WITA, NASA");
+  await bukaMenu(page);
+  let lepas = () => {};
+  const tertahan = new Promise<void>((lanjut) => (lepas = lanjut));
+  await page.route(/wms\.cgi/, async (rute) => {
+    await tertahan;
+    await rute.fallback();
+  });
+  const [jam, putar] = [page.locator("#jam-awan"), page.locator("#putar-awan")];
+  await putar.click();
+  await expect(jam).toHaveText(/Menyiapkan/);
+  await pilihMode(page, "Bencana");
+  lepas();
+  await page.waitForTimeout(1500);
+  await pilihMode(page, "Harian");
+  await expect(jam).toHaveText("12.00 WITA, pengamatan satelit");
+  await expect(putar).not.toHaveAttribute("aria-disabled", "true");
+  await page.locator("#penggeser").fill("300");
+  await expect(jam).toHaveText("05.00 WITA, pengamatan satelit");
+  await page.locator("#sekarang").click();
+  await putar.click();
+  await expect(jam).toHaveText(/Memutar$/, { timeout: 10_000 });
+  await expect(jam).toHaveText("12.00 WITA, pengamatan satelit", { timeout: 15_000 });
+  tanpaGalat(page);
+});
+
 test("NASA yang gagal ditulis apa adanya, lalu pulih sendiri", async ({ page }) => {
   await buka(page, LENGKAP, "gagal");
   await bukaMenu(page);

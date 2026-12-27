@@ -149,6 +149,8 @@ async function segarkanDaftar(): Promise<void> {
 }
 
 let nyala = false;
+// Naik tiap putaran baru atau lapisan dimatikan, supaya putaran lama yang masih mengunduh tidak menulis status lagi.
+let putaran = 0;
 let tunda = 0;
 let ulang = 0;
 
@@ -209,6 +211,7 @@ export function nyalakanAwan(di: PetaMapLibre, menyala: boolean, waktu: Date, sa
   if (nyala === menyala) return;
   nyala = menyala;
   if (!nyala) {
+    putaran++;
     keadaanAwan.putar = null;
     clearTimeout(ulang);
     return gambar(null);
@@ -223,17 +226,19 @@ const LAMA_BINGKAI_MS = 380;
 export async function putarAwan(): Promise<void> {
   const akhir = keadaanAwan.tampil ?? keadaanAwan.terbaru;
   if (keadaanAwan.putar || akhir === null) return;
+  const ini = ++putaran;
   const isi = await daftarUntuk(akhir).catch(() => []);
   const waktu = [...new Set(Array.from({ length: LAMA_PUTAR_MS / JEDA_CITRA_MS + 1 }, (_, i) => citraSebelum(isi, akhir - LAMA_PUTAR_MS + i * JEDA_CITRA_MS)))].filter((t) => t !== null);
   let siap = 0;
   const lapor = (teks: string) => {
+    if (ini !== putaran) return;
     keadaanAwan.putar = teks;
     kabari(true);
   };
   lapor(`Menyiapkan ${waktu.length} citra`);
   const antre = [...waktu];
   const pekerja = async () => {
-    for (let t = antre.shift(); t !== undefined; t = antre.shift()) {
+    for (let t = antre.shift(); t !== undefined && ini === putaran; t = antre.shift()) {
       await ambilCitra(t).catch(() => {});
       lapor(`Menyiapkan citra, ${++siap} dari ${waktu.length}`);
     }
@@ -241,12 +246,13 @@ export async function putarAwan(): Promise<void> {
   await Promise.all([pekerja(), pekerja(), pekerja()]);
   for (const t of waktu) {
     const kanvas = await simpanan.get(t)?.catch(() => undefined);
-    if (!nyala) return;
+    if (ini !== putaran) return;
     if (!kanvas) continue;
     keadaanAwan.putar = "Memutar";
     gambar(t, kanvas);
     await new Promise((lanjut) => setTimeout(lanjut, LAMA_BINGKAI_MS));
   }
+  if (ini !== putaran) return;
   keadaanAwan.putar = null;
   kabari(false);
   void tampilkanUntuk(tujuan);
