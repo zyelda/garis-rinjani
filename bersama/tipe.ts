@@ -71,6 +71,8 @@ export interface CatatanArsip {
   // Alasan kegagalan terakhir per jenis data, supaya data yang kurang bisa ditelusuri.
   kendala?: string[];
   slotHariIni: number[];
+  // Jumlah potongan 15 menit yang terekam per hari. Kuncinya tanggal WITA, contohnya "2026-12-27".
+  terekam?: Record<string, number>;
 }
 
 export type Angka = number | null;
@@ -89,6 +91,20 @@ export interface DeretLaut {
 export interface DeretUdara {
   mulai: number;
   pm25: Angka[];
+}
+
+// Hujan per jam untuk satu kecamatan, dimulai dari jam `mulai`.
+export interface DeretHujan {
+  mulai: number;
+  mm: Angka[];
+}
+
+// Debit sungai rata-rata harian. Kuncinya tanggal.
+export type DeretDebit = Record<string, Angka>;
+
+export interface BahanGenangan {
+  hujan: Record<string, DeretHujan>;
+  debit: Record<string, DeretDebit>;
 }
 
 export interface TitikPanas {
@@ -144,6 +160,22 @@ export interface Pesawat {
   arah: Angka;
   kecepatanKnot: Angka;
   posisiPada: string;
+}
+
+// Isi arsip untuk satu hari WITA. Yang tidak pernah terekam dikirim sebagai daftar kosong.
+export interface RekamanHari {
+  hari: string;
+  slot: number[];
+  gempa: Gempa[];
+  peringatan: Peringatan[];
+  prakiraan: Record<string, Prakiraan>;
+  laut: Record<string, DeretLaut>;
+  udara: Record<string, DeretUdara>;
+  genangan: BahanGenangan;
+  panas: TitikPanas[];
+  berita: Berita[];
+  penerbangan: Penerbangan[];
+  jejak: Pesawat[];
 }
 
 export interface RingkasLalin {

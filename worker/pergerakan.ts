@@ -38,6 +38,9 @@ export class Pergerakan {
       CREATE TABLE IF NOT EXISTS penerbangan (kunci TEXT PRIMARY KEY, jadwal INTEGER, isi TEXT) WITHOUT ROWID;
       CREATE TABLE IF NOT EXISTS jejak (hex TEXT, waktu INTEGER, isi TEXT, PRIMARY KEY (hex, waktu)) WITHOUT ROWID;
       CREATE TABLE IF NOT EXISTS jatah (bulan TEXT PRIMARY KEY, jumlah INTEGER) WITHOUT ROWID;
+      CREATE INDEX IF NOT EXISTS berita_waktu ON berita (waktu);
+      CREATE INDEX IF NOT EXISTS penerbangan_jadwal ON penerbangan (jadwal);
+      CREATE INDEX IF NOT EXISTS jejak_waktu ON jejak (waktu);
     `);
   }
 
@@ -69,14 +72,26 @@ export class Pergerakan {
 
   // Disusun sekali di sini, supaya tiap pengunjung cukup menerima salinan jadi.
   private susunBerita(): void {
+    this.sql.exec("INSERT OR REPLACE INTO salinan VALUES ('berita', ?)", JSON.stringify(this.beritaAntara(Date.now() - TAMPIL_BERITA_MS, Number.MAX_SAFE_INTEGER)));
+  }
+
+  private beritaAntara(dari: number, sampai: number): Berita[] {
     const diragukan = new Set(this.sql.exec<{ tautan: string }>("SELECT tautan FROM lapor_lokasi WHERE jumlah >= ?", LAPORAN_CUKUP).toArray().map((l) => l.tautan));
     const daftar = this.sql
-      .exec<{ isi: string }>("SELECT isi FROM berita WHERE waktu > ?", Date.now() - TAMPIL_BERITA_MS)
+      .exec<{ isi: string }>("SELECT isi FROM berita WHERE waktu >= ? AND waktu < ?", dari, sampai)
       .toArray()
       .map((b) => JSON.parse(b.isi) as Berita);
     // Diperiksa setelah digabung, supaya lokasi yang dilaporkan tidak kembali lewat berita kembarannya.
-    const hasil = gabungMirip(daftar).map((b) => (diragukan.has(b.tautan) ? { ...b, lokasi: null } : b));
-    this.sql.exec("INSERT OR REPLACE INTO salinan VALUES ('berita', ?)", JSON.stringify(hasil));
+    return gabungMirip(daftar).map((b) => (diragukan.has(b.tautan) ? { ...b, lokasi: null } : b));
+  }
+
+  // Bagian arsip satu hari yang diurus kelas ini, disambung ke Arsip.hari().
+  hari(awal: number): string {
+    const gabung = (kueri: string, ...isi: number[]) => `[${this.sql.exec<{ isi: string }>(kueri, ...isi).toArray().map((b) => b.isi).join(",")}]`;
+    const jadwal = gabung("SELECT isi FROM penerbangan WHERE jadwal >= ? AND jadwal < ? ORDER BY jadwal", awal, awal + HARI);
+    // Satu posisi per pesawat per menit sudah cukup, karena peta tidak mengira-ngira letak di antaranya.
+    const jejak = gabung("SELECT isi, MAX(waktu) FROM jejak WHERE waktu >= ? AND waktu < ? GROUP BY hex, waktu / 60000 LIMIT 3000", awal, awal + HARI);
+    return `"berita":${JSON.stringify(this.beritaAntara(awal - TAMPIL_BERITA_MS + HARI, awal + HARI))},"penerbangan":${jadwal},"jejak":${jejak}`;
   }
 
   // Yang disimpan hanya tautan berita dan jumlah laporannya, tanpa data pelapor.

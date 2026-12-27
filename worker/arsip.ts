@@ -5,8 +5,9 @@ import {
   ALAMAT_LINGKUNGAN, ATRIBUSI_LAUT, ATRIBUSI_PANAS, ATRIBUSI_UDARA, SATELIT_PANAS, alamatPanas, uraiLaut, uraiTitikPanas, uraiUdara, type SumberPanas,
 } from "../bersama/lingkungan";
 import { ATRIBUSI_BERITA } from "../bersama/berita";
+import { ATRIBUSI_GENANGAN, alamatGenangan, potongDeret, potongGenangan, tanggalIso, uraiGenangan } from "../bersama/genangan";
 import { ATRIBUSI_BANDARA } from "../bersama/penerbangan";
-import type { CatatanArsip, Gempa, Hasil, Peringatan, TitikPanas } from "../bersama/tipe";
+import type { CatatanArsip, DeretLaut, DeretUdara, Gempa, Hasil, Peringatan, TitikPanas } from "../bersama/tipe";
 
 export type Ambil = (url: string) => Promise<Response>;
 
@@ -21,16 +22,25 @@ const WITA_MS = 8 * 60 * MENIT;
 // Model Open-Meteo diperbarui beberapa jam sekali, dan satelit titik panas lewat beberapa kali sehari.
 const ULANG_MODEL_MS = 55 * MENIT;
 const ULANG_PANAS_MS = 25 * MENIT;
+// Satu ronde genangan memakai 93 dari 10.000 panggilan gratis Open-Meteo per hari, jadi cukup tiga jam sekali.
+const ULANG_GENANGAN_MS = 175 * MENIT;
 // Batas umur sebelum statusnya ditulis terlambat. Yang tidak disebut memakai 20 menit.
-const SEGAR_MS: Record<string, number> = { laut: 180 * MENIT, udara: 180 * MENIT, panas: 180 * MENIT, berita: 90 * MENIT };
+const SEGAR_MS: Record<string, number> = { laut: 180 * MENIT, udara: 180 * MENIT, panas: 180 * MENIT, berita: 90 * MENIT, genangan: 400 * MENIT };
 const PANAS_MS = 3 * HARI;
-const ATRIBUSI: Record<string, string> = { laut: ATRIBUSI_LAUT, udara: ATRIBUSI_UDARA, panas: ATRIBUSI_PANAS, berita: ATRIBUSI_BERITA, penerbangan: ATRIBUSI_BANDARA };
+// Langkah prakiraan berjarak 3 jam. Satu langkah di luar tepi hari diperlukan untuk jam di dekat tengah malam.
+const LANGKAH_MS = 3 * 60 * MENIT;
+const KOSONG = { laut: "{}", udara: "{}", berita: "[]", genangan: '{"hujan":{},"debit":{}}' };
+const ATRIBUSI: Record<string, string> = { laut: ATRIBUSI_LAUT, udara: ATRIBUSI_UDARA, panas: ATRIBUSI_PANAS, berita: ATRIBUSI_BERITA, penerbangan: ATRIBUSI_BANDARA, genangan: ATRIBUSI_GENANGAN };
+export type JenisSalinan = "laut" | "udara" | "berita" | "genangan";
 
 const tunggu = (ms: number) => new Promise((lanjut) => setTimeout(lanjut, ms));
 export const awalHariWita = (kini: number) => Math.floor((kini + WITA_MS) / HARI) * HARI - WITA_MS;
 const iso = (ms: number | null) => (ms === null ? null : new Date(ms).toISOString());
 
 export class Arsip {
+  // Jawaban disimpan di memori sampai ronde berikutnya, karena paket gratis membatasi jumlah baris yang dibaca per hari.
+  private siap = new Map<string, string>();
+
   constructor(private readonly sql: SqlStorage) {
     sql.exec(`
       CREATE TABLE IF NOT EXISTS gempa (kunci TEXT PRIMARY KEY, waktu INTEGER, isi TEXT) WITHOUT ROWID;
@@ -41,20 +51,58 @@ export class Arsip {
       CREATE TABLE IF NOT EXISTS salinan (jenis TEXT PRIMARY KEY, isi TEXT) WITHOUT ROWID;
       CREATE TABLE IF NOT EXISTS panas (kunci TEXT PRIMARY KEY, waktu INTEGER, isi TEXT) WITHOUT ROWID;
       CREATE TABLE IF NOT EXISTS slot (pada INTEGER PRIMARY KEY) WITHOUT ROWID;
+      CREATE TABLE IF NOT EXISTS harian (jenis TEXT, hari TEXT, isi TEXT, PRIMARY KEY (jenis, hari)) WITHOUT ROWID;
+      CREATE INDEX IF NOT EXISTS langkah_waktu ON langkah (waktu);
     `);
   }
 
   async catat(ambil: Ambil, kunciFirms?: string): Promise<void> {
     await Promise.all([this.catatBmkg(ambil), this.catatLingkungan(ambil, kunciFirms)]);
+    this.siap.clear();
+  }
+
+  private sekali(kunci: string, susun: () => string): string {
+    let isi = this.siap.get(kunci);
+    if (isi === undefined) this.siap.set(kunci, (isi = susun()));
+    return isi;
+  }
+
+  // Salinan hari ini ditimpa tiap ronde, jadi yang tersisa di arsip adalah hitungan terakhir untuk hari itu.
+  private simpanHari(jenis: string, isi: unknown): void {
+    this.sql.exec("INSERT OR REPLACE INTO harian VALUES (?, ?, ?)", jenis, tanggalIso(Date.now()), JSON.stringify(isi));
   }
 
   private async catatLingkungan(ambil: Ambil, kunciFirms?: string): Promise<void> {
     const json = async (url: string) => JSON.parse(await this.baca(ambil, url)) as unknown;
     const simpan = (jenis: string, isi: unknown) => this.sql.exec("INSERT OR REPLACE INTO salinan VALUES (?, ?)", jenis, JSON.stringify(isi));
-    if (this.umur("laut") > ULANG_MODEL_MS) await this.coba("laut", async () => simpan("laut", uraiLaut(await json(ALAMAT_LINGKUNGAN.ombak), await json(ALAMAT_LINGKUNGAN.angin))));
-    if (this.umur("udara") > ULANG_MODEL_MS) await this.coba("udara", async () => simpan("udara", uraiUdara(await json(ALAMAT_LINGKUNGAN.udara))));
+    const awal = awalHariWita(Date.now());
+    const potong = <T extends DeretLaut | DeretUdara>(isi: Record<string, T>, dari: number) => Object.fromEntries(Object.entries(isi).map(([id, d]) => [id, potongDeret(d, dari, awal + HARI)]));
+    if (this.umur("laut") > ULANG_MODEL_MS) {
+      await this.coba("laut", async () => {
+        const laut = uraiLaut(await json(ALAMAT_LINGKUNGAN.ombak), await json(ALAMAT_LINGKUNGAN.angin));
+        simpan("laut", laut);
+        this.simpanHari("laut", potong(laut, awal));
+      });
+    }
+    if (this.umur("udara") > ULANG_MODEL_MS) {
+      await this.coba("udara", async () => {
+        const udara = uraiUdara(await json(ALAMAT_LINGKUNGAN.udara));
+        simpan("udara", udara);
+        // Kategori udara memakai rata-rata 24 jam, jadi hari sebelumnya ikut disimpan.
+        this.simpanHari("udara", potong(udara, awal - HARI));
+      });
+    }
+    if (this.umur("genangan") > ULANG_GENANGAN_MS) {
+      await this.coba("genangan", async () => {
+        const alamat = alamatGenangan(KECAMATAN);
+        const bahan = uraiGenangan(KECAMATAN, await json(alamat.hujan), await json(alamat.debit));
+        simpan("genangan", bahan);
+        this.simpanHari("genangan", potongGenangan(bahan, awal));
+      });
+    }
     if (this.umur("panas") > ULANG_PANAS_MS) await this.coba("panas", () => this.catatPanas(ambil, kunciFirms));
     this.sql.exec("DELETE FROM panas WHERE waktu < ?", Date.now() - SIMPAN_HARI * HARI);
+    this.sql.exec("DELETE FROM harian WHERE hari < ?", tanggalIso(Date.now() - SIMPAN_HARI * HARI));
   }
 
   private async catatPanas(ambil: Ambil, kunci?: string): Promise<string> {
@@ -186,24 +234,45 @@ export class Arsip {
   }
 
   // Langkah disimpan sebagai teks JSON dan disambung apa adanya, supaya hemat jatah CPU gratis.
-  prakiraan(): string {
-    const awal = awalHariWita(Date.now());
-    const baris = this.sql
+  // Tanpa INDEXED BY, SQLite memilih menyapu seluruh arsip 30 hari untuk menghindari pengurutan.
+  private langkahAntara(dari: number, sampai: number): { kode: string; pada: number; analisis: string | null; langkah: string }[] {
+    return this.sql
       .exec<{ kode: string; pada: number; analisis: string | null; langkah: string }>(
         `SELECT d.kode, d.pada, d.analisis, group_concat(l.isi) AS langkah
-         FROM desa d JOIN (SELECT * FROM langkah WHERE waktu >= ? ORDER BY kode, waktu) l ON l.kode = d.kode GROUP BY d.kode`,
-        awal - 3 * 60 * MENIT,
+         FROM (SELECT * FROM langkah INDEXED BY langkah_waktu WHERE waktu >= ? AND waktu < ? ORDER BY kode, waktu) l JOIN desa d ON d.kode = l.kode GROUP BY d.kode`,
+        dari,
+        sampai,
       )
       .toArray();
-    const analisis = baris.map((b) => b.analisis).filter((a) => a !== null).sort().at(-1) ?? null;
-    const { data: _, ...kepala } = this.bungkus("prakiraan", null, analisis);
-    const isi = baris.map((b) => `"${b.kode}":{"analisis":${JSON.stringify(b.analisis)},"diambilPada":"${iso(b.pada)}","langkah":[${b.langkah}]}`);
-    return `${JSON.stringify(kepala).slice(0, -1)},"data":{${isi.join(",")}}}`;
+  }
+
+  prakiraan(): string {
+    // Kuncinya memuat tanggal, supaya setelah tengah malam langkah kemarin tidak ikut terkirim.
+    const awal = awalHariWita(Date.now());
+    return this.sekali(`prakiraan ${awal}`, () => {
+      const baris = this.langkahAntara(awal - LANGKAH_MS, Number.MAX_SAFE_INTEGER);
+      const analisis = baris.map((b) => b.analisis).filter((a) => a !== null).sort().at(-1) ?? null;
+      const { data: _, ...kepala } = this.bungkus("prakiraan", null, analisis);
+      const isi = baris.map((b) => `"${b.kode}":{"analisis":${JSON.stringify(b.analisis)},"diambilPada":"${iso(b.pada)}","langkah":[${b.langkah}]}`);
+      return `${JSON.stringify(kepala).slice(0, -1)},"data":{${isi.join(",")}}}`;
+    });
+  }
+
+  // Satu hari dari arsip, untuk mesin waktu. `tambahan` berisi berita, penerbangan, dan jejak dari pergerakan.ts.
+  hari(awal: number, tambahan: string): string {
+    const akhir = awal + HARI;
+    const hari = tanggalIso(awal);
+    const gabung = (kueri: string, ...isi: number[]) => `[${this.sql.exec<{ isi: string }>(kueri, ...isi).toArray().map((b) => b.isi).join(",")}]`;
+    const model = Object.fromEntries(this.sql.exec<{ jenis: string; isi: string }>("SELECT jenis, isi FROM harian WHERE hari = ?", hari).toArray().map((b) => [b.jenis, b.isi]));
+    const slot = this.sql.exec<{ pada: number }>("SELECT pada FROM slot WHERE pada >= ? AND pada < ? ORDER BY pada", awal, akhir).toArray().map((s) => s.pada);
+    // Yang tersimpan hanya prakiraan terakhir untuk tiap jam, sehingga waktu hitung aslinya tidak ikut dikirim.
+    const prakiraan = this.langkahAntara(awal - LANGKAH_MS, akhir + LANGKAH_MS).map((b) => `"${b.kode}":{"analisis":null,"diambilPada":"${iso(slot.at(-1) ?? awal)}","langkah":[${b.langkah}]}`);
+    return `{"hari":"${hari}","slot":[${slot}],"gempa":${gabung("SELECT isi FROM gempa WHERE waktu < ? ORDER BY waktu DESC LIMIT 40", akhir)},"peringatan":${gabung("SELECT isi FROM peringatan WHERE habis > ? AND berlaku < ? ORDER BY berlaku DESC", awal, akhir)},"prakiraan":{${prakiraan.join(",")}},"laut":${model.laut ?? "{}"},"udara":${model.udara ?? "{}"},"genangan":${model.genangan ?? KOSONG.genangan},"panas":${gabung("SELECT isi FROM panas WHERE waktu >= ? AND waktu < ? ORDER BY waktu DESC LIMIT 600", awal - HARI, akhir)},${tambahan}}`;
   }
 
   // Disambung sebagai teks, sama seperti prakiraan.
-  salinan(jenis: "laut" | "udara" | "berita"): string {
-    const isi = this.sql.exec<{ isi: string }>("SELECT isi FROM salinan WHERE jenis = ?", jenis).toArray()[0]?.isi ?? (jenis === "berita" ? "[]" : "{}");
+  salinan(jenis: JenisSalinan): string {
+    const isi = this.sql.exec<{ isi: string }>("SELECT isi FROM salinan WHERE jenis = ?", jenis).toArray()[0]?.isi ?? KOSONG[jenis];
     const { data: _, ...kepala } = this.bungkus(jenis, null, null);
     return `${JSON.stringify(kepala).slice(0, -1)},"data":${isi}}`;
   }
@@ -216,7 +285,11 @@ export class Arsip {
     return this.bungkus("panas", data, data[0]?.waktu ?? null);
   }
 
-  catatan(): CatatanArsip {
+  catatan(): string {
+    return this.sekali(`catatan ${awalHariWita(Date.now())}`, () => JSON.stringify(this.hitungCatatan()));
+  }
+
+  private hitungCatatan(): CatatanArsip {
     const satu = (kueri: string) => (this.sql.exec<{ n: number | null }>(kueri).toArray()[0]?.n ?? null) as number | null;
     return {
       sejak: iso(satu("SELECT MIN(pada) AS n FROM slot")),
@@ -225,6 +298,9 @@ export class Arsip {
       prakiraan: satu("SELECT COUNT(*) AS n FROM langkah") ?? 0,
       kendala: this.sql.exec<{ jenis: string; galat: string }>("SELECT jenis, galat FROM ambilan WHERE galat <> ''").toArray().map((b) => `${b.jenis}: ${b.galat}`),
       slotHariIni: this.sql.exec<{ pada: number }>("SELECT pada FROM slot WHERE pada >= ? ORDER BY pada", awalHariWita(Date.now())).toArray().map((s) => s.pada),
+      terekam: Object.fromEntries(
+        this.sql.exec<{ hari: number; n: number }>("SELECT (pada + ?) / ? AS hari, COUNT(*) AS n FROM slot GROUP BY 1", WITA_MS, HARI).toArray().map((s) => [tanggalIso(s.hari * HARI - WITA_MS), s.n]),
+      ),
     };
   }
 }

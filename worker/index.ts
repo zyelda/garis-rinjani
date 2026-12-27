@@ -1,6 +1,6 @@
 import { DurableObject } from "cloudflare:workers";
-import type { CatatanArsip, Gempa, Hasil as HasilData, Penerbangan, Peringatan, Pesawat, TitikPanas } from "../bersama/tipe";
-import { Arsip } from "./arsip";
+import type { Gempa, Hasil as HasilData, Penerbangan, Peringatan, Pesawat, TitikPanas } from "../bersama/tipe";
+import { Arsip, HARI, SIMPAN_HARI, awalHariWita, type JenisSalinan } from "./arsip";
 import { Pergerakan, type JawabanUbin } from "./pergerakan";
 import { SUMBER_PESAWAT, type SumberPesawat } from "./pesawat";
 
@@ -143,7 +143,11 @@ export class Pemantau extends DurableObject<Env> {
     return this.arsip.prakiraan();
   }
 
-  async salinan(jenis: "laut" | "udara" | "berita"): Promise<string> {
+  async hari(awal: number): Promise<string> {
+    return this.arsip.hari(awal, this.pergerakan.hari(awal));
+  }
+
+  async salinan(jenis: JenisSalinan): Promise<string> {
     return this.arsip.salinan(jenis);
   }
 
@@ -167,7 +171,7 @@ export class Pemantau extends DurableObject<Env> {
     return this.arsip.panas();
   }
 
-  async catatanArsip(): Promise<CatatanArsip> {
+  async catatanArsip(): Promise<string> {
     return this.arsip.catatan();
   }
 
@@ -198,6 +202,12 @@ async function terimaLaporan(permintaan: Request, env: Env): Promise<Response> {
   return Response.json({ diterima }, { status: diterima ? 200 : 404, headers: { "Cache-Control": "no-store" } });
 }
 
+function awalRekaman(tanggal: string): number | null {
+  const awal = /^\d{4}-\d\d-\d\d$/.test(tanggal) ? Date.parse(`${tanggal}T00:00:00+08:00`) : Number.NaN;
+  const hariIni = awalHariWita(Date.now());
+  return awal <= hariIni && awal > hariIni - SIMPAN_HARI * HARI ? awal : null;
+}
+
 async function kirimUbin(env: Env, letak: number[]): Promise<Response> {
   const jawaban = await pemantau(env).ubinLalin(letak[0]!, letak[1]!, letak[2]!);
   if ("alasan" in jawaban) return Response.json({ alasan: jawaban.alasan }, { status: 503, headers: { "Cache-Control": "no-store" } });
@@ -214,6 +224,12 @@ export default {
     const objek = pemantau(env);
     const ubin = pathname.match(/^\/api\/lalin\/(\d{1,2})\/(\d{1,6})\/(\d{1,6})$/);
     if (ubin) return kirimUbin(env, ubin.slice(1).map(Number));
+    if (pathname.startsWith("/api/hari/")) {
+      const awal = awalRekaman(pathname.slice("/api/hari/".length));
+      if (awal === null) return Response.json({ galat: `Arsip hanya memuat ${SIMPAN_HARI} hari terakhir` }, { status: 404 });
+      // Hari yang sudah lewat hampir tidak berubah lagi, jadi boleh disimpan browser lebih lama.
+      return new Response(await objek.hari(awal), simpan(awal < awalHariWita(Date.now()) ? 1800 : 60));
+    }
     switch (pathname) {
       case "/api/gempa":
         return Response.json(await objek.gempa(), simpan(60));
@@ -224,7 +240,8 @@ export default {
       case "/api/laut":
       case "/api/udara":
       case "/api/berita":
-        return new Response(await objek.salinan(pathname.slice(5) as "laut" | "udara" | "berita"), simpan(300));
+      case "/api/genangan":
+        return new Response(await objek.salinan(pathname.slice(5) as JenisSalinan), simpan(300));
       case "/api/penerbangan":
         return Response.json(await objek.penerbangan(), simpan(60));
       case "/api/lalin":
@@ -232,7 +249,7 @@ export default {
       case "/api/panas":
         return Response.json(await objek.panas(), simpan(300));
       case "/api/arsip":
-        return Response.json(await objek.catatanArsip(), simpan(60));
+        return new Response(await objek.catatanArsip(), simpan(60));
       case "/api/pesawat":
         return Response.json(await objek.pesawat(), simpan(15));
       case "/api/uji":
