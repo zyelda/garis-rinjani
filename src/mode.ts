@@ -14,5 +14,5 @@ export function catatanLapisan(lapisan: Record<NamaLapisan, boolean>): string {
   return jumlah > LAPISAN_MAKS ? `${jumlah} lapisan menyala. Lebih dari ${LAPISAN_MAKS} membuat peta padat dan bisa memperlambat HP.` : "";
 }
 
-const SEMUA: NamaLapisan[] = ["cuaca", "awan", "laut", "udara", "gempa", "peringatan", "panas", "rinjani", "cahaya", "lalin", "berita", "pesawat"];
+const SEMUA: NamaLapisan[] = ["cuaca", "awan", "laut", "udara", "gempa", "peringatan", "panas", "rinjani", "cahaya", "lalin", "berita", "pesawat", "genangan"];
 export const lapisanUntuk = (mode: NamaMode) => Object.fromEntries(SEMUA.map((nama) => [nama, LAPISAN_MODE[mode].includes(nama)])) as Record<NamaLapisan, boolean>;

@@ -23,6 +23,8 @@ export interface IsiGaris {
   bulan: PosisiBulan;
   kejadian: KejadianGaris[];
   slotTerekam: number[] | null;
+  // Menit yang memisahkan masa lalu dari prakiraan. Nol untuk hari esok, 1440 untuk hari yang sudah lewat.
+  batas: number;
 }
 
 const buat = (nama: string, atribut: Record<string, string | number>) => {
@@ -79,7 +81,6 @@ export class GarisRinjani {
   gambar(isi: IsiGaris): void {
     this.isi = isi;
     if (this.lebar < 60) return;
-    const kini = menitWita(new Date());
     const dipilih = menitWita(isi.waktu);
     const anak: Element[] = [];
     this.svg.setAttribute("viewBox", `0 0 ${this.lebar} ${TINGGI}`);
@@ -99,19 +100,14 @@ export class GarisRinjani {
     // Tiga keadaan: terekam, lewat tanpa arsip, dan prakiraan.
     const awalHari = padaMenitWita(isi.waktu, 0).getTime();
     const terekam = new Set((isi.slotTerekam ?? []).map((pada) => Math.round((pada - awalHari) / 60_000)));
-    let mulai = 0;
-    let jenis = terekam.has(0);
-    for (let m = 0; m <= kini; m += SLOT_MENIT) {
-      const ada = terekam.has(m);
-      const habis = m + SLOT_MENIT > kini;
-      if (ada === jenis && !habis) continue;
-      const sampai = habis && ada === jenis ? kini : m;
-      if (sampai > mulai) anak.push(...this.ruas(mulai, sampai, jenis));
-      if (habis && ada !== jenis) anak.push(...this.ruas(m, kini, ada));
-      mulai = m;
-      jenis = ada;
+    for (let mulai = 0; mulai < isi.batas; ) {
+      const ada = terekam.has(mulai);
+      let sampai = mulai + SLOT_MENIT;
+      while (sampai < isi.batas && terekam.has(sampai) === ada) sampai += SLOT_MENIT;
+      anak.push(...this.ruas(mulai, Math.min(sampai, isi.batas), ada));
+      mulai = sampai;
     }
-    if (kini < MENIT_SEHARI) anak.push(buat("path", { d: this.jalur(kini, MENIT_SEHARI), class: "punggungan prakiraan" }));
+    if (isi.batas < MENIT_SEHARI) anak.push(buat("path", { d: this.jalur(isi.batas, MENIT_SEHARI), class: "punggungan prakiraan" }));
     anak.push(buat("path", { d: `M${this.x(0)} ${DASAR}H${this.x(MENIT_SEHARI)}`, class: "dasar" }));
 
     for (const k of isi.kejadian) {

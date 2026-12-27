@@ -9,6 +9,7 @@ export const NAMA_LAPISAN: Record<NamaLapisan, string> = {
   gempa: "Gempa di sekitar Lombok",
   peringatan: "Wilayah peringatan dini",
   panas: "Titik panas",
+  genangan: "Potensi genangan (indikatif)",
   rinjani: "Status Gunung Rinjani",
   cahaya: "Cahaya malam",
   lalin: "Lalu lintas",

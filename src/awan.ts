@@ -1,6 +1,6 @@
 import type { ImageSource, Map as PetaMapLibre } from "maplibre-gl";
 import { alamatDomain, alamatPotongan, alphaAwan, citraSebelum, kecerahanAwan, meterMercator, sudutKotak, uraiDomain, type Kotak, type Rentang } from "./gibs";
-import { JARAK_CITRA_MAKS_MS, keadaanAwan } from "./keadaan-citra";
+import { JARAK_CITRA_MAKS_MS, citraLama, keadaanAwan } from "./keadaan-citra";
 
 const LAPISAN = "Himawari_AHI_Band13_Clean_Infrared";
 // Lebih luas dari pulau, supaya awan yang datang terlihat dan tepinya memudar jauh dari pantai.
@@ -13,6 +13,7 @@ const TEPI = 0.16;
 const MENIT = 60_000;
 const ULANG_DAFTAR_MS = 5 * MENIT;
 const SIMPANAN_MAKS = 24;
+const LAMA_PUTAR_MS = 3 * 60 * MENIT;
 
 let daftar: Rentang[] = [];
 let diminta = 0;
@@ -114,14 +115,32 @@ export function terangAwan(nilai: number): void {
 }
 const redupkan = () => peta?.getLayer("awan") && peta.setPaintProperty("awan", "raster-brightness-max", terang);
 
+async function ambilDaftar(dari: number, sampai: number): Promise<Rentang[]> {
+  const respons = await fetch(alamatDomain(LAPISAN, 6, new Date(dari), new Date(sampai)), { signal: AbortSignal.timeout(15_000) });
+  if (!respons.ok) throw new Error(`HTTP ${respons.status}`);
+  const isi = uraiDomain(await respons.text());
+  keadaanAwan.dicek = Date.now();
+  return isi;
+}
+
+const HARI_MS = 24 * 60 * MENIT;
+let daftarLama: { hari: number; isi: Rentang[] } | null = null;
+async function daftarUntuk(waktu: number): Promise<Rentang[]> {
+  if (!citraLama(waktu)) {
+    await segarkanDaftar();
+    return daftar;
+  }
+  const hari = Math.floor(waktu / HARI_MS) * HARI_MS;
+  // Dimulai lebih awal dari harinya, supaya putaran 3 jam tetap lengkap di dekat pergantian hari.
+  if (daftarLama?.hari !== hari) daftarLama = { hari, isi: await ambilDaftar(hari - LAMA_PUTAR_MS - JARAK_CITRA_MAKS_MS, hari + HARI_MS) };
+  return daftarLama.isi;
+}
+
 async function segarkanDaftar(): Promise<void> {
   if (Date.now() - diminta < ULANG_DAFTAR_MS) return;
   diminta = Date.now();
   try {
-    const respons = await fetch(alamatDomain(LAPISAN, 6, new Date(Date.now() - 24 * 60 * MENIT), new Date()), { signal: AbortSignal.timeout(15_000) });
-    if (!respons.ok) throw new Error(`HTTP ${respons.status}`);
-    daftar = uraiDomain(await respons.text());
-    keadaanAwan.dicek = Date.now();
+    daftar = await ambilDaftar(Date.now() - HARI_MS, Date.now());
     keadaanAwan.gagal = false;
   } catch {
     keadaanAwan.gagal = true;
@@ -139,7 +158,8 @@ const cobaLagi = () => {
 };
 
 async function citraTerisi(waktu: number): Promise<{ jam: number; kanvas: HTMLCanvasElement } | null> {
-  for (let jam = citraSebelum(daftar, waktu); jam !== null && waktu - jam <= JARAK_CITRA_MAKS_MS; jam = citraSebelum(daftar, jam - 1)) {
+  const isi = await daftarUntuk(waktu);
+  for (let jam = citraSebelum(isi, waktu); jam !== null && waktu - jam <= JARAK_CITRA_MAKS_MS; jam = citraSebelum(isi, jam - 1)) {
     if (Date.now() - (kosong.get(jam) ?? 0) < ULANG_DAFTAR_MS) continue;
     const kanvas = await ambilCitra(jam);
     if (kanvas) return { jam, kanvas };
@@ -156,10 +176,12 @@ async function tampilkanUntuk(waktu: number): Promise<void> {
   }
   keadaanAwan.sibuk = true;
   try {
-    await segarkanDaftar();
-    const terbaru = await citraTerisi(Date.now());
-    keadaanAwan.gagal = terbaru === null;
-    if (terbaru) keadaanAwan.terbaru = terbaru.jam;
+    if (citraLama(waktu)) keadaanAwan.gagal = false;
+    else {
+      const terbaru = await citraTerisi(Date.now());
+      keadaanAwan.gagal = terbaru === null;
+      if (terbaru) keadaanAwan.terbaru = terbaru.jam;
+    }
     const citra = await citraTerisi(waktu);
     if (!nyala || waktu !== tujuan || keadaanAwan.putar) return;
     if (citra?.jam !== keadaanAwan.tampil) gambar(citra?.jam ?? null, citra?.kanvas);
@@ -195,13 +217,14 @@ export function nyalakanAwan(di: PetaMapLibre, menyala: boolean, waktu: Date, sa
   perbaruiAwan(waktu);
 }
 
-const LAMA_PUTAR_MS = 3 * 60 * MENIT;
 const JEDA_CITRA_MS = 20 * MENIT;
 const LAMA_BINGKAI_MS = 380;
 
 export async function putarAwan(): Promise<void> {
-  if (keadaanAwan.putar || keadaanAwan.terbaru === null) return;
-  const waktu = [...new Set(Array.from({ length: LAMA_PUTAR_MS / JEDA_CITRA_MS + 1 }, (_, i) => citraSebelum(daftar, keadaanAwan.terbaru! - LAMA_PUTAR_MS + i * JEDA_CITRA_MS)))].filter((t) => t !== null);
+  const akhir = keadaanAwan.tampil ?? keadaanAwan.terbaru;
+  if (keadaanAwan.putar || akhir === null) return;
+  const isi = await daftarUntuk(akhir).catch(() => []);
+  const waktu = [...new Set(Array.from({ length: LAMA_PUTAR_MS / JEDA_CITRA_MS + 1 }, (_, i) => citraSebelum(isi, akhir - LAMA_PUTAR_MS + i * JEDA_CITRA_MS)))].filter((t) => t !== null);
   let siap = 0;
   const lapor = (teks: string) => {
     keadaanAwan.putar = teks;

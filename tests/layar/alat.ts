@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 import { LENGKAP, pasangContoh, type Isi } from "./contoh";
 
 const galatHalaman = new WeakMap<Page, string[]>();
@@ -73,3 +73,10 @@ export async function pikselWarna(halaman: Page, warna: [number, number, number]
   );
 }
 export const pilihMode = (halaman: Page, nama: string) => halaman.locator("#pilih-mode").getByRole("button", { name: nama }).click();
+// Isi Menu disusun ulang tiap data tiba, jadi elemennya bisa berganti di tengah guliran.
+export async function gulirKe(sasaran: Locator): Promise<void> {
+  await expect(async () => {
+    await sasaran.scrollIntoViewIfNeeded({ timeout: 1000 });
+    await expect(sasaran).toBeInViewport({ timeout: 500 });
+  }).toPass({ timeout: 10_000 });
+}

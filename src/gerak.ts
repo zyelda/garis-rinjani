@@ -2,10 +2,10 @@ import type { Map as PetaMapLibre } from "maplibre-gl";
 import { h } from "./dom";
 
 type Modul = typeof import("./pergerakan");
-export type LapisanGerak = "berita" | "lalin" | "pesawat";
+export type LapisanGerak = "berita" | "lalin" | "pesawat" | "genangan";
 export interface KeadaanGerak {
   waktu: Date;
-  // Posisi pesawat dan lalu lintas hanya ada untuk saat ini, tidak untuk jam lain.
+  // Lalu lintas hanya ada untuk saat ini. Posisi pesawat jam lain diambil dari arsip.
   sekarang: boolean;
   bergerak: boolean;
   nyala: Record<LapisanGerak, boolean>;

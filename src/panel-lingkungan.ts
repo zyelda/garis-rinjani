@@ -7,7 +7,7 @@ import { keadaan, kunciPanas, lautPada, panasPada, type KeadaanLaut } from "./da
 import pesisir from "./data/pesisir.json";
 import { h } from "./dom";
 import { ikon } from "./ikon";
-import { JARAK_CITRA_MAKS_MS, keadaanAwan, keadaanCahaya, statusAwan } from "./keadaan-citra";
+import { JARAK_CITRA_MAKS_MS, citraLama, keadaanAwan, keadaanCahaya, statusAwan } from "./keadaan-citra";
 import { namaArah } from "./matahari";
 import { RINJANI, levelRinjani, pendakianBerlaku, rinjaniBasi, tanggalIsi } from "./rinjani";
 import { setelan } from "./setelan";
@@ -73,12 +73,12 @@ export const isiRinjaniRingkas = (): Node[] => [
 ];
 
 export function teksCitraAwan(waktu: Date): string {
-  const { tampil, terbaru, sibuk, gagal, putar } = keadaanAwan;
+  const { tampil, terbaru, dicek, sibuk, gagal, putar } = keadaanAwan;
   if (putar) return tampil === null ? putar : `${jamWita(new Date(tampil))}. ${putar}`;
   if (tampil !== null) return `${kapanWita(new Date(tampil))}, pengamatan satelit`;
   if (terbaru !== null && waktu.getTime() > terbaru + JARAK_CITRA_MAKS_MS) return `Belum ada untuk jam ini. Citra terbaru ${kapanWita(new Date(terbaru))}`;
   if (gagal) return "Gagal diambil dari NASA. Dicoba lagi otomatis";
-  return sibuk || terbaru === null ? "Mengambil citra awan dari NASA" : "Belum ada data untuk jam ini";
+  return sibuk || dicek === null ? "Mengambil citra awan dari NASA" : "Belum ada data untuk jam ini";
 }
 
 const tombolNyala = (nama: "awan" | "cahaya", teks: string) => h("button", { type: "button", class: "tombol", "data-kunci": `nyala-${nama}`, click: () => aksi.nyalakan(nama) }, teks);
@@ -86,11 +86,13 @@ const tombolNyala = (nama: "awan" | "cahaya", teks: string) => h("button", { typ
 export function isiAwan(waktu: Date): Node[] {
   const penjelasan = catatan("Citra inframerah satelit Himawari. Makin dingin puncak awannya, makin putih. Awan rendah yang hangat bisa tidak tampak.");
   if (!setelan.lapisan.awan) return [penjelasan, tombolNyala("awan", "Tampilkan awan di peta")];
-  const putar = h("button", { type: "button", class: "tombol", "data-kunci": "putar-awan", id: "putar-awan", click: () => aksi.putarAwan() }, "Putar awan 3 jam terakhir");
+  const akhir = keadaanAwan.tampil ?? keadaanAwan.terbaru;
+  const lama = citraLama(waktu.getTime()) && !keadaanAwan.gagal;
+  const putar = h("button", { type: "button", class: "tombol", "data-kunci": "putar-awan", id: "putar-awan", click: () => aksi.putarAwan() }, Date.now() - waktu.getTime() < JAM_MS ? "Putar awan 3 jam terakhir" : `Putar awan 3 jam sampai ${jamWita(new Date(akhir ?? waktu))}`);
   // Tetap bisa menerima fokus selama memutar, supaya pengguna keyboard tidak terlempar ke awal lembar.
-  if (keadaanAwan.terbaru === null || keadaanAwan.putar !== null) putar.setAttribute("aria-disabled", "true");
+  if (akhir === null || keadaanAwan.putar !== null) putar.setAttribute("aria-disabled", "true");
   return [
-    h("dl", {}, baris("Citra di peta", h("span", { id: "jam-awan", role: "status" }, teksCitraAwan(waktu))), baris("Status", lencana(statusAwan(), keadaanAwan.terbaru === null && !keadaanAwan.gagal))),
+    h("dl", {}, baris("Citra di peta", h("span", { id: "jam-awan", role: "status" }, teksCitraAwan(waktu))), baris("Status", lama ? "dari arsip NASA" : lencana(statusAwan(), keadaanAwan.terbaru === null && !keadaanAwan.gagal))),
     penjelasan,
     matchMedia("(prefers-reduced-motion: reduce)").matches ? catatan("Putaran awan dimatikan karena perangkat ini meminta gerak dikurangi.") : putar,
   ];

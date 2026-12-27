@@ -9,7 +9,7 @@ import { gempaDekat, keadaan, kunciGempa, kunciPanas, langkahPada, lautPada, pan
 import { IKON, ikonCuaca, type NamaIkon } from "./ikon";
 import { KAWAH_BARUJARI, RINJANI, levelRinjani, lingkaran, rinjaniBasi } from "./rinjani";
 
-export type NamaLapisan = "cuaca" | "awan" | "laut" | "udara" | "gempa" | "peringatan" | "panas" | "rinjani" | "cahaya" | "lalin" | "berita" | "pesawat";
+export type NamaLapisan = "cuaca" | "awan" | "laut" | "udara" | "gempa" | "peringatan" | "panas" | "rinjani" | "cahaya" | "lalin" | "berita" | "pesawat" | "genangan";
 const ISI_LAPISAN: Record<NamaLapisan, string[]> = {
   cuaca: ["cuaca"],
   gempa: ["gempa", "gempa-nama", "gelombang"],
@@ -21,10 +21,11 @@ const ISI_LAPISAN: Record<NamaLapisan, string[]> = {
   // Dua lapisan gambar ini diatur modulnya sendiri, awan.ts dan cahaya-malam.ts.
   awan: [],
   cahaya: [],
-  // Tiga ini diatur pergerakan.ts, yang baru dimuat setelah peta siap.
+  // Empat ini diatur pergerakan.ts, yang baru dimuat setelah peta siap.
   lalin: [],
   berita: [],
   pesawat: [],
+  genangan: [],
 };
 const IKON_CUACA: NamaIkon[] = ["cerah", "cerah-malam", "cerah-berawan", "cerah-berawan-malam", "berawan", "kabut", "hujan-ringan", "hujan", "petir"];
 const HANGAT = { waspada: "#f2c14e", siaga: "#f58a3c", awas: "#ff6b57" };

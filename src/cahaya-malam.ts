@@ -66,14 +66,14 @@ function utuh(m: Mosaik, utama: Titik[][]): boolean {
   return gelap / jumlah <= GELAP_MAKS;
 }
 
-async function malamUtuh(utama: Titik[][]): Promise<{ mosaik: Mosaik; tanggal: string }> {
+async function malamUtuh(utama: Titik[][], sampai: number): Promise<{ mosaik: Mosaik; tanggal: string }> {
   let galat: unknown = new Error("Tidak ada malam yang utuh");
   let cadangan: { mosaik: Mosaik; tanggal: string } | null = null;
   for (const lapisan of LAPISAN) {
     try {
-      const respons = await fetch(alamatDomain(lapisan, 8, new Date(Date.now() - 20 * HARI_MS), new Date()), { signal: AbortSignal.timeout(15_000) });
+      const respons = await fetch(alamatDomain(lapisan, 8, new Date(sampai - 20 * HARI_MS), new Date(sampai)), { signal: AbortSignal.timeout(15_000) });
       const daftar = uraiDomain(await respons.text());
-      let batas = Date.now();
+      let batas = sampai;
       for (let i = 0; i < HARI_DICOBA; i++) {
         const t = citraSebelum(daftar, batas);
         if (t === null) break;
@@ -141,6 +141,8 @@ function lukis(m: Mosaik, jalan: Titik[][][]): HTMLCanvasElement {
 
 let peta: PetaMapLibre;
 let gambar: Promise<void> | null = null;
+// Tanggal malam yang dicari untuk hari dari arsip. Kosong berarti malam terbaru.
+let malam = "";
 let kekuatan = 0;
 let nyala = false;
 let kabari: () => void = () => {};
@@ -159,23 +161,28 @@ function cobaLagi(): void {
 }
 
 async function siapkan(): Promise<void> {
+  const dicari = malam;
   keadaanCahaya.sibuk = true;
   keadaanCahaya.gagal = false;
   kabari();
   try {
     const mentah = (await fetch("/data/jalan.json").then((r) => r.json())) as Jalan;
     const jalan = mentah.map((kelas) => kelas.map(garisMercator));
-    const { mosaik, tanggal } = await malamUtuh(jalan[0]!);
+    const { mosaik, tanggal } = await malamUtuh(jalan[0]!, dicari ? Date.parse(dicari) : Date.now());
+    if (dicari !== malam) return;
     const kanvas = lukis(mosaik, jalan);
-    peta.addSource("cahaya-malam", { type: "image", coordinates: sudutKotak(BATAS_ZONA) });
-    peta.addLayer({ id: "cahaya-malam", type: "raster", source: "cahaya-malam", paint: { "raster-fade-duration": 0, "raster-opacity": 0 } }, peta.getLayer("awan") ? "awan" : "kecamatan-isi");
+    if (!peta.getSource("cahaya-malam")) {
+      peta.addSource("cahaya-malam", { type: "image", coordinates: sudutKotak(BATAS_ZONA) });
+      peta.addLayer({ id: "cahaya-malam", type: "raster", source: "cahaya-malam", paint: { "raster-fade-duration": 0, "raster-opacity": 0 } }, peta.getLayer("awan") ? "awan" : "kecamatan-isi");
+    }
     peta.getSource<ImageSource>("cahaya-malam")!.updateImage({ image: kanvas });
     keadaanCahaya.tanggal = tanggal;
   } catch {
+    if (dicari !== malam) return;
     keadaanCahaya.gagal = true;
     setTimeout(cobaLagi, JEDA_ULANG_MS);
   } finally {
-    keadaanCahaya.sibuk = false;
+    if (dicari === malam) keadaanCahaya.sibuk = false;
     terapkan();
     kabari();
   }
@@ -187,6 +194,14 @@ export function nyalakanCahaya(di: PetaMapLibre, menyala: boolean, saatBerubah: 
   nyala = menyala;
   if (nyala) gambar ??= siapkan();
   terapkan();
+}
+
+// Satelitnya lewat sekitar pukul 01.30 WITA, jadi malam itu tercatat dengan tanggal UTC yang sama.
+export function pilihMalam(waktu: Date): void {
+  const baru = Date.now() - waktu.getTime() > HARI_MS ? waktu.toISOString().slice(0, 10) : "";
+  if (baru === malam) return;
+  malam = baru;
+  gambar = nyala ? siapkan() : null;
 }
 
 export function kuatkanCahaya(ketinggianMatahari: number): void {

@@ -4,6 +4,10 @@ const MENIT_MS = 60 * 1000;
 const HARI = ["Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"];
 const BULAN = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
 
+const SEKARANG_MS = 15 * 60_000;
+// Jam peta yang selisihnya sedikit masih memakai data langsung, bukan arsip.
+export const masihSekarang = (waktu: Date) => Math.abs(waktu.getTime() - Date.now()) < SEKARANG_MS;
+
 export const MENIT_SEHARI = 24 * 60;
 
 const keLokal = (waktu: Date) => new Date(waktu.getTime() + SELISIH_WITA_MS);
@@ -29,6 +33,8 @@ export function tanggalWita(waktu: Date): string {
   const lokal = keLokal(waktu);
   return `${HARI[lokal.getUTCDay()]}, ${lokal.getUTCDate()} ${BULAN[lokal.getUTCMonth()]}`;
 }
+
+export const tanggalIsoWita = (waktu: Date) => keLokal(waktu).toISOString().slice(0, 10);
 
 export function sehariWita(a: Date, b: Date): boolean {
   return padaMenitWita(a, 0).getTime() === padaMenitWita(b, 0).getTime();

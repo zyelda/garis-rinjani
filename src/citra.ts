@@ -24,6 +24,7 @@ export function perbaruiCitra(waktu: Date, ketinggianMatahari: number, terang: n
   awan?.perbaruiAwan(waktu);
   // Malam hari awannya diredupkan lebih jauh daripada citra, supaya tidak mengalahkan cahaya kota.
   awan?.terangAwan(1 - (1 - terang) * 1.6);
+  cahaya?.pilihMalam(waktu);
   cahaya?.kuatkanCahaya(ketinggianMatahari);
   tulisCatatan();
 }

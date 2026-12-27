@@ -1,12 +1,14 @@
 import "maplibre-gl/dist/maplibre-gl.css";
+import type { VectorTileSource } from "maplibre-gl";
 import "./gaya.css";
 import { aksi } from "./bagian";
 import { aturCitra, perbaruiCitra, putarAwan, tulisCatatan } from "./citra";
-import { gempaDekat, keadaan, kunciGempa, kunciPanas, langkahPada, mulaiData, panasPada, peringatanPada } from "./data";
+import { awalHari, gempaDekat, hariArsip, keadaan, keadaanKini, kunciGempa, kunciPanas, langkahPada, lihatWaktu, mulaiData, panasPada, peringatanPada, slotDilihat } from "./data";
 import { ambilEl, h } from "./dom";
 import { PenjagaKelancaran } from "./fps";
 import { GarisRinjani, type KejadianGaris } from "./garis";
 import { gambarGerak, modulGerak, saatGerakBerubah } from "./gerak";
+import { bedaHari, gambarHari, pasangHari } from "./hari";
 import { ikon, kodeHujan } from "./ikon";
 import { keadaanAwan } from "./keadaan-citra";
 import { bacaPerangkat, setingkatDiBawah, tingkatAwal, type Tingkat } from "./kualitas";
@@ -21,7 +23,8 @@ import { buatPeta, kameraPulau, terapkanCahaya, terapkanKualitas } from "./peta"
 import { KAWAH_BARUJARI } from "./rinjani";
 import { setelan, simpanSetelan } from "./setelan";
 import { jagaUbin } from "./ubin";
-import { MENIT_SEHARI, jamWita, menitWita, padaMenitWita, sehariWita } from "./waktu";
+import { adaUbin } from "./ubin-lombok";
+import { MENIT_SEHARI, jamWita, masihSekarang, menitWita, padaMenitWita, sehariWita, tanggalWita } from "./waktu";
 import { KECAMATAN } from "../bersama/bmkg";
 import { TITIK_LAUT, TITIK_UDARA } from "../bersama/lingkungan";
 
@@ -114,7 +117,6 @@ function terapkanLapisan(): void {
   void perbaruiHujan();
 }
 
-const SEKARANG_MS = 15 * 60 * 1000;
 function menyala(nama: NamaLapisan): boolean {
   const dibuka = terbuka()?.jenis;
   return setelan.lapisan[nama] || nama === (dibuka === "bandara" ? "pesawat" : dibuka);
@@ -124,9 +126,9 @@ function perbaruiGerak(): void {
   if (!peta || !gayaSiap || siapDalamMs === null) return;
   gambarGerak(peta, {
     waktu,
-    sekarang: Math.abs(waktu.getTime() - Date.now()) < SEKARANG_MS,
+    sekarang: masihSekarang(waktu),
     bergerak: !gerakDikurangi.matches,
-    nyala: { berita: menyala("berita"), lalin: menyala("lalin"), pesawat: menyala("pesawat") },
+    nyala: { berita: menyala("berita"), lalin: menyala("lalin"), pesawat: menyala("pesawat"), genangan: menyala("genangan") },
   });
 }
 
@@ -134,7 +136,7 @@ function saatCitraBerubah(hanyaPutaran: boolean): void {
   tulisCatatan();
   const jam = document.getElementById("jam-awan");
   if (jam) jam.textContent = teksCitraAwan(waktu);
-  document.getElementById("putar-awan")?.setAttribute("aria-disabled", String(keadaanAwan.putar !== null || keadaanAwan.terbaru === null));
+  document.getElementById("putar-awan")?.setAttribute("aria-disabled", String(keadaanAwan.putar !== null || (keadaanAwan.tampil ?? keadaanAwan.terbaru) === null));
   if (!hanyaPutaran) jadwalkan();
 }
 
@@ -158,7 +160,7 @@ function pindahKeMalam(): void {
   if (posisiMatahari(waktu).ketinggian < -0.833) return;
   jamDipindah = true;
   mengikutiSekarang = false;
-  waktu = padaMenitWita(new Date(), JAM_MALAM);
+  waktu = padaMenitWita(waktu, JAM_MALAM);
 }
 
 function pakaiMode(nama: NamaMode): void {
@@ -198,7 +200,19 @@ function terapkanTema(siang: boolean): void {
   document.querySelector('meta[name="theme-color"]')?.setAttribute("content", terang ? "#E9ECE7" : "#101B1A");
 }
 
+let sumberTampil = keadaan;
+let hariLain = false;
 function tampilkan(): void {
+  lihatWaktu(waktu);
+  if (hariLain !== (bedaHari(waktu) !== 0)) {
+    hariLain = !hariLain;
+    perbaruiPeringatanAktif();
+    perbaruiGempaBaru();
+  }
+  if (sumberTampil !== keadaan) {
+    sumberTampil = keadaan;
+    versiData++;
+  }
   const matahari = posisiMatahari(waktu);
   const bulan = posisiBulan(waktu);
   const siang = matahari.ketinggian > -0.833;
@@ -208,14 +222,17 @@ function tampilkan(): void {
   ambilEl("jam").textContent = jamWita(waktu);
   ambilEl("fase").textContent = `${fase}, ${letak}`;
   const menit = menitWita(waktu);
-  const beda = menit - menitWita(new Date());
+  const beda = (waktu.getTime() - Date.now()) / 60_000;
+  const hari = bedaHari(waktu);
+  const kapan = `${hari ? `${tanggalWita(waktu)}, ` : ""}${jamWita(waktu)}`;
   penggeser.value = String(menit);
-  penggeser.setAttribute("aria-valuetext", `${jamWita(waktu)}, ${fase}${Math.abs(beda) < 5 ? "" : beda > 0 ? ", bagian prakiraan" : ", sudah lewat"}`);
+  penggeser.setAttribute("aria-valuetext", `${kapan}, ${fase}${Math.abs(beda) < 5 ? "" : beda > 0 ? ", bagian prakiraan" : ", sudah lewat"}`);
+  gambarHari(waktu);
   tombolSekarang.disabled = mengikutiSekarang;
   tombolKeSekarang.hidden = mengikutiSekarang || tumpukan.length > 0;
-  tombolKeSekarang.textContent = `Peta jam ${jamWita(waktu)}, kembali ke sekarang`;
+  tombolKeSekarang.textContent = `Peta ${hari ? kapan : `jam ${kapan}`}, kembali ke sekarang`;
   terapkanTema(siang);
-  garis.gambar({ waktu, ketinggianMatahari: matahari.ketinggian, bulan, kejadian: kejadianHariIni(), slotTerekam: keadaan.arsip?.slotHariIni ?? null });
+  garis.gambar({ waktu, ketinggianMatahari: matahari.ketinggian, bulan, kejadian: kejadianHariIni(), slotTerekam: slotDilihat(), batas: hari > 0 ? 0 : hari < 0 ? MENIT_SEHARI : menitWita(new Date()) });
   const kini = terbuka();
   if (kini) gambarPanel(kini, waktu, versiIsi());
   const cahaya = cahayaUntuk(matahari.ketinggian, bulan);
@@ -239,6 +256,8 @@ function kembaliKeSekarang(): void {
   mengikutiSekarang = true;
   jamDipindah = false;
   tandaiMode();
+  // Tanggalnya berpindah seketika dan hanya jamnya yang bergerak, supaya siang dan malam tidak berkedip bergantian.
+  if (bedaHari(waktu)) waktu = padaMenitWita(new Date(), menitWita(waktu));
   const awal = waktu.getTime();
   const tujuan = Date.now();
   if (gerakDikurangi.matches) {
@@ -339,7 +358,7 @@ function bukaLembar(letak?: [number, number]): void {
   for (const [id, jenis] of [["buka-menu", "ringkasan"], ["buka-cari", "cari"], ["buka-atur", "atur"]] as const) ambilEl(id).setAttribute("aria-expanded", String(kini?.jenis === jenis));
   ambilEl("tutup-lembar").textContent = tumpukan.length > 1 ? "Kembali" : "Tutup";
   ambilEl("mode").hidden = kini?.jenis !== "ringkasan";
-  ambilEl("waktu").hidden = !["ringkasan", "kecamatan", "laut", "udara"].includes(kini?.jenis ?? "");
+  ambilEl("waktu").hidden = !["ringkasan", "kecamatan", "laut", "udara", "bandara"].includes(kini?.jenis ?? "");
   const letakBerita = kini?.jenis === "berita" ? modulGerak()?.letakBerita(kini.id) : null;
   if (peta && gayaSiap) sorotKecamatan(peta, kini?.jenis === "kecamatan" ? kini.kode : (letakBerita?.kode ?? ""), !gerakDikurangi.matches);
   terapkanLapisan();
@@ -399,9 +418,10 @@ function bukaLembar(letak?: [number, number]): void {
 function waktuTerlihat(mulai: string, habis: string): void {
   const [a, b] = [new Date(mulai), new Date(habis)];
   if (waktu >= a && waktu < b) return;
-  if (!sehariWita(a, new Date())) return;
+  const tampak = new Date(Math.max(a.getTime(), awalHari(waktu)));
+  if (tampak >= b || !sehariWita(tampak, waktu)) return;
   mengikutiSekarang = false;
-  waktu = a;
+  waktu = tampak;
   tampilkan();
 }
 
@@ -460,16 +480,27 @@ async function bukaAlat(jenis: "cari" | "atur"): Promise<void> {
   ambilEl("judul-lembar").focus({ preventScroll: true });
 }
 
+// Tombol peringatan dan gempa di atas peta selalu tentang saat ini, walau petanya sedang di hari lain.
+const saatIni = (teks: string) => (hariLain ? `Saat ini: ${teks}` : teks);
+function pilihKini(p: Pilihan): void {
+  if (bedaHari(waktu)) {
+    mengikutiSekarang = true;
+    waktu = new Date();
+    tampilkan();
+  }
+  pilih(p);
+}
+
 function perbaruiPeringatanAktif(): void {
-  const aktif = peringatanPada(new Date());
+  const aktif = peringatanPada(new Date(), keadaanKini);
   tombolPeringatan.hidden = aktif.length === 0;
   if (!aktif.length) return;
   const p = aktif[0]!;
   const kecamatan = new Set(aktif.flatMap((d) => d.kecamatan)).size;
   const teks = document.createElement("span");
-  teks.textContent = `${p.kejadian} di ${kecamatan} kecamatan, sampai ${jamWita(new Date(p.habis))}`;
+  teks.textContent = saatIni(`${p.kejadian} di ${kecamatan} kecamatan, sampai ${jamWita(new Date(p.habis))}`);
   tombolPeringatan.replaceChildren(ikon("peringatan", "ikon bahaya"), teks);
-  tombolPeringatan.onclick = () => pilih({ jenis: "peringatan", id: p.id });
+  tombolPeringatan.onclick = () => pilihKini({ jenis: "peringatan", id: p.id });
 }
 
 const GEMPA_BARU_MS = 60 * 60 * 1000;
@@ -477,19 +508,19 @@ const GEMPA_KUAT = 5;
 const GEMPA_DEKAT_KM = 150;
 // Lapisan gempa hanya menyala di mode Bencana, jadi gempa baru diberitahukan lewat tombol di semua mode.
 function perbaruiGempaBaru(): void {
-  const g = gempaDekat().find((d) => Date.now() - Date.parse(d.waktu) < GEMPA_BARU_MS && (d.magnitudo >= GEMPA_KUAT || d.jarakKm <= GEMPA_DEKAT_KM));
+  const g = gempaDekat(keadaanKini).find((d) => Date.now() - Date.parse(d.waktu) < GEMPA_BARU_MS && (d.magnitudo >= GEMPA_KUAT || d.jarakKm <= GEMPA_DEKAT_KM));
   tombolGempa.hidden = !g;
   if (!g) return;
   const teks = document.createElement("span");
-  teks.textContent = `Gempa M${g.magnitudo.toLocaleString("id-ID")} pukul ${jamWita(new Date(g.waktu))}, ${g.jarakKm.toLocaleString("id-ID")} km dari Lombok`;
+  teks.textContent = saatIni(`Gempa M${g.magnitudo.toLocaleString("id-ID")} pukul ${jamWita(new Date(g.waktu))}, ${g.jarakKm.toLocaleString("id-ID")} km dari Lombok`);
   tombolGempa.replaceChildren(ikon("gempa", "ikon bahaya"), teks);
-  tombolGempa.onclick = () => pilih({ jenis: "gempa", kunci: kunciGempa(g) });
+  tombolGempa.onclick = () => pilihKini({ jenis: "gempa", kunci: kunciGempa(g) });
 }
 
 let gempaTerlihat: string | null = null;
 function perhatikanGempaBaru(): void {
-  const g = gempaDekat()[0];
-  if (!g || !peta || !gayaSiap || kunciGempa(g) === gempaTerlihat) return;
+  const g = gempaDekat(keadaanKini)[0];
+  if (!g || hariArsip || !peta || !gayaSiap || kunciGempa(g) === gempaTerlihat) return;
   gempaTerlihat = kunciGempa(g);
   if (Date.now() - Date.parse(g.waktu) < GEMPA_BARU_MS && !gerakDikurangi.matches && setelan.lapisan.gempa) gelombangGempa(peta, g);
 }
@@ -509,6 +540,9 @@ function pasangLuring(): void {
   luringDipasang = true;
   void navigator.serviceWorker.register("/sw.js").catch(() => {});
 }
+
+// Tanpa koneksi, bilah luring sudah menjelaskan keadaannya. Pesan peta hanya untuk peta yang sama sekali tidak tampil.
+const cukupTersimpan = () => !navigator.onLine && adaUbin();
 
 function mulaiPeta(): void {
   if (!document.createElement("canvas").getContext("webgl2")) {
@@ -530,7 +564,7 @@ function mulaiPeta(): void {
 
   aktif.once("idle", () => {
     siapDalamMs = performance.now();
-    if (!ubinGagal) pesan.hidden = true;
+    if (!ubinGagal || cukupTersimpan()) pesan.hidden = true;
     terapkanLapisan();
     pasangLuring();
   });
@@ -541,6 +575,7 @@ function mulaiPeta(): void {
       pesan.hidden = siapDalamMs !== null;
       return;
     }
+    if (cukupTersimpan()) return;
     const daftar = [...new Set(sumber.map((id) => NAMA_SUMBER[id] ?? "sebagian peta"))].join(", ");
     tampilkanPesan(navigator.onLine ? `Belum bisa mengambil ${daftar}. Periksa koneksi, lalu muat ulang.` : `Tidak ada koneksi, jadi ${daftar} belum tampil. Data terakhir tetap bisa dibaca di Menu.`, true);
   });
@@ -608,6 +643,13 @@ penggeser.addEventListener("input", () => {
   waktu = padaMenitWita(waktu, Number(penggeser.value));
   jadwalkan();
 });
+pasangHari(() => waktu, (baru) => {
+  mengikutiSekarang = false;
+  jamDipindah = false;
+  tandaiMode();
+  waktu = baru;
+  jadwalkan();
+});
 for (const tombol of [tombolSekarang, tombolKeSekarang]) tombol.addEventListener("click", kembaliKeSekarang);
 tombolMuatUlang.addEventListener("click", () => location.reload());
 for (const [id, jenis] of [["buka-menu", "ringkasan"], ["buka-cari", "cari"], ["buka-atur", "atur"]] as const) {
@@ -636,6 +678,9 @@ const kabarkanKoneksi = () => {
 addEventListener("online", () => {
   kabarkanKoneksi();
   if (!peta || !gayaSiap || (siapDalamMs !== null && !ubinGagal)) return;
+  // Daftar ubin jalan yang gagal dibaca saat luring tidak diminta lagi oleh MapLibre sendiri.
+  const jalan = peta.getSource<VectorTileSource>("osm");
+  if (jalan && !jalan.tiles) jalan.setUrl(jalan.url);
   for (const [id, sumber] of Object.entries(peta.getStyle().sources)) if (sumber.type !== "geojson" && sumber.type !== "image") peta.refreshTiles(id);
   if (siapDalamMs === null) tampilkanPesan("Koneksi kembali, mengambil citra satelit dan medan Lombok", false);
 });
@@ -648,8 +693,8 @@ saatGerakBerubah(() => {
   jadwalkan();
 });
 aksi.putarAwan = putarAwan;
-aksi.nyalakan = (nama) => {
-  setelan.lapisan[nama] = true;
+aksi.nyalakan = (nama, nyala = true) => {
+  setelan.lapisan[nama] = nyala;
   simpanSetelan();
   terapkanLapisan();
   tampilkan();

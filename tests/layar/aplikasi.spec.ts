@@ -382,7 +382,7 @@ test("keadaan memuat dan data terlambat ditulis apa adanya", async ({ page }) =>
   });
   await page.goto("/");
   await bukaMenu(page);
-  await expect(page.locator("#ket-lembar")).toHaveText("Mengambil prakiraan BMKG");
+  await expect(page.locator("#ket-lembar")).toHaveText("Mengambil data prakiraan cuaca dari BMKG");
   await expect(page.locator("#isi-lembar")).toContainText("Mengambil data peringatan dini dari BMKG");
   await potret(page, "memuat");
   lepas();
@@ -397,7 +397,7 @@ test("semua sumber gagal tetap memberi jalan keluar", async ({ page }) => {
   await expect(isi).toContainText("Data peringatan dini gagal diambil. Dicoba lagi otomatis", { timeout: 15_000 });
   await expect(page.locator('#isi-lembar [data-status="gagal"]')).toHaveCount(11);
   await expect(page.locator("#jam-awan")).toHaveText("Gagal diambil dari NASA. Dicoba lagi otomatis");
-  await expect(page.locator("#ket-lembar")).toHaveText("Prakiraan BMKG gagal diambil, dicoba lagi otomatis");
+  await expect(page.locator("#ket-lembar")).toHaveText("Data prakiraan cuaca gagal diambil dari BMKG, dicoba lagi otomatis");
   await expect(isi.getByRole("link", { name: "Lihat peringatan dini di BMKG" })).toBeVisible();
   await expect(page.locator("body")).not.toContainText(/\baman\b/i);
   await tungguDiam(page);

@@ -1,9 +1,9 @@
 import type { StatusData } from "../bersama/tipe";
-import { keadaan, statusData, type Jenis } from "./data";
+import { hariArsip, keadaan, statusData, terekam, type Jenis } from "./data";
 import { h } from "./dom";
 import { ikon } from "./ikon";
 import type { NamaLapisan } from "./lapisan";
-import { kapanWita } from "./waktu";
+import { kapanWita, tanggalWita } from "./waktu";
 
 export type Pilihan =
   | { jenis: "ringkasan" | "cari" | "atur" | "rinjani" | "bandara" | "video" }
@@ -21,12 +21,13 @@ export const NAMA_JENIS: Record<Jenis, string> = {
   panas: "Titik panas",
   berita: "Berita",
   penerbangan: "Papan bandara",
+  genangan: "Bahan potensi genangan",
 };
-const PENYEDIA: Record<Jenis, string> = { prakiraan: "BMKG", peringatan: "BMKG", gempa: "BMKG", laut: "Open-Meteo", udara: "Open-Meteo", panas: "NASA FIRMS", berita: "media di NTB", penerbangan: "Bandara Lombok" };
+const PENYEDIA: Record<Jenis, string> = { prakiraan: "BMKG", peringatan: "BMKG", gempa: "BMKG", laut: "Open-Meteo", udara: "Open-Meteo", panas: "NASA FIRMS", berita: "media di NTB", penerbangan: "Bandara Lombok", genangan: "Open-Meteo" };
 
 export interface AksiLembar {
   pilih: (p: Pilihan) => void;
-  nyalakan: (nama: NamaLapisan) => void;
+  nyalakan: (nama: NamaLapisan, nyala?: boolean) => void;
   putarAwan: () => void;
 }
 export const aksi: AksiLembar = { pilih: () => {}, nyalakan: () => {}, putarAwan: () => {} };
@@ -47,12 +48,28 @@ export const lencana = (status: StatusData, sedang = false) =>
 
 export function barisStatus(jenis: Jenis): HTMLElement {
   const hasil = keadaan[jenis];
+  if (hariArsip) return baris(NAMA_JENIS[jenis], hasil ? "dari arsip" : hariArsip.status === "siap" ? "belum terekam" : arsipBelumSiap());
   const kapan = hasil?.diambilPada ? `, diambil ${kapanWita(new Date(hasil.diambilPada))}` : "";
   return baris(NAMA_JENIS[jenis], h("span", {}, lencana(statusData(jenis), keadaan.sedang.has(jenis) && !hasil), kapan));
 }
 
+const arsipBelumSiap = () => (hariArsip!.status === "memuat" ? "sedang diambil" : "gagal diambil");
+
+// Alasan sebuah angka tidak ada saat yang dilihat adalah rekaman. Kosong berarti rekamannya lengkap atau datanya langsung.
+function sebabArsip(jenis: Jenis): string {
+  if (hariArsip && hariArsip.status !== "siap") return `Rekaman ${tanggalWita(new Date(hariArsip.awal))} ${arsipBelumSiap()}`;
+  if ((hariArsip && !keadaan[jenis]) || (jenis === "peringatan" && keadaan.peringatan && !terekam())) return "Belum ada rekaman untuk jam ini";
+  return "";
+}
+
+// Satu kalimat untuk kepala lembar.
+export const sebabKosong = (jenis: Jenis, lainnya: string): string =>
+  sebabArsip(jenis) || (keadaan[jenis] ? lainnya : keadaan.sedang.has(jenis) ? `Mengambil data ${NAMA_JENIS[jenis].toLowerCase()} dari ${PENYEDIA[jenis]}` : `Data ${NAMA_JENIS[jenis].toLowerCase()} gagal diambil dari ${PENYEDIA[jenis]}, dicoba lagi otomatis`);
+
 export function belumAda(jenis: Jenis, teksKosong: string): HTMLElement {
   const nama = NAMA_JENIS[jenis].toLowerCase();
+  const arsip = sebabArsip(jenis);
+  if (arsip) return h("p", { class: "kosong" }, `${arsip}.${hariArsip?.status === "gagal" ? " Coba lagi lewat tombol di bawah pilihan hari." : ""}`);
   if (keadaan.sedang.has(jenis) && !keadaan[jenis]) return h("p", { class: "kosong" }, `Mengambil data ${nama} dari ${PENYEDIA[jenis]}`);
   if (!keadaan[jenis]) return h("p", { class: "kosong" }, `Data ${nama} gagal diambil. Dicoba lagi otomatis, atau buka situs ${PENYEDIA[jenis]} lewat tautan di bawah.`);
   return h("p", { class: "kosong" }, teksKosong);

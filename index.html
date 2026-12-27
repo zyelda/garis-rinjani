@@ -28,7 +28,7 @@
       </nav>
       <button id="peringatan-aktif" type="button" class="peringatan-aktif" hidden></button>
       <button id="gempa-baru" type="button" class="peringatan-aktif" hidden></button>
-      <p id="luring" class="luring" role="status" hidden>Tidak ada koneksi. Yang tampil adalah data terakhir, lihat jam pengambilannya.</p>
+      <p id="luring" class="luring" role="status" hidden>Tidak ada koneksi. Yang tampil adalah peta dan data tersimpan, lihat jam pengambilannya.</p>
       <div id="pesan" class="pesan" role="status">
         <p id="isi-pesan">Mengambil citra satelit dan medan Lombok</p>
         <button id="muat-ulang" type="button" class="tombol" hidden>Muat ulang peta</button>
@@ -63,6 +63,14 @@
             <div id="garis" class="garis">
               <input id="penggeser" type="range" min="0" max="1435" step="5" />
             </div>
+            <div class="pilih-hari">
+              <label for="hari">Hari</label>
+              <button id="hari-lalu" type="button" class="tombol geser" aria-label="Hari sebelumnya" title="Hari sebelumnya"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 6 8.5 12l6 6" /></svg></button>
+              <select id="hari"></select>
+              <button id="hari-depan" type="button" class="tombol geser" aria-label="Hari berikutnya" title="Hari berikutnya"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 6l6 6-6 6" /></svg></button>
+            </div>
+            <p id="rekaman" class="meta" role="status"></p>
+            <button id="ulang-hari" type="button" class="tombol" hidden>Coba lagi</button>
           </section>
           <div id="isi-lembar" class="isi-lembar"></div>
         </div>

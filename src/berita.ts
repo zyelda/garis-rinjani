@@ -157,7 +157,7 @@ export function isiBeritaRingkas(waktu: Date): Node[] {
   const teksBuka = () => (semua ? "Ringkas daftar berita" : `Tampilkan ${sisa} berita lain`);
   buka.textContent = teksBuka();
   return [
-    daftar.length ? h("ul", { class: "daftar" }, ...daftar.slice(0, TAMPIL_AWAL).map((b) => satuBerita(b, lokasiSingkat(b)))) : belumAda("berita", `Belum ada berita Lombok dalam tiga hari terakhir pada RSS media.${dicek("berita")}`),
+    daftar.length ? h("ul", { class: "daftar" }, ...daftar.slice(0, TAMPIL_AWAL).map((b) => satuBerita(b, lokasiSingkat(b)))) : belumAda("berita", `Belum ada berita Lombok pada RSS media dalam tiga hari sebelum jam ini.${dicek("berita")}`),
     ...(sisa > 0 ? [lanjutan, buka] : []),
     tombolBaris("video", { jenis: "video" }, ikon("video"), duaBaris("Video dari kanal resmi media", "Baru dimuat dari YouTube setelah dipilih")),
     catatan(PENJELASAN, " Di peta, sebagian pin baru tampak setelah didekatkan."),

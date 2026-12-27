@@ -15,6 +15,8 @@ const MENIT = 60_000;
 // Citra terbaru biasanya berumur 26 sampai 43 menit saat tersedia.
 const BATAS_SEGAR_MS = 75 * MENIT;
 export const JARAK_CITRA_MAKS_MS = 90 * MENIT;
+// Daftar waktu utama dari NASA hanya memuat 24 jam terakhir. Sebelum itu daftarnya diambil per hari.
+export const citraLama = (waktu: number) => Date.now() - waktu > 23 * 60 * MENIT;
 
 export function statusAwan(kini = Date.now()): StatusData {
   if (keadaanAwan.terbaru === null || (keadaanAwan.gagal && keadaanAwan.tampil === null)) return "gagal";

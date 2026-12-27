@@ -3,7 +3,7 @@ import type { GeoJSONSource, Map as PetaMapLibre } from "maplibre-gl";
 import { HALAMAN_BANDARA, waktuTerbang } from "../bersama/penerbangan";
 import type { Hasil, Penerbangan, Pesawat, StatusData } from "../bersama/tipe";
 import { aksi, bagian, baris, barisStatus, belumAda, catatan, dicek, duaBaris, koma, lencana, penafian, tautan, tombolBaris } from "./bagian";
-import { keadaan } from "./data";
+import { ambilRekaman, awalHari, keadaan } from "./data";
 import { h } from "./dom";
 import type { KeadaanGerak } from "./gerak";
 import { ikon } from "./ikon";
@@ -11,7 +11,7 @@ import { GELAP, HURUF, SUMBER_TITIK, TERANG, gambarIkon, titik } from "./lapisan
 import { letakPada, lintasanBaru, posisiBasi, type Lintasan } from "./lintasan";
 import { namaArah } from "./matahari";
 import { setelan } from "./setelan";
-import { jamWita, kapanWita, sehariWita, tanggalWita } from "./waktu";
+import { jamWita, kapanWita, masihSekarang, sehariWita, tanggalWita } from "./waktu";
 
 const MENIT = 60_000;
 export const LETAK_BANDARA: [number, number] = [116.2767, -8.7573];
@@ -45,6 +45,34 @@ function aturDetak(): void {
   }, LANGKAH_MS);
 }
 
+// Yang digambar untuk jam yang sudah lewat hanya posisi yang benar tercatat, paling lama lima menit sebelumnya.
+const JARAK_JEJAK_MS = 5 * MENIT;
+const jejak: { awal: number; status: "memuat" | "siap" | "gagal"; data: Pesawat[]; diambil: number } = { awal: 0, status: "siap", data: [], diambil: 0 };
+const sudahLewat = (waktu: Date) => !masihSekarang(waktu) && waktu.getTime() < Date.now();
+
+async function bukaJejak(waktu: Date): Promise<void> {
+  const awal = awalHari(waktu);
+  const [umur, berubah] = [Date.now() - jejak.diambil, waktu.getTime() > jejak.diambil];
+  if (jejak.awal === awal && (jejak.status === "memuat" || (jejak.status === "gagal" ? umur < ULANG_MS : !berubah))) return;
+  Object.assign(jejak, { awal, status: "memuat", data: [], diambil: Date.now() });
+  const isi = await ambilRekaman(awal).catch(() => null);
+  if (jejak.awal !== awal) return;
+  Object.assign(jejak, { status: isi ? "siap" : "gagal", data: isi?.jejak ?? [] });
+  gambarPosisi();
+  kabari();
+}
+
+function jejakPada(waktu: Date): Pesawat[] {
+  const t = waktu.getTime();
+  const terakhir = new Map<string, Pesawat>();
+  for (const p of jejak.data) {
+    const pada = Date.parse(p.posisiPada);
+    if (pada <= t && pada > t - JARAK_JEJAK_MS && p.posisiPada > (terakhir.get(p.hex)?.posisiPada ?? "")) terakhir.set(p.hex, p);
+  }
+  return [...terakhir.values()];
+}
+const tampil = (waktu: Date) => (masihSekarang(waktu) ? (posisi.hasil?.data ?? []) : sudahLewat(waktu) ? jejakPada(waktu) : []);
+
 const lintasan = new Map<string, Lintasan>();
 
 async function minta(): Promise<void> {
@@ -76,12 +104,12 @@ function terima(hasil: Hasil<Pesawat[]>): void {
   posisi.hasil = hasil;
 }
 
-const letakKini = (p: Pesawat) => letakPada(p, keadaanPeta?.bergerak ? lintasan.get(p.hex) : undefined, Date.now());
+const letakKini = (p: Pesawat) => letakPada(p, keadaanPeta?.bergerak && keadaanPeta.sekarang ? lintasan.get(p.hex) : undefined, Date.now());
 const basi = (p: Pesawat) => posisiBasi(p, Date.now());
 const namaPesawat = (p: Pesawat) => p.panggilan ?? p.hex.toUpperCase();
-const cariPesawat = (hex: string) => posisi.hasil?.data.find((p) => p.hex === hex) ?? null;
+const cariPesawat = (hex: string, waktu: Date) => tampil(waktu).find((p) => p.hex === hex) ?? null;
 export const letakPesawat = (hex: string): [number, number] | null => {
-  const p = cariPesawat(hex);
+  const p = cariPesawat(hex, keadaanPeta?.waktu ?? new Date());
   return p && letakKini(p);
 };
 
@@ -89,8 +117,7 @@ let tandaPosisi = "";
 function gambarPosisi(): void {
   const sumber = peta?.getSource<GeoJSONSource>("pesawat");
   if (!sumber) return;
-  const daftar = keadaanPeta?.sekarang ? (posisi.hasil?.data ?? []) : [];
-  const features = daftar.map((p): Feature => titik({ hex: p.hex, putar: p.arah ?? 0, basi: basi(p), nama: basi(p) ? `${namaPesawat(p)}\nposisi terakhir ${jamWita(new Date(p.posisiPada))}` : namaPesawat(p) }, letakKini(p)));
+  const features = tampil(keadaanPeta?.waktu ?? new Date()).map((p): Feature => titik({ hex: p.hex, putar: p.arah ?? 0, basi: basi(p), nama: basi(p) ? `${namaPesawat(p)}\nposisi terakhir ${jamWita(new Date(p.posisiPada))}` : namaPesawat(p) }, letakKini(p)));
   const tanda = JSON.stringify(features);
   if (tanda === tandaPosisi) return;
   tandaPosisi = tanda;
@@ -137,6 +164,7 @@ export function gambarPesawat(aktif: PetaMapLibre, kini: KeadaanGerak): void {
     tandaBandara = nama;
     aktif.getSource<GeoJSONSource>("bandara")!.setData(titik({ nama }, LETAK_BANDARA));
   }
+  if (kini.nyala.pesawat && sudahLewat(kini.waktu)) void bukaJejak(kini.waktu);
   aturDetak();
   gambarPosisi();
 }
@@ -163,12 +191,20 @@ function papan(arah: Penerbangan["arah"], waktu: Date, jumlah: number, sebelumMs
 
 const TAUTAN_ADSB = () => h("p", { class: "meta catatan berita-lain" }, "Sumber posisi: ", h("a", { href: "https://adsb.fi", target: "_blank", rel: "noopener" }, "adsb.fi"), ", ", h("a", { href: "https://adsb.lol", target: "_blank", rel: "noopener" }, "adsb.lol"), ", ", h("a", { href: "https://opensky-network.org", target: "_blank", rel: "noopener" }, "OpenSky Network"), ".");
 
+function tanpaJejak(waktu: Date): string {
+  if (waktu.getTime() > Date.now()) return "Posisi pesawat untuk waktu yang belum terjadi tidak bisa ditampilkan.";
+  if (jejak.status === "memuat") return "Mengambil rekaman posisi pesawat";
+  if (jejak.status === "gagal") return "Rekaman posisi pesawat gagal diambil. Dicoba lagi otomatis.";
+  return `Belum ada posisi pesawat yang terekam dalam 5 menit sebelum ${kapanWita(waktu)}.`;
+}
+
 function isiPosisi(waktu: Date): Node[] {
-  const jamLain = Math.abs(waktu.getTime() - Date.now()) > 15 * MENIT;
-  const daftar = posisi.hasil?.data ?? [];
+  const jamLain = !masihSekarang(waktu);
+  if (sudahLewat(waktu)) void bukaJejak(waktu);
+  const daftar = tampil(waktu);
   const sumber = posisi.hasil?.sumber ?? "";
-  const isi = jamLain
-    ? h("p", { class: "kosong" }, `Posisi pesawat hanya ada untuk saat ini. Peta sedang menampilkan ${jamWita(waktu)}.`)
+  const isi = jamLain && !daftar.length
+    ? h("p", { class: "kosong" }, tanpaJejak(waktu))
     : daftar.length
       ? h("div", {}, ...daftar.map((p) => tombolBaris(`pesawat-${p.hex}`, { jenis: "pesawat", hex: p.hex }, ikon("pesawat"), duaBaris(namaPesawat(p), `${basi(p) ? "Posisi terakhir" : "Posisi"} ${jamWita(new Date(p.posisiPada))}`))))
       : posisi.hasil
@@ -176,7 +212,7 @@ function isiPosisi(waktu: Date): Node[] {
         : posisi.gagal
           ? h("p", { class: "kosong" }, "Posisi pesawat gagal diambil dari adsb.fi, adsb.lol, dan OpenSky. Dicoba lagi otomatis.")
           : h("p", { class: "kosong" }, posisi.sibuk ? "Mengambil posisi pesawat" : "Posisinya diambil setelah lapisan pesawat menyala.");
-  return [isi, catatan("Posisi berasal dari penerima sinyal milik relawan. Belum ada penerima yang menjangkau langit Lombok, jadi daftar ini sering kosong walau ada pesawat lewat."), TAUTAN_ADSB()];
+  return [isi, catatan("Posisi berasal dari penerima sinyal milik relawan. Belum ada penerima yang menjangkau langit Lombok, jadi daftar ini sering kosong walau ada pesawat lewat. Arsipnya tidak lengkap, karena posisi hanya direkam saat ada pengunjung."), TAUTAN_ADSB()];
 }
 
 const papanGagal = (): Node[] => [belumAda("penerbangan", ""), tautan(HALAMAN_BANDARA, "Lihat papan di situs bandara")];
@@ -200,7 +236,7 @@ export const isiBandara = (waktu: Date): Node[] => [
   ...(keadaan.penerbangan
     ? [bagian("Kedatangan", papan("datang", waktu, SEMUA, SEBELUM_MS)), bagian("Keberangkatan", papan("berangkat", waktu, SEMUA, SEBELUM_MS))]
     : [bagian("Papan penerbangan", ...papanGagal())]),
-  bagian("Posisi pesawat sekarang", ...isiPosisi(waktu)),
+  bagian("Posisi pesawat", ...isiPosisi(waktu)),
   bagian(
     "Asal data",
     h("dl", {}, baris("Jadwal", "Papan informasi resmi Bandara Internasional Lombok. Statusnya yang terakhir tercatat"), barisStatus("penerbangan"), barisStatusPesawat(), baris("Arsip", "Tidak lengkap, karena hanya direkam saat ada pengunjung")),
@@ -209,18 +245,18 @@ export const isiBandara = (waktu: Date): Node[] => [
   catatan("Untuk perjalanan, pastikan lagi ke maskapai atau bandara."),
 ];
 
-export function kepalaPesawat(hex: string) {
-  const p = cariPesawat(hex);
+export function kepalaPesawat(hex: string, waktu: Date) {
+  const p = cariPesawat(hex, waktu);
   if (!p) return { tempat: "Pulau Lombok", judul: "Pesawat", bacaan: "Belum ada data", keterangan: "Pesawat ini tidak ada lagi di data terbaru" };
   return { tempat: "Pulau Lombok", judul: `${basi(p) ? "Posisi terakhir" : "Posisi"} ${kapanWita(new Date(p.posisiPada))}`, bacaan: namaPesawat(p), keterangan: p.ketinggianKaki === null ? "Ketinggian belum ada data" : `Ketinggian ${koma(Math.round(p.ketinggianKaki * 0.3048), 0)} m` };
 }
 
-export function isiPesawat(hex: string): Node[] {
-  const p = cariPesawat(hex);
+export function isiPesawat(hex: string, waktu: Date): Node[] {
+  const p = cariPesawat(hex, waktu);
   if (!p) return [h("p", { class: "kosong" }, "Sinyalnya tidak diterima lagi. Pesawatnya bisa sudah mendarat atau keluar jangkauan penerima."), penafian()];
   return [
     bagian("Rincian", h("dl", {}, baris("Tipe", p.tipe ?? "Belum ada data"), baris("Kecepatan", p.kecepatanKnot === null ? "Belum ada data" : `${koma(p.kecepatanKnot * 1.852, 0)} km/jam`), baris("Mengarah ke", p.arah === null ? "Belum ada data" : namaArah(p.arah)), baris("Kode pesawat", p.hex.toUpperCase()))),
-    bagian("Asal data", h("dl", {}, baris("Jenis", `Pengamatan sinyal ADS-B, ${posisi.hasil!.sumber}`), barisStatusPesawat()), TAUTAN_ADSB()),
+    bagian("Asal data", h("dl", {}, baris("Jenis", `Pengamatan sinyal ADS-B, ${masihSekarang(waktu) ? posisi.hasil!.sumber : "dari arsip"}`), barisStatusPesawat()), TAUTAN_ADSB()),
     penafian(),
   ];
 }

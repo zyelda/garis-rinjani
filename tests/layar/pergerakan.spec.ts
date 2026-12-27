@@ -1,5 +1,5 @@
-import { expect, test, type Locator, type Page } from "@playwright/test";
-import { buka, bukaMenu, kontrolKecil, lebar, petaDiam, pikselWarna, pilihMode, potret, tanpaGalat, tanpaGalatKode, tanpaLuberan, tungguDiam } from "./alat";
+import { expect, test, type Page } from "@playwright/test";
+import { buka, bukaMenu, gulirKe, kontrolKecil, lebar, petaDiam, pikselWarna, pilihMode, potret, tanpaGalat, tanpaGalatKode, tanpaLuberan, tungguDiam } from "./alat";
 import { KINI, KOSONG, LENGKAP, berita, pasangContoh, pesawat } from "./contoh";
 
 test.use({ serviceWorkers: "block" });
@@ -30,13 +30,6 @@ async function ketukTengah(halaman: Page, geser: [number, number] = [0, 0]): Pro
   await halaman.mouse.click(peta.width / 2 + geser[0], peta.height / 2 + geser[1]);
 }
 
-// Isi Menu disusun ulang tiap data tiba, jadi elemennya bisa berganti di tengah guliran.
-async function gulirKe(sasaran: Locator): Promise<void> {
-  await expect(async () => {
-    await sasaran.scrollIntoViewIfNeeded({ timeout: 1000 });
-    await expect(sasaran).toBeInViewport({ timeout: 500 });
-  }).toPass({ timeout: 10_000 });
-}
 
 test("lalu lintas tergambar untuk saat ini, diringkas per kota, dan disembunyikan di jam lain", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
@@ -256,7 +249,7 @@ test("papan bandara mengikuti jam peta dan jujur soal arsipnya", async ({ page }
   await page.locator("#penggeser").fill("570");
   await isi.getByRole("button", { name: /^Papan Bandara Lombok/ }).click();
   await expect(isi).toContainText("TS-101");
-  await expect(isi).toContainText("Posisi pesawat hanya ada untuk saat ini");
+  await expect(isi).toContainText("Belum ada posisi pesawat yang terekam dalam 5 menit sebelum 09.30 WITA");
   tanpaGalat(page);
 });
 
@@ -308,7 +301,7 @@ test("keadaan kosong dan gagal untuk berita, bandara, dan pesawat ditulis apa ad
   await buka(page, KOSONG);
   await bukaMenu(page);
   const isi = isiLembar(page);
-  await expect(isi).toContainText("Belum ada berita Lombok dalam tiga hari terakhir pada RSS media. Dicek 12.28 WITA");
+  await expect(isi).toContainText("Belum ada berita Lombok pada RSS media dalam tiga hari sebelum jam ini. Dicek 12.28 WITA");
   await pilihMode(page, "Wisata");
   await expect(isi).toContainText("Belum ada jadwal kedatangan lagi untuk jam ini di papan bandara");
   await isi.getByRole("button", { name: /^Papan Bandara Lombok/ }).click();
