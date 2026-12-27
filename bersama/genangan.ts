@@ -64,7 +64,10 @@ export function hitungGenangan(kode: string, bahan: BahanGenangan, waktu: Date):
   const lahan = LAHAN[kode];
   if (hujan === null || !lahan) return null;
   const debit = bahan.debit[kode]?.[tanggalIso(waktu.getTime())] ?? null;
-  const angka = BATAS_HUJAN.filter((b) => hujan >= b).length + lahan.tinggi.filter((b) => debit !== null && debit >= b).length;
+  const derajatHujan = BATAS_HUJAN.filter((b) => hujan >= b).length;
+  const derajatDebit = lahan.tinggi.filter((b) => debit !== null && debit >= b).length;
+  // Pada musim hujan debit sering di atas biasanya, jadi tanpa hujan setempat bobotnya diturunkan satu.
+  const angka = derajatHujan ? derajatHujan + derajatDebit : Math.max(0, derajatDebit - 1);
   const indikasi = lahan.landai < LANDAI_MIN ? 0 : angka >= 4 ? 3 : angka >= 2 ? 2 : angka;
   return { hujan, debit, landai: lahan.landai, tinggi: lahan.tinggi, indikasi: indikasi as Indikasi };
 }

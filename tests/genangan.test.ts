@@ -36,6 +36,9 @@ it("menggabungkan hujan dan debit, dan lahan curam tidak pernah ditandai", () =>
   expect(nilai(PRAYA_TIMUR, 60, biasa)).toBe(2);
   expect(nilai(PRAYA_TIMUR, 60, tinggi)).toBe(3);
   expect(nilai(CURAM, 240, 1e6)).toBe(0);
+  // Debit saja tanpa hujan setempat: di atas biasanya belum ditandai, jauh di atas biasanya ditandai kecil.
+  expect(nilai(PRAYA_TIMUR, 2, LAHAN[PRAYA_TIMUR]!.tinggi[0])).toBe(0);
+  expect(nilai(PRAYA_TIMUR, 2, tinggi)).toBe(1);
   expect(hitungGenangan(PRAYA_TIMUR, { hujan: {}, debit: {} }, SIANG)).toBeNull();
 });
 
