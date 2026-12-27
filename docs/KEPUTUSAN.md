@@ -60,3 +60,6 @@
 | 27 Des 2026 | Genangan dihitung di browser dari hujan 24 jam, debit, dan lahan landai per kecamatan | Server cukup menyimpan bahannya, dan hasilnya ikut jam yang dipilih. |
 | 27 Des 2026 | Ubin yang pernah dilihat disimpan sampai 600 berkas, dan seluruh Lombok bisa disimpan lewat Setelan | Nelayan dan pendaki sering tanpa sinyal. Unduhan 14 MB tidak pantas dimulai tanpa diminta. |
 | 27 Des 2026 | Peta tersimpan berhenti di zoom 12 | Zoom 13 menambah sekitar 640 ubin. Di atas zoom 12 citranya diperbesar, jadi kurang tajam tetapi tetap terbaca. |
+| 27 Des 2026 | Debit tinggi tanpa hujan setempat dihitung setingkat lebih rendah | Pada musim hujan debit di atas biasanya itu lumrah. Dengan data asli 27 Desember pukul 16.30, aturan lama menandai 41 dari 54 kecamatan, aturan baru 13. |
+| 27 Des 2026 | Bidang peringatan BMKG di luar Lombok tidak digambar | Satu peringatan mencakup seluruh NTB, sedangkan pemilik proyek meminta pulau tetangga tidak tampil. Daftar kecamatannya sejak awal hanya Lombok. |
+| 27 Des 2026 | Hujan dan pesawat punya satu sakelar gerak di Setelan | Keduanya bergerak lebih dari lima detik, jadi harus bisa dihentikan tanpa mematikan lapisannya. |
