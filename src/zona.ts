@@ -8,7 +8,7 @@ const [bujur, lintang] = [ZONA.map((t) => t[0]), ZONA.map((t) => t[1])];
 export const BATAS_ZONA: [number, number, number, number] = [Math.min(...bujur), Math.min(...lintang), Math.max(...bujur), Math.max(...lintang)];
 
 // Zoom citra yang disimpan di situs sendiri oleh scripts/siapkan-citra.mjs. Di luar rentang ini ubinnya dari EOX.
-export const UBIN_SENDIRI = { min: 7, maks: 11 };
+export const UBIN_SENDIRI = { min: 7, maks: 12 };
 
 // Lebar peralihan dari citra ke warna laut polos, dalam satuan Mercator (dunia = 1). Setara 2,2 km di Lombok.
 export const PERALIHAN: Record<JenisUbin, number> = { citra: 5.5e-5, medan: 0 };
@@ -37,6 +37,13 @@ function menyentuh([ax, ay]: Titik, [bx, by]: Titik, kiri: number, atas: number,
     if (mulai > akhir) return false;
   }
   return true;
+}
+
+// Kolom dan baris ubin yang menutupi sebuah kotak, urutannya kiri, atas, kanan, bawah.
+export function kolomUbin([barat, selatan, timur, utara]: [number, number, number, number], z: number): [number, number, number, number] {
+  const [kiri, atas] = mercator([barat, utara]);
+  const [kanan, bawah] = mercator([timur, selatan]);
+  return [kiri, atas, kanan, bawah].map((n) => Math.floor(n * 2 ** z)) as [number, number, number, number];
 }
 
 export function letakUbin(jenis: JenisUbin, z: number, x: number, y: number): "dalam" | "tepi" | "luar" {

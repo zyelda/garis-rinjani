@@ -1,7 +1,7 @@
 import { addProtocol } from "maplibre-gl";
 import { PERALIHAN, TEPI, UBIN_SENDIRI, letakUbin, type JenisUbin } from "./zona";
 
-const ASAL: Record<JenisUbin, (z: number, x: number, y: number) => string> = {
+export const ASAL: Record<JenisUbin, (z: number, x: number, y: number) => string> = {
   citra: (z, x, y) =>
     z >= UBIN_SENDIRI.min && z <= UBIN_SENDIRI.maks
       ? `/citra/2024/${z}/${x}/${y}.jpg`
@@ -43,13 +43,16 @@ async function potong(jenis: JenisUbin, asli: Blob, z: number, x: number, y: num
 }
 
 const JEDA_ULANG_MS = [1500, 3000];
+let terambil = 0;
+export const adaUbin = () => terambil > 0;
 
 // Kegagalan sesaat biasa terjadi di jaringan seluler. Percobaan ulang ada di sini karena refreshTiles()
 // menandai ubin yang gagal sebagai siap gambar, dan MapLibre galat saat menggambarnya tanpa tekstur.
 async function ambil(alamat: string, signal: AbortSignal): Promise<Response> {
   for (const jeda of [...JEDA_ULANG_MS, null]) {
     const respons = await fetch(alamat, { signal }).catch((galat: unknown) => {
-      if (signal.aborted || jeda === null) throw galat;
+      // Tanpa koneksi, mengulang hanya menunda ubin dari zoom di atasnya yang mungkin tersimpan.
+      if (signal.aborted || jeda === null || !navigator.onLine) throw galat;
       return null;
     });
     if (respons?.ok || respons?.status === 404 || jeda === null) return respons!;
@@ -68,6 +71,7 @@ export function pasangUbinLombok(): void {
     if (letak === "luar") return { data: new ArrayBuffer(0) };
     const respons = await ambil(ASAL[jenis](...alamat), signal);
     if (!respons.ok) throw new Error(`Ubin ${jenis} menjawab HTTP ${respons.status}`);
+    terambil++;
     return { data: letak === "dalam" ? await respons.arrayBuffer() : await potong(jenis, await respons.blob(), ...alamat) };
   });
 }

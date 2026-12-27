@@ -61,6 +61,8 @@ export function jagaUbin(peta: PetaMapLibre, lapor: (sumberGagal: string[]) => v
   });
 
   peta.on("sourcedata", (kejadian) => {
+    // Sumber yang gagal membaca daftar ubinnya sendiri dianggap pulih begitu daftar itu terbaca.
+    if (kejadian.sourceDataType === "metadata" && gagal.delete(kejadian.sourceId)) kabari();
     const { sourceId, tile } = kejadian as KejadianUbin & { tile?: { state?: string } };
     const alamat = tile?.tileID?.canonical;
     if (!sourceId || !alamat || (tile as { state?: string }).state !== "loaded") return;

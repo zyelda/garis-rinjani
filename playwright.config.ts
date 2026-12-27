@@ -17,6 +17,8 @@ export default defineConfig({
     baseURL: process.env.ALAMAT ?? "http://127.0.0.1:8787",
     channel: "chromium",
     screenshot: "only-on-failure",
+    // Permintaan yang lewat service worker tidak melewati data contoh. Hanya uji luring yang menyalakannya.
+    serviceWorkers: "block",
     launchOptions: { args: ["--use-angle=d3d11", "--enable-gpu", "--ignore-gpu-blocklist"] },
   },
   projects: [layar("hp-360", 360, 800, true), layar("hp-390", 390, 844, true), layar("desktop", 1440, 900, false)],

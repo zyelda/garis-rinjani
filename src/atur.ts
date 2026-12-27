@@ -2,6 +2,7 @@ import type { Map as PetaMapLibre } from "maplibre-gl";
 import { ambilEl, h } from "./dom";
 import { PencatatBingkai, ringkas } from "./fps";
 import { ATURAN, type PilihanKualitas, type Tingkat } from "./kualitas";
+import { bagianLuring } from "./luring";
 import { catatanLapisan } from "./mode";
 import { NAMA_LAPISAN } from "./nama";
 import { kameraPulau } from "./peta";
@@ -161,6 +162,7 @@ export function bukaAtur(aksi: AksiAtur): void {
         }),
       ),
     ),
+    bagianLuring(),
     h("section", { class: "bagian tumpuk" }, h("h3", {}, "Kelancaran di perangkat ini"), mulai, teks, salin),
   );
 }
