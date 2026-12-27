@@ -1,26 +1,34 @@
 import "maplibre-gl/dist/maplibre-gl.css";
 import "./gaya.css";
-import { gempaDekat, keadaan, kunciGempa, langkahPada, mulaiData, peringatanPada } from "./data";
-import { ambilEl } from "./dom";
+import { aksi } from "./bagian";
+import { aturCitra, perbaruiCitra, putarAwan, tulisCatatan } from "./citra";
+import { gempaDekat, keadaan, kunciGempa, kunciPanas, langkahPada, mulaiData, panasPada, peringatanPada } from "./data";
+import { ambilEl, h } from "./dom";
 import { PenjagaKelancaran } from "./fps";
 import { GarisRinjani, type KejadianGaris } from "./garis";
 import { ikon, kodeHujan } from "./ikon";
+import { keadaanAwan } from "./keadaan-citra";
 import { bacaPerangkat, setingkatDiBawah, tingkatAwal, type Tingkat } from "./kualitas";
-import { gelombangGempa, isiLapisan, kecamatanDi, pasangLapisan, sorotKecamatan, tampilkanLapisan, type NamaLapisan } from "./lapisan";
+import { gelombangGempa, isiLapisan, isiLingkungan, kecamatanDi, pasangLapisan, sorotKecamatan, tampilkanLapisan, type NamaLapisan } from "./lapisan";
 import { aturPosisi, ruangTertutup, siapkanLembar } from "./lembar";
 import { cahayaUntuk, namaArah, namaFase, posisiBulan, posisiMatahari } from "./matahari";
-import { NAMA_LAPISAN } from "./nama";
-import { cariKecamatan, gambarPanel, saatMemilih, type Pilihan } from "./panel";
+import { catatanLapisan, lapisanUntuk, type NamaMode } from "./mode";
+import { NAMA_LAPISAN, NAMA_MODE } from "./nama";
+import { cariKecamatan, gambarPanel, type Pilihan } from "./panel";
+import { teksCitraAwan } from "./panel-lingkungan";
 import { buatPeta, kameraPulau, terapkanCahaya, terapkanKualitas } from "./peta";
-import { setelan } from "./setelan";
+import { KAWAH_BARUJARI } from "./rinjani";
+import { setelan, simpanSetelan } from "./setelan";
 import { jagaUbin } from "./ubin";
 import { MENIT_SEHARI, jamWita, menitWita, padaMenitWita, sehariWita } from "./waktu";
 import { KECAMATAN } from "../bersama/bmkg";
+import { TITIK_LAUT, TITIK_UDARA } from "../bersama/lingkungan";
 
 const penggeser = ambilEl<HTMLInputElement>("penggeser");
 const tombolSekarang = ambilEl<HTMLButtonElement>("sekarang");
 const tombolMuatUlang = ambilEl<HTMLButtonElement>("muat-ulang");
 const tombolPeringatan = ambilEl<HTMLButtonElement>("peringatan-aktif");
+const tombolGempa = ambilEl<HTMLButtonElement>("gempa-baru");
 const tombolKeSekarang = ambilEl<HTMLButtonElement>("ke-sekarang");
 const pesan = ambilEl("pesan");
 const gerakDikurangi = matchMedia("(prefers-reduced-motion: reduce)");
@@ -28,6 +36,8 @@ const garis = new GarisRinjani(ambilEl("garis"));
 
 let waktu = new Date();
 let mengikutiSekarang = true;
+// Mode Malam yang dibuka siang hari memindahkan jam peta sendiri, dan keluar dari mode itu mengembalikannya.
+let jamDipindah = false;
 // Isi lembar dari yang pertama dibuka. Kosong berarti lembar tertutup dan peta terlihat penuh.
 let tumpukan: Pilihan[] = [];
 const terbuka = (): Pilihan | null => tumpukan.at(-1) ?? null;
@@ -80,6 +90,61 @@ function perbaruiLapisan(malam: boolean): void {
   isiLapisan(peta, waktu, malam);
 }
 
+let tandaLingkungan = "";
+function perbaruiLingkungan(): void {
+  if (!peta || !gayaSiap) return;
+  const tanda = [versiData, Math.round(waktu.getTime() / 3_600_000), panasPada(waktu).length].join("|");
+  if (tanda === tandaLingkungan) return;
+  tandaLingkungan = tanda;
+  isiLingkungan(peta, waktu);
+}
+
+// Lembar yang terbuka ikut menyalakan lapisannya, supaya titik yang sedang dibaca tampak di peta.
+function terapkanLapisan(): void {
+  if (!peta || !gayaSiap) return;
+  const dibuka = terbuka()?.jenis;
+  for (const nama of Object.keys(NAMA_LAPISAN) as NamaLapisan[]) tampilkanLapisan(peta, nama, setelan.lapisan[nama] || nama === dibuka);
+  tandaiMode();
+  // Citra NASA menunggu peta dasar selesai, supaya tidak berebut jaringan pada pembukaan pertama.
+  if (siapDalamMs !== null) void aturCitra(peta, () => waktu, saatCitraBerubah).then(jadwalkan);
+  void perbaruiHujan();
+}
+
+function saatCitraBerubah(hanyaPutaran: boolean): void {
+  tulisCatatan();
+  const jam = document.getElementById("jam-awan");
+  if (jam) jam.textContent = teksCitraAwan(waktu);
+  document.getElementById("putar-awan")?.setAttribute("aria-disabled", String(keadaanAwan.putar !== null || keadaanAwan.terbaru === null));
+  if (!hanyaPutaran) jadwalkan();
+}
+
+const JAM_MALAM = 20 * 60;
+const tombolMode = new Map<NamaMode, HTMLButtonElement>();
+
+function tandaiMode(): void {
+  for (const [nama, tombol] of tombolMode) tombol.setAttribute("aria-pressed", String(nama === setelan.mode));
+  const catatan = [jamDipindah && "Jam peta dipindah ke 20.00 WITA, karena cahaya malam baru tampak setelah matahari terbenam.", catatanLapisan(setelan.lapisan)].filter(Boolean).join(" ");
+  const el = ambilEl("catatan-mode");
+  if (el.textContent !== catatan) el.textContent = catatan;
+}
+
+function pindahKeMalam(): void {
+  if (posisiMatahari(waktu).ketinggian < -0.833) return;
+  jamDipindah = true;
+  mengikutiSekarang = false;
+  waktu = padaMenitWita(new Date(), JAM_MALAM);
+}
+
+function pakaiMode(nama: NamaMode): void {
+  setelan.mode = nama;
+  setelan.lapisan = lapisanUntuk(nama);
+  simpanSetelan();
+  if (nama === "malam") pindahKeMalam();
+  else if (jamDipindah) kembaliKeSekarang();
+  terapkanLapisan();
+  tampilkan();
+}
+
 let hujan: typeof import("./hujan") | null = null;
 let kekuatanHujan = 0;
 async function perbaruiHujan(): Promise<void> {
@@ -125,8 +190,11 @@ function tampilkan(): void {
   garis.gambar({ waktu, ketinggianMatahari: matahari.ketinggian, bulan, kejadian: kejadianHariIni(), slotTerekam: keadaan.arsip?.slotHariIni ?? null });
   const kini = terbuka();
   if (kini) gambarPanel(kini, waktu, versiData);
-  if (peta && gayaSiap) terapkanCahaya(peta, matahari, cahayaUntuk(matahari.ketinggian, bulan));
+  const cahaya = cahayaUntuk(matahari.ketinggian, bulan);
+  if (peta && gayaSiap) terapkanCahaya(peta, matahari, cahaya);
   perbaruiLapisan(!siang);
+  perbaruiLingkungan();
+  perbaruiCitra(waktu, matahari.ketinggian, cahaya.terangCitra);
   void perbaruiHujan();
 }
 
@@ -136,8 +204,12 @@ function jadwalkan(): void {
   bingkai = requestAnimationFrame(tampilkan);
 }
 
+// Terpisah dari jadwalkan(), supaya data yang baru tiba tidak menghentikan gerak kembali di tengah jalan.
+let gerakKembali = 0;
 function kembaliKeSekarang(): void {
   mengikutiSekarang = true;
+  jamDipindah = false;
+  tandaiMode();
   const awal = waktu.getTime();
   const tujuan = Date.now();
   if (gerakDikurangi.matches) {
@@ -150,10 +222,10 @@ function kembaliKeSekarang(): void {
     const t = Math.min(1, (kini - mulai) / 900);
     waktu = new Date(awal + (tujuan - awal) * t);
     tampilkan();
-    if (t < 1) bingkai = requestAnimationFrame(langkah);
+    if (t < 1) gerakKembali = requestAnimationFrame(langkah);
   };
-  cancelAnimationFrame(bingkai);
-  bingkai = requestAnimationFrame(langkah);
+  cancelAnimationFrame(gerakKembali);
+  gerakKembali = requestAnimationFrame(langkah);
 }
 
 function pakaiTingkat(baru: Tingkat): void {
@@ -221,8 +293,10 @@ function bukaLembar(letak?: [number, number]): void {
   const kini = terbuka();
   for (const [id, jenis] of [["buka-menu", "ringkasan"], ["buka-cari", "cari"], ["buka-atur", "atur"]] as const) ambilEl(id).setAttribute("aria-expanded", String(kini?.jenis === jenis));
   ambilEl("tutup-lembar").textContent = tumpukan.length > 1 ? "Kembali" : "Tutup";
-  ambilEl("waktu").hidden = kini?.jenis !== "ringkasan" && kini?.jenis !== "kecamatan";
+  ambilEl("mode").hidden = kini?.jenis !== "ringkasan";
+  ambilEl("waktu").hidden = !["ringkasan", "kecamatan", "laut", "udara"].includes(kini?.jenis ?? "");
   if (peta && gayaSiap) sorotKecamatan(peta, kini?.jenis === "kecamatan" ? kini.kode : "");
+  terapkanLapisan();
   if (!kini) {
     aturPosisi("tutup");
     tampilkan();
@@ -251,6 +325,15 @@ function bukaLembar(letak?: [number, number]): void {
       const tengah = (nilai: number[]) => (Math.min(...nilai) + Math.max(...nilai)) / 2;
       if (kena.length) arahkanKe([tengah(kena.map((k) => k.lon)), tengah(kena.map((k) => k.lat))], 9);
     }
+  }
+  if (kini.jenis === "laut" || kini.jenis === "udara") {
+    const t = (kini.jenis === "laut" ? TITIK_LAUT : TITIK_UDARA).find((d) => d.id === kini.id);
+    if (t) arahkanKe([t.lon, t.lat], 9.5);
+  }
+  if (kini.jenis === "rinjani") arahkanKe(KAWAH_BARUJARI, 11);
+  if (kini.jenis === "panas") {
+    const p = keadaan.panas?.data.find((d) => kunciPanas(d) === kini.kunci);
+    if (p) arahkanKe([p.bujur, p.lintang], 11);
   }
   if (kini.jenis === "gempa") {
     const g = gempaDekat().find((d) => kunciGempa(d) === kini.kunci);
@@ -298,10 +381,7 @@ async function bukaAlat(jenis: "cari" | "atur"): Promise<void> {
     siapDalamMs: () => siapDalamMs,
     gantiTema: tampilkan,
     gantiKualitas: () => pakaiTingkat(setelan.kualitas === "otomatis" ? tingkatAwal(bacaPerangkat()) : setelan.kualitas),
-    gantiLapisan: () => {
-      if (peta && gayaSiap) for (const nama of Object.keys(NAMA_LAPISAN) as NamaLapisan[]) tampilkanLapisan(peta, nama, setelan.lapisan[nama]);
-      void perbaruiHujan();
-    },
+    gantiLapisan: terapkanLapisan,
     gerakkan: (ke) => {
       if (!peta) return;
       kameraSebelum = null;
@@ -340,8 +420,21 @@ function perbaruiPeringatanAktif(): void {
   tombolPeringatan.onclick = () => pilih({ jenis: "peringatan", id: p.id });
 }
 
-let gempaTerlihat: string | null = null;
 const GEMPA_BARU_MS = 60 * 60 * 1000;
+const GEMPA_KUAT = 5;
+const GEMPA_DEKAT_KM = 150;
+// Lapisan gempa hanya menyala di mode Bencana, jadi gempa baru diberitahukan lewat tombol di semua mode.
+function perbaruiGempaBaru(): void {
+  const g = gempaDekat().find((d) => Date.now() - Date.parse(d.waktu) < GEMPA_BARU_MS && (d.magnitudo >= GEMPA_KUAT || d.jarakKm <= GEMPA_DEKAT_KM));
+  tombolGempa.hidden = !g;
+  if (!g) return;
+  const teks = document.createElement("span");
+  teks.textContent = `Gempa M${g.magnitudo.toLocaleString("id-ID")} pukul ${jamWita(new Date(g.waktu))}, ${g.jarakKm.toLocaleString("id-ID")} km dari Lombok`;
+  tombolGempa.replaceChildren(ikon("gempa", "ikon bahaya"), teks);
+  tombolGempa.onclick = () => pilih({ jenis: "gempa", kunci: kunciGempa(g) });
+}
+
+let gempaTerlihat: string | null = null;
 function perhatikanGempaBaru(): void {
   const g = gempaDekat()[0];
   if (!g || !peta || !gayaSiap || kunciGempa(g) === gempaTerlihat) return;
@@ -352,6 +445,7 @@ function perhatikanGempaBaru(): void {
 function saatDataBerubah(): void {
   versiData++;
   perbaruiPeringatanAktif();
+  perbaruiGempaBaru();
   jadwalkan();
   perhatikanGempaBaru();
 }
@@ -367,8 +461,8 @@ function mulaiPeta(): void {
 
   aktif.on("style.load", () => {
     pasangLapisan(aktif);
-    for (const nama of Object.keys(NAMA_LAPISAN) as NamaLapisan[]) tampilkanLapisan(aktif, nama, setelan.lapisan[nama]);
     gayaSiap = true;
+    terapkanLapisan();
     pakaiTingkat(tingkat);
     tampilkan();
     perhatikanGempaBaru();
@@ -377,7 +471,7 @@ function mulaiPeta(): void {
   aktif.once("idle", () => {
     siapDalamMs = performance.now();
     if (!ubinGagal) pesan.hidden = true;
-    void perbaruiHujan();
+    terapkanLapisan();
   });
 
   jagaUbin(aktif, (sumber) => {
@@ -403,16 +497,25 @@ function mulaiPeta(): void {
 
   aktif.on("click", (e) => {
     if (!gayaSiap) return;
-    const kena = (lapisan: string[]) => aktif.queryRenderedFeatures(e.point, { layers: lapisan })[0]?.properties;
-    const gempa = setelan.lapisan.gempa && kena(["gempa", "gempa-nama"]);
-    if (gempa) return pilih({ jenis: "gempa", kunci: String(gempa.kunci) });
-    const kecamatan = (setelan.lapisan.cuaca && kena(["cuaca"])) || kena(["kecamatan-isi"]);
-    if (kecamatan) return pilih({ jenis: "kecamatan", kode: String(kecamatan.kode) });
+    const { x, y } = e.point;
+    // Dilebarkan 10px ke tiap sisi, supaya ikon 24px menjadi sasaran sentuh 44px.
+    const titik = aktif.queryRenderedFeatures([[x - 10, y - 10], [x + 10, y + 10]], { layers: ["gempa", "gempa-nama", "panas", "rinjani", "laut"] })[0];
+    if (titik) {
+      const { kunci, id } = titik.properties as { kunci: string; id: string };
+      if (titik.layer.id === "rinjani") return pilih({ jenis: "rinjani" });
+      if (titik.layer.id === "laut") return pilih({ jenis: "laut", id });
+      return pilih({ jenis: titik.layer.id === "panas" ? "panas" : "gempa", kunci });
+    }
+    const wilayah = aktif.queryRenderedFeatures(e.point, { layers: ["udara", "cuaca", "kecamatan-isi"] })[0];
+    if (wilayah?.layer.id === "udara") return pilih({ jenis: "udara", id: String(wilayah.properties.id) });
+    if (wilayah) return pilih({ jenis: "kecamatan", kode: String(wilayah.properties.kode) });
     void kecamatanDi([e.lngLat.lng, e.lngLat.lat]).then((kode) => kode && pilih({ jenis: "kecamatan", kode }));
   });
   aktif.on("movestart", (e) => {
     if ("originalEvent" in e && e.originalEvent) kameraSebelum = null;
   });
+  // MapLibre tidak menyertakan originalEvent untuk zoom lewat roda tetikus.
+  aktif.on("wheel", () => (kameraSebelum = null));
   aktif.on("moveend", () => void perbaruiHujan());
 }
 
@@ -423,6 +526,7 @@ function aturDetak(): void {
   const perbarui = () => {
     if (mengikutiSekarang) waktu = new Date();
     perbaruiPeringatanAktif();
+    perbaruiGempaBaru();
     jadwalkan();
   };
   perbarui();
@@ -431,6 +535,8 @@ function aturDetak(): void {
 
 penggeser.addEventListener("input", () => {
   mengikutiSekarang = false;
+  jamDipindah = false;
+  tandaiMode();
   waktu = padaMenitWita(waktu, Number(penggeser.value));
   jadwalkan();
 });
@@ -462,13 +568,24 @@ const kabarkanKoneksi = () => {
 addEventListener("online", () => {
   kabarkanKoneksi();
   if (!peta || !gayaSiap || (siapDalamMs !== null && !ubinGagal)) return;
-  for (const [id, sumber] of Object.entries(peta.getStyle().sources)) if (sumber.type !== "geojson") peta.refreshTiles(id);
+  for (const [id, sumber] of Object.entries(peta.getStyle().sources)) if (sumber.type !== "geojson" && sumber.type !== "image") peta.refreshTiles(id);
   if (siapDalamMs === null) tampilkanPesan("Koneksi kembali, mengambil citra satelit dan medan Lombok", false);
 });
 addEventListener("offline", kabarkanKoneksi);
 new ResizeObserver(([atas]) => document.documentElement.style.setProperty("--dasar-atas", `${Math.ceil(atas!.target.getBoundingClientRect().bottom)}px`)).observe(ambilEl("atas"));
 
-saatMemilih(pilih);
+aksi.pilih = pilih;
+aksi.putarAwan = putarAwan;
+aksi.nyalakan = (nama) => {
+  setelan.lapisan[nama] = true;
+  simpanSetelan();
+  terapkanLapisan();
+  tampilkan();
+};
+for (const nama of Object.keys(NAMA_MODE) as NamaMode[]) tombolMode.set(nama, h("button", { type: "button", click: () => pakaiMode(nama) }, NAMA_MODE[nama]));
+ambilEl("pilih-mode").append(...tombolMode.values());
+if (setelan.mode === "malam") pindahKeMalam();
+tandaiMode();
 siapkanLembar(tutupSemua);
 aturPosisi("tutup");
 mulaiPeta();

@@ -1,20 +1,24 @@
 import type { NamaLapisan } from "./lapisan";
 import type { PilihanKualitas } from "./kualitas";
+import { lapisanUntuk, type NamaMode } from "./mode";
 
 export type Tema = "otomatis" | "terang" | "gelap";
 export interface Setelan {
   tema: Tema;
   kualitas: PilihanKualitas;
+  mode: NamaMode;
   lapisan: Record<NamaLapisan, boolean>;
 }
 
 const KUNCI = "garis-rinjani";
-const AWAL: Setelan = { tema: "otomatis", kualitas: "otomatis", lapisan: { cuaca: true, gempa: true, peringatan: true } };
+const AWAL: Setelan = { tema: "otomatis", kualitas: "otomatis", mode: "harian", lapisan: lapisanUntuk("harian") };
 
 function baca(): Setelan {
   try {
     const isi = JSON.parse(localStorage.getItem(KUNCI) ?? "{}") as Partial<Setelan>;
-    return { ...AWAL, ...isi, lapisan: { ...AWAL.lapisan, ...isi.lapisan } };
+    const mode = isi.mode ?? AWAL.mode;
+    // Setelan dari sebelum ada mode menyalakan semua lapisan, jadi yang dipakai pilihan bawaan modenya.
+    return { ...AWAL, ...isi, mode, lapisan: { ...lapisanUntuk(mode), ...(isi.mode && isi.lapisan) } };
   } catch {
     return structuredClone(AWAL);
   }

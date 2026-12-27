@@ -1,52 +1,33 @@
 import { KECAMATAN } from "../bersama/bmkg";
 import type { Gempa, Kecamatan, Langkah, Peringatan } from "../bersama/tipe";
-import { JARAK_DEKAT_KM, gempaDekat, keadaan, kunciGempa, langkahPada, lengkapiPrakiraan, peringatanPada, statusData, type Jenis } from "./data";
+import { bagian, baris, barisStatus, belumAda, dicek, duaBaris, koma, lencana, penafian, tautan, tombolBaris, type Pilihan } from "./bagian";
+import { JARAK_DEKAT_KM, gempaDekat, keadaan, kunciGempa, kunciPanas, langkahPada, lautPada, lengkapiPrakiraan, panasPada, peringatanPada } from "./data";
 import { ambilEl, h } from "./dom";
 import { ikon, ikonCuaca, kodeHujan } from "./ikon";
+import { keadaanAwan, keadaanCahaya, statusAwan } from "./keadaan-citra";
+import type { NamaLapisan } from "./lapisan";
 import { posisiMatahari } from "./matahari";
+import { LAPISAN_MODE } from "./mode";
+import {
+  bacaanOmbak, barisLingkunganKecamatan, isiAwan, isiCahaya, isiLaut, isiLautRingkas, isiPanas, isiPanasRingkas, isiRinjani, isiRinjaniRingkas, isiUdara, isiUdaraRingkas,
+  kalimatAngin, kepalaLaut, kepalaPanas, kepalaRinjani, kepalaUdara, titikLautUntuk,
+} from "./panel-lingkungan";
+import { setelan } from "./setelan";
+import { TITIK_LAUT } from "../bersama/lingkungan";
 import { jamWita, kapanWita, sehariWita, tanggalWita } from "./waktu";
 
-export type Pilihan =
-  | { jenis: "ringkasan" | "cari" | "atur" }
-  | { jenis: "kecamatan"; kode: string }
-  | { jenis: "gempa"; kunci: string }
-  | { jenis: "peringatan"; id: string };
+export type { Pilihan } from "./bagian";
 
 const HALAMAN_PERINGATAN = "https://www.bmkg.go.id/peringatan-dini/curah-hujan/nowcasting/52";
 const HALAMAN_GEMPA = "https://www.bmkg.go.id/gempabumi/gempabumi-dirasakan";
 const KEPARAHAN: Record<string, string> = { Minor: "ringan", Moderate: "sedang", Severe: "berat", Extreme: "sangat berat" };
 const ARAH: Record<string, string> = { N: "utara", NE: "timur laut", E: "timur", SE: "tenggara", S: "selatan", SW: "barat daya", W: "barat", NW: "barat laut" };
-const NAMA_JENIS: Record<Jenis, string> = { prakiraan: "Prakiraan cuaca", peringatan: "Peringatan dini", gempa: "Gempa" };
 
 export const cariKecamatan = (kode: string) => KECAMATAN.find((k) => k.kode === kode)!;
 export const namaTingkat = (p: Peringatan) => KEPARAHAN[p.keparahan] ?? "tidak disebutkan";
-const koma = (n: number) => n.toLocaleString("id-ID", { maximumFractionDigits: 1 });
 const malamPada = (ms: number) => posisiMatahari(new Date(ms)).ketinggian < -0.833;
 
 const terbuka = new Set<string>();
-let kirimPilihan: (p: Pilihan) => void = () => {};
-export const saatMemilih = (aksi: (p: Pilihan) => void) => (kirimPilihan = aksi);
-
-const bagian = (judul: string, ...isi: (Node | string | null | false)[]) => h("section", { class: "bagian" }, h("h3", {}, judul), ...isi);
-const baris = (nama: string, nilai: Node | string) => h("div", { class: "baris" }, h("dt", {}, nama), h("dd", {}, nilai));
-const tautan = (alamat: string, teks: string) => h("a", { href: alamat, target: "_blank", rel: "noopener", class: "tautan" }, teks);
-
-function tombolBaris(kunci: string, pilihan: Pilihan, ...isi: (Node | string)[]): HTMLButtonElement {
-  return h("button", { type: "button", class: "tombol-baris", "data-kunci": kunci, click: () => kirimPilihan(pilihan) }, ...isi);
-}
-
-export function lencanaStatus(jenis: Jenis): HTMLElement {
-  const sedang = keadaan.sedang.has(jenis) && !keadaan[jenis];
-  const status = statusData(jenis);
-  if (sedang) return h("span", { class: "status" }, "sedang diambil");
-  return h("span", { class: "status", "data-status": status }, ikon(status, "ikon kecil"), status);
-}
-
-function barisStatus(jenis: Jenis): HTMLElement {
-  const hasil = keadaan[jenis];
-  const kapan = hasil?.diambilPada ? `, diambil ${kapanWita(new Date(hasil.diambilPada))}` : "";
-  return baris(NAMA_JENIS[jenis], h("span", {}, lencanaStatus(jenis), kapan));
-}
 
 function kotakPeringatan(p: Peringatan): HTMLElement {
   return tombolBaris(
@@ -66,21 +47,10 @@ function barisGempa(g: Gempa): HTMLElement {
   );
 }
 
-function belumAda(jenis: Jenis, teksKosong: string): HTMLElement {
-  if (keadaan.sedang.has(jenis) && !keadaan[jenis]) return h("p", { class: "kosong" }, `Mengambil data ${NAMA_JENIS[jenis].toLowerCase()} dari BMKG`);
-  if (!keadaan[jenis]) return h("p", { class: "kosong" }, `Data ${NAMA_JENIS[jenis].toLowerCase()} gagal diambil. Dicoba lagi otomatis, atau buka situs BMKG lewat tautan di bawah.`);
-  return h("p", { class: "kosong" }, teksKosong);
-}
-
-const dicek = (jenis: Jenis) => (keadaan[jenis]?.diambilPada ? ` Dicek ${kapanWita(new Date(keadaan[jenis]!.diambilPada!))}.` : "");
-
 function barisLangkah(l: Langkah, acuan: Date): HTMLElement {
   const [t, suhu, kode, cuaca] = l;
   return h("li", { class: "langkah" }, h("span", { class: "angka" }, jamWita(new Date(t)).replace(" WITA", ""), sehariWita(new Date(t), acuan) ? null : h("span", { class: "meta" }, tanggalWita(new Date(t)))), ikon(ikonCuaca(kode, malamPada(t))), h("span", {}, cuaca || "Belum ada keterangan"), h("strong", { class: "angka" }, suhu === null ? "tidak ada" : `${suhu}°`));
 }
-
-const penafian = () =>
-  h("p", { class: "meta penafian" }, "Garis Rinjani bukan layanan peringatan resmi. Untuk keputusan keselamatan, ikuti BMKG dan BPBD setempat. ", h("a", { href: "/sumber" }, "Sumber data dan lisensi"));
 
 function isiKecamatan(k: Kecamatan, waktu: Date): Node[] {
   const l = langkahPada(k.kode, waktu);
@@ -94,10 +64,11 @@ function isiKecamatan(k: Kecamatan, waktu: Date): Node[] {
     bagian(
       "Rincian jam ini",
       l
-        ? h("dl", {}, baris("Kelembapan", l[4] === null ? "Belum ada data" : `${koma(l[4])}%`), baris("Angin", l[5] === null ? "Belum ada data" : `${koma(l[5])} km/jam${l[6] && ARAH[l[6]] ? `, dari ${ARAH[l[6]]}` : ""}`), baris("Tutupan awan", l[7] === null ? "Belum ada data" : `${koma(l[7])}%`))
+        ? h("dl", {}, baris("Suhu", l[1] === null ? "Belum ada data" : `${l[1]}°`), baris("Cuaca", l[3] || "Belum ada data"), baris("Kelembapan", l[4] === null ? "Belum ada data" : `${koma(l[4])}%`), baris("Angin", l[5] === null ? "Belum ada data" : `${koma(l[5])} km/jam${l[6] && ARAH[l[6]] ? `, dari ${ARAH[l[6]]}` : ""}`), baris("Tutupan awan", l[7] === null ? "Belum ada data" : `${koma(l[7])}%`))
         : belumAda("prakiraan", "Belum ada data prakiraan untuk jam ini."),
     ),
     ...(berikut.length ? [bagian("Prakiraan berikutnya", h("ul", { class: "daftar" }, ...berikut.map((b) => barisLangkah(b, waktu))))] : []),
+    ...barisLingkunganKecamatan(k, waktu),
     bagian("Gempa terakhir di sekitar Lombok", dekat ? barisGempa(dekat) : belumAda("gempa", `Belum ada data gempa dalam ${JARAK_DEKAT_KM} km pada daftar BMKG.${dicek("gempa")}`)),
     bagian(
       "Asal data",
@@ -108,34 +79,53 @@ function isiKecamatan(k: Kecamatan, waktu: Date): Node[] {
   ];
 }
 
-function isiRingkasan(waktu: Date): Node[] {
-  const kena = peringatanPada(waktu);
+const lipatan = (kunci: string, judul: string, isi: Node[]) => {
+  const el = h("details", { toggle: (e) => ((e.target as HTMLDetailsElement).open ? terbuka.add(kunci) : terbuka.delete(kunci)) }, h("summary", { "data-kunci": kunci }, judul), ...isi);
+  el.open = terbuka.has(kunci);
+  return el;
+};
+
+function isiGempaRingkas(): Node[] {
   const dekat = gempaDekat();
   const terbaru = keadaan.gempa?.data[0];
-  const kabupaten = [...new Set(KECAMATAN.map((k) => k.kabupaten))];
   return [
-    bagian("Peringatan dini", kena.length ? h("div", {}, ...kena.map(kotakPeringatan)) : belumAda("peringatan", `Tidak ada peringatan untuk Lombok pada daftar BMKG untuk ${kapanWita(waktu)}.${dicek("peringatan")}`)),
-    bagian(
-      "Gempa",
-      dekat.length ? h("div", {}, ...dekat.slice(0, 5).map(barisGempa)) : belumAda("gempa", `Belum ada data gempa dalam ${JARAK_DEKAT_KM} km dari Lombok pada daftar BMKG.${dicek("gempa")}`),
-      terbaru && !dekat.includes(terbaru) ? h("div", {}, h("p", { class: "meta" }, "Gempa terbaru di Indonesia"), barisGempa(terbaru)) : null,
-    ),
-    bagian(
-      "Prakiraan per kecamatan",
-      ...kabupaten.map((nama) => {
-        const isi = h(
-          "details",
-          { toggle: (e) => ((e.target as HTMLDetailsElement).open ? terbuka.add(nama) : terbuka.delete(nama)) },
-          h("summary", { "data-kunci": `kab-${nama}` }, nama),
-          ...KECAMATAN.filter((k) => k.kabupaten === nama).map((k) => {
-            const l = langkahPada(k.kode, waktu);
-            return tombolBaris(`kec-${k.kode}`, { jenis: "kecamatan", kode: k.kode }, ikon(ikonCuaca(l?.[2] ?? null, malamPada(waktu.getTime())), l ? "ikon" : "ikon tak-ada"), h("span", {}, k.nama, h("span", { class: "meta" }, l?.[3] || "Belum ada data")), h("strong", { class: "angka" }, l?.[1] == null ? "" : `${l[1]}°`));
-          }),
-        );
-        isi.open = terbuka.has(nama);
-        return isi;
+    dekat.length ? h("div", {}, ...dekat.slice(0, 5).map(barisGempa)) : belumAda("gempa", `Belum ada data gempa dalam ${JARAK_DEKAT_KM} km dari Lombok pada daftar BMKG.${dicek("gempa")}`),
+    ...(terbaru && !dekat.includes(terbaru) ? [h("div", {}, h("p", { class: "meta" }, "Gempa terbaru di Indonesia"), barisGempa(terbaru))] : []),
+    tautan(HALAMAN_GEMPA, "Lihat daftar gempa di BMKG"),
+  ];
+}
+
+const isiCuacaRingkas = (waktu: Date): Node[] =>
+  [...new Set(KECAMATAN.map((k) => k.kabupaten))].map((nama) =>
+    lipatan(
+      `kab-${nama}`,
+      nama,
+      KECAMATAN.filter((k) => k.kabupaten === nama).map((k) => {
+        const l = langkahPada(k.kode, waktu);
+        return tombolBaris(`kec-${k.kode}`, { jenis: "kecamatan", kode: k.kode }, ikon(ikonCuaca(l?.[2] ?? null, malamPada(waktu.getTime())), l ? "ikon" : "ikon tak-ada"), duaBaris(k.nama, l?.[3] || "Belum ada data"), h("strong", { class: "angka" }, l?.[1] == null ? "" : `${l[1]}°`));
       }),
     ),
+  );
+
+const TOPIK: Partial<Record<NamaLapisan, [judul: string, isi: (waktu: Date) => Node[]]>> = {
+  cuaca: ["Prakiraan per kecamatan", isiCuacaRingkas],
+  awan: ["Awan dari satelit", isiAwan],
+  laut: ["Ombak dan angin laut", isiLautRingkas],
+  udara: ["Kualitas udara", isiUdaraRingkas],
+  gempa: ["Gempa", isiGempaRingkas],
+  panas: ["Titik panas", isiPanasRingkas],
+  rinjani: ["Gunung Rinjani", isiRinjaniRingkas],
+  cahaya: ["Cahaya malam", isiCahaya],
+};
+
+function isiRingkasan(waktu: Date): Node[] {
+  const kena = peringatanPada(waktu);
+  const utama = LAPISAN_MODE[setelan.mode].filter((nama) => TOPIK[nama]);
+  const lain = (Object.keys(TOPIK) as NamaLapisan[]).filter((nama) => !utama.includes(nama));
+  return [
+    bagian("Peringatan dini", kena.length ? h("div", {}, ...kena.map(kotakPeringatan)) : belumAda("peringatan", `Tidak ada peringatan untuk Lombok pada daftar BMKG untuk ${kapanWita(waktu)}.${dicek("peringatan")}`)),
+    ...utama.map((nama) => bagian(TOPIK[nama]![0], ...TOPIK[nama]![1](waktu))),
+    bagian("Data lain", ...lain.map((nama) => lipatan(`topik-${nama}`, TOPIK[nama]![0], TOPIK[nama]![1](waktu)))),
     bagian(
       "Cara membaca Garis Rinjani",
       h("p", {}, "Bentuknya garis langit Lombok dari barat ke timur, dipakai sebagai sumbu 24 jam. Matahari atau bulan berdiri setinggi letaknya di langit."),
@@ -143,7 +133,14 @@ function isiRingkasan(waktu: Date): Node[] {
     ),
     bagian(
       "Status data",
-      h("dl", {}, barisStatus("prakiraan"), barisStatus("peringatan"), barisStatus("gempa"), baris("Arsip", keadaan.arsip?.sejak ? `merekam sejak ${kapanWita(new Date(keadaan.arsip.sejak))}` : "Belum ada data")),
+      h(
+        "dl",
+        {},
+        ...(["prakiraan", "peringatan", "gempa", "laut", "udara", "panas"] as const).map(barisStatus),
+        ...(setelan.lapisan.awan ? [baris("Awan", lencana(statusAwan(), keadaanAwan.terbaru === null && !keadaanAwan.gagal))] : []),
+        ...(keadaanCahaya.tanggal ? [baris("Cahaya malam", `data malam ${tanggalWita(new Date(`${keadaanCahaya.tanggal}T00:00:00+08:00`))}`)] : []),
+        baris("Arsip", keadaan.arsip?.sejak ? `merekam sejak ${kapanWita(new Date(keadaan.arsip.sejak))}` : "Belum ada data"),
+      ),
       tautan(HALAMAN_PERINGATAN, "Lihat peringatan dini di BMKG"),
     ),
     penafian(),
@@ -179,29 +176,66 @@ function tanpaPrakiraan(waktu: Date): string {
   return keadaan.sedang.has("prakiraan") ? "Mengambil prakiraan BMKG" : "Prakiraan BMKG gagal diambil, dicoba lagi otomatis";
 }
 
+function kepalaPeringatan(tempat: string, waktu: Date, kena: Peringatan[]): Kepala {
+  if (!keadaan.peringatan) return { tempat, judul: "Peringatan dini", bacaan: "Belum ada data", keterangan: keadaan.sedang.has("peringatan") ? "Mengambil peringatan BMKG" : "Peringatan BMKG gagal diambil, dicoba lagi otomatis" };
+  return { tempat, judul: `Peringatan dini untuk ${kapanWita(waktu)}`, bacaan: `${kena.length} peringatan`, keterangan: kena[0]?.kejadian ?? "Tidak tercantum pada daftar BMKG" };
+}
+
+function kepalaOmbakPulau(tempat: string, waktu: Date): Kepala {
+  const data = TITIK_LAUT.map((t) => ({ nama: t.nama, ombak: lautPada(t.id, waktu)?.ombak ?? null })).filter((d): d is { nama: string; ombak: number } => d.ombak !== null);
+  if (!data.length) return { tempat, judul: "Model ombak", bacaan: "Belum ada data", keterangan: keadaan.sedang.has("laut") ? "Mengambil data ombak dari Open-Meteo" : "Data ombak gagal diambil, dicoba lagi otomatis" };
+  const tertinggi = data.reduce((a, b) => (b.ombak > a.ombak ? b : a));
+  const terendah = Math.min(...data.map((d) => d.ombak));
+  return { tempat, judul: `Model ombak ${kapanWita(waktu)}`, bacaan: terendah === tertinggi.ombak ? `${koma(terendah)} m` : `${koma(terendah)} sampai ${koma(tertinggi.ombak)} m`, keterangan: `Tertinggi di ${tertinggi.nama.replace(/^./, (c) => c.toLowerCase())}` };
+}
+
+const persenAwan = (l: Langkah | null) => (l?.[7] == null ? null : Math.round(l[7]));
+
 function kepalaRingkasan(waktu: Date): Kepala {
-  const langkah = KECAMATAN.map((k) => langkahPada(k.kode, waktu)).filter((l) => l !== null);
-  const suhu = langkah.map((l) => l[1]).filter((s) => s !== null);
+  const langkah = KECAMATAN.map((k) => ({ nama: k.nama, l: langkahPada(k.kode, waktu) })).filter((d): d is { nama: string; l: Langkah } => d.l !== null);
   const tempat = "Pulau Lombok";
-  if (!suhu.length) return { tempat, judul: "Prakiraan cuaca", bacaan: "Belum ada data", keterangan: tanpaPrakiraan(waktu) };
-  const hujan = langkah.filter((l) => kodeHujan(l[2])).length;
-  const [min, maks] = [Math.min(...suhu), Math.max(...suhu)];
-  return {
-    tempat,
-    judul: `Prakiraan sekitar ${kapanWita(waktu)}`,
-    bacaan: min === maks ? `${min}°` : `${min}° sampai ${maks}°`,
-    keterangan: hujan ? `Hujan di ${hujan} dari ${langkah.length} kecamatan` : `Tanpa hujan di ${langkah.length} kecamatan yang ada datanya`,
+  if (setelan.mode === "bencana") return kepalaPeringatan(tempat, waktu, peringatanPada(waktu));
+  if (setelan.mode === "wisata") return kepalaOmbakPulau(tempat, waktu);
+  const rentang = (nilai: number[], satuan: string) => {
+    const [min, maks] = [Math.min(...nilai), Math.max(...nilai)];
+    return min === maks ? `${min}${satuan}` : `${min}${satuan} sampai ${maks}${satuan}`;
   };
+  if (setelan.mode === "malam") {
+    const awan = langkah.flatMap((d) => (persenAwan(d.l) === null ? [] : [{ nama: d.nama, n: persenAwan(d.l)! }]));
+    if (!awan.length) return { tempat, judul: "Prakiraan tutupan awan", bacaan: "Belum ada data", keterangan: tanpaPrakiraan(waktu) };
+    return { tempat, judul: `Prakiraan tutupan awan ${kapanWita(waktu)}`, bacaan: rentang(awan.map((d) => d.n), "%"), keterangan: `Paling sedikit awan di ${awan.reduce((a, b) => (b.n < a.n ? b : a)).nama}` };
+  }
+  const suhu = langkah.map((d) => d.l[1]).filter((s) => s !== null);
+  if (!suhu.length) return { tempat, judul: "Prakiraan cuaca", bacaan: "Belum ada data", keterangan: tanpaPrakiraan(waktu) };
+  const hujan = langkah.filter((d) => kodeHujan(d.l[2])).length;
+  return { tempat, judul: `Prakiraan sekitar ${kapanWita(waktu)}`, bacaan: rentang(suhu, "°"), keterangan: hujan ? `Hujan di ${hujan} dari ${langkah.length} kecamatan` : `Tanpa hujan di ${langkah.length} kecamatan yang ada datanya` };
+}
+
+function kepalaKecamatan(k: Kecamatan, waktu: Date): Kepala {
+  const tempat = `${k.nama}, ${k.kabupaten}`;
+  if (setelan.mode === "bencana") return kepalaPeringatan(tempat, waktu, peringatanPada(waktu).filter((p) => p.kecamatan.includes(k.kode)));
+  const laut = setelan.mode === "wisata" ? titikLautUntuk(k.kode) : null;
+  if (laut) {
+    const o = lautPada(laut.id, waktu);
+    return { tempat, judul: `Model ombak, ${laut.nama}`, bacaan: bacaanOmbak(o), keterangan: o ? kalimatAngin(o) : "Belum ada data untuk jam ini" };
+  }
+  const l = langkahPada(k.kode, waktu);
+  const judul = l ? `Prakiraan ${kapanWita(new Date(l[0]))}` : "Prakiraan cuaca";
+  if (setelan.mode === "malam") return { tempat, judul, bacaan: persenAwan(l) === null ? "Belum ada data" : `Awan ${persenAwan(l)}%`, keterangan: l?.[3] || tanpaPrakiraan(waktu) };
+  return { tempat, judul, bacaan: l?.[1] == null ? "Belum ada data" : `${l[1]}°`, keterangan: l?.[3] || tanpaPrakiraan(waktu) };
 }
 
 function susun(pilihan: Pilihan, waktu: Date): { kepala: Kepala; isi: () => Node[] } {
   if (pilihan.jenis === "kecamatan") {
     const k = cariKecamatan(pilihan.kode);
-    const l = langkahPada(k.kode, waktu);
-    return {
-      kepala: { tempat: `${k.nama}, ${k.kabupaten}`, judul: l ? `Prakiraan ${kapanWita(new Date(l[0]))}` : "Prakiraan cuaca", bacaan: l?.[1] == null ? "Belum ada data" : `${l[1]}°`, keterangan: l?.[3] || tanpaPrakiraan(waktu) },
-      isi: () => isiKecamatan(k, waktu),
-    };
+    return { kepala: kepalaKecamatan(k, waktu), isi: () => isiKecamatan(k, waktu) };
+  }
+  if (pilihan.jenis === "laut") return { kepala: kepalaLaut(pilihan.id, waktu), isi: () => isiLaut(pilihan.id, waktu) };
+  if (pilihan.jenis === "udara") return { kepala: kepalaUdara(pilihan.id, waktu), isi: () => isiUdara(pilihan.id, waktu) };
+  if (pilihan.jenis === "rinjani") return { kepala: kepalaRinjani(), isi: isiRinjani };
+  if (pilihan.jenis === "panas") {
+    const p = keadaan.panas?.data.find((d) => kunciPanas(d) === pilihan.kunci);
+    if (p) return { kepala: kepalaPanas(p), isi: () => isiPanas(p) };
   }
   if (pilihan.jenis === "gempa") {
     const g = keadaan.gempa?.data.find((d) => kunciGempa(d) === pilihan.kunci);
@@ -218,6 +252,9 @@ let tandaTerakhir = "";
 let gulirRingkasan = 0;
 let gambarTerakhir: Pilihan["jenis"] | null = null;
 
+// Selama diputar, jam citranya diganti langsung di tempat tanpa menyusun ulang isi lembar.
+const tandaAwan = () => (keadaanAwan.putar ? "putar" : [keadaanAwan.tampil, keadaanAwan.terbaru, keadaanAwan.sibuk, keadaanAwan.gagal, statusAwan()]);
+
 export function gambarPanel(pilihan: Pilihan, waktu: Date, versiData: number): void {
   const gulung = ambilEl("gulung-lembar");
   if (gambarTerakhir === "ringkasan") gulirRingkasan = gulung.scrollTop;
@@ -230,7 +267,7 @@ export function gambarPanel(pilihan: Pilihan, waktu: Date, versiData: number): v
   const { kepala, isi } = susun(pilihan, waktu);
   ambilEl("tempat").textContent = kepala.tempat;
   // Isi hanya disusun ulang bila ada yang berubah, supaya menggeser waktu tetap ringan.
-  const tanda = JSON.stringify([pilihan, kepala, versiData, peringatanPada(waktu).map((p) => p.id), Math.floor(waktu.getTime() / 5_400_000)]);
+  const tanda = JSON.stringify([pilihan, kepala, versiData, setelan.mode, setelan.lapisan.awan, tandaAwan(), setelan.lapisan.cahaya, keadaanCahaya, peringatanPada(waktu).map((p) => p.id), panasPada(waktu).length, Math.round(waktu.getTime() / 3_600_000)]);
   if (tanda === tandaTerakhir) return;
   const pilihanSama = tandaTerakhir.startsWith(`[${JSON.stringify(pilihan)}`);
   tandaTerakhir = tanda;

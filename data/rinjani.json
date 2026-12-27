@@ -1,0 +1,14 @@
+{
+  "level": 2,
+  "dicek": "2026-12-27",
+  "laporan": "2026-12-25",
+  "radiusKm": 1.5,
+  "anjuran": "Jangan beraktivitas atau berkemah di tubuh Gunung Barujari, di area aliran lava baru, dan dalam radius 1,5 km dari kawah Barujari. Letusan masih mungkin terjadi, jadi siapkan masker.",
+  "sumber": "https://magma.esdm.go.id/v1/gunung-api/tingkat-aktivitas",
+  "pendakian": {
+    "sampai": "2027-03-31",
+    "isi": "Balai Taman Nasional Gunung Rinjani menutup enam jalur (Senaru, Torean, Sembalun, Timbanuh, Tetebatu, dan Aik Berik) dari 1 Januari sampai 31 Maret 2027. Pendaki yang sudah masuk paling lambat turun 3 Januari.",
+    "sumber": "https://travel.detik.com/travel-news/d-8812899/mulai-1-januari-2027-semua-jalur-pendakian-gunung-rinjani-ditutup",
+    "namaSumber": "detikTravel"
+  }
+}

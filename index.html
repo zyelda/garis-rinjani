@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>Garis Rinjani, peta hidup Pulau Lombok</title>
-    <meta name="description" content="Peta 3D Pulau Lombok yang mengikuti matahari, dengan prakiraan cuaca, peringatan dini, dan gempa dari BMKG." />
+    <meta name="description" content="Peta 3D Pulau Lombok yang mengikuti matahari, dengan cuaca, peringatan dini, gempa, ombak, awan, dan status Gunung Rinjani." />
     <meta name="theme-color" content="#E9ECE7" />
     <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="icon" href="/ikon/ikon.svg" type="image/svg+xml" />
@@ -27,6 +27,7 @@
         </button>
       </nav>
       <button id="peringatan-aktif" type="button" class="peringatan-aktif" hidden></button>
+      <button id="gempa-baru" type="button" class="peringatan-aktif" hidden></button>
       <p id="luring" class="luring" role="status" hidden>Tidak ada koneksi. Yang tampil adalah data terakhir, lihat jam pengambilannya.</p>
       <div id="pesan" class="pesan" role="status">
         <p id="isi-pesan">Mengambil citra satelit dan medan Lombok</p>
@@ -47,6 +48,10 @@
           <button id="tutup-lembar" type="button" class="tombol">Tutup</button>
         </div>
         <div id="gulung-lembar" class="gulung-lembar">
+          <div id="mode" class="mode" hidden>
+            <div id="pilih-mode" class="pilih-mode" role="group" aria-label="Mode peta"></div>
+            <p id="catatan-mode" class="meta" role="status"></p>
+          </div>
           <section id="waktu" class="waktu" aria-labelledby="judul-waktu">
             <div class="baris-waktu">
               <div class="teks-waktu">
@@ -72,11 +77,11 @@
     <footer class="bawah">
       <button id="ke-sekarang" type="button" class="tombol" hidden></button>
       <details class="sumber">
-        <summary>© EOX, Mapterhorn, OpenStreetMap, BMKG</summary>
+        <summary><span><span id="catatan-citra" class="catatan-citra" hidden></span>© EOX, Mapterhorn, OpenStreetMap, BMKG, NASA</span></summary>
         <p class="meta">
           <a href="https://cloudless.eox.at">EOxCloudless</a> by <a href="https://eox.at">EOX IT Services GmbH</a> (Contains modified Copernicus Sentinel data 2024), dipotong hanya untuk Lombok.
           <a href="https://mapterhorn.com/attribution">© Mapterhorn</a>,
-          <a href="https://openfreemap.org">OpenFreeMap</a>, <a href="https://www.openmaptiles.org/">© OpenMapTiles</a>, <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>, BMKG.
+          <a href="https://openfreemap.org">OpenFreeMap</a>, <a href="https://www.openmaptiles.org/">© OpenMapTiles</a>, <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>, BMKG, <a href="https://open-meteo.com/">Open-Meteo.com</a>, NASA GIBS, NASA FIRMS, MAGMA Indonesia.
           <a href="/sumber">Sumber data dan lisensi</a>
         </p>
       </details>

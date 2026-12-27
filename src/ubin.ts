@@ -35,11 +35,6 @@ export function jagaUbin(peta: PetaMapLibre, lapor: (sumberGagal: string[]) => v
     if (catatan.tunda || jeda === undefined) return;
     pulih.set(sumber, { ke: catatan.ke + 1, tunda: window.setTimeout(() => cobaLagi(sumber), jeda) });
   };
-  addEventListener("online", () => {
-    for (const { tunda } of pulih.values()) clearTimeout(tunda);
-    pulih.clear();
-    new Set(gagal.values()).forEach(cobaLagi);
-  });
 
   peta.on("error", (kejadian) => {
     const { sourceId, tile } = kejadian as KejadianUbin;

@@ -1,24 +1,30 @@
 import { ALAMAT, ATRIBUSI_BMKG, JEDA_BMKG_MS, KECAMATAN, gabungGempa, tautanPeringatanNtb, uraiGempa, uraiPeringatan, uraiPrakiraan } from "../bersama/bmkg";
-import type { CatatanArsip, Gempa, Hasil, Langkah, Peringatan, Prakiraan, StatusData } from "../bersama/tipe";
+import { diDalam } from "../bersama/geo";
+import { ALAMAT_LINGKUNGAN, ATRIBUSI_LAUT, ATRIBUSI_UDARA, jamKe, uraiLaut, uraiUdara, waktuJamKe } from "../bersama/lingkungan";
+import type { CatatanArsip, DeretLaut, DeretUdara, Gempa, Hasil, Langkah, Peringatan, Prakiraan, StatusData, TitikPanas } from "../bersama/tipe";
 import { KECAMATAN_UTAMA } from "./nama";
+import { ZONA } from "./zona";
 
 const MENIT = 60_000;
 export const JARAK_DEKAT_KM = 500;
 export type DaftarPrakiraan = Record<string, Prakiraan>;
-export type Jenis = "gempa" | "peringatan" | "prakiraan";
+export type Jenis = "gempa" | "peringatan" | "prakiraan" | "laut" | "udara" | "panas";
 
 export interface Keadaan {
   gempa: Hasil<Gempa[]> | null;
   peringatan: Hasil<Peringatan[]> | null;
   prakiraan: Hasil<DaftarPrakiraan> | null;
+  laut: Hasil<Record<string, DeretLaut>> | null;
+  udara: Hasil<Record<string, DeretUdara>> | null;
+  panas: Hasil<TitikPanas[]> | null;
   arsip: CatatanArsip | null;
   sedang: Set<Jenis>;
 }
 
-export const keadaan: Keadaan = { gempa: null, peringatan: null, prakiraan: null, arsip: null, sedang: new Set() };
+export const keadaan: Keadaan = { gempa: null, peringatan: null, prakiraan: null, laut: null, udara: null, panas: null, arsip: null, sedang: new Set() };
 
-const BATAS_SEGAR: Record<Jenis, number> = { gempa: 10 * MENIT, peringatan: 20 * MENIT, prakiraan: 60 * MENIT };
-const ULANG: Record<Jenis, number> = { gempa: 2 * MENIT, peringatan: 5 * MENIT, prakiraan: 15 * MENIT };
+const BATAS_SEGAR: Record<Jenis, number> = { gempa: 10 * MENIT, peringatan: 20 * MENIT, prakiraan: 60 * MENIT, laut: 180 * MENIT, udara: 180 * MENIT, panas: 180 * MENIT };
+const ULANG: Record<Jenis, number> = { gempa: 2 * MENIT, peringatan: 5 * MENIT, prakiraan: 15 * MENIT, laut: 30 * MENIT, udara: 30 * MENIT, panas: 15 * MENIT };
 const BATAS_ANALISIS_MS = 30 * 60 * MENIT;
 
 // Umur dihitung ulang di sini karena jawaban bisa datang dari simpanan saat luring.
@@ -44,12 +50,12 @@ function mintaBmkg(url: string): Promise<string> {
   return hasil;
 }
 
-const langsung = <T>(data: T, berlakuPada: string | null): Hasil<T> => ({
-  sumber: "langsung dari BMKG",
+const langsung = <T>(data: T, berlakuPada: string | null, sumber = "langsung dari BMKG", atribusi = ATRIBUSI_BMKG): Hasil<T> => ({
+  sumber,
   status: "terbaru",
   diambilPada: new Date().toISOString(),
   berlakuPada,
-  atribusi: ATRIBUSI_BMKG,
+  atribusi,
   data,
 });
 
@@ -71,7 +77,13 @@ async function peringatanLangsung(): Promise<Hasil<Peringatan[]>> {
   return langsung(data, data[0]?.berlaku ?? null);
 }
 
-const LANGSUNG = { gempa: gempaLangsung, peringatan: peringatanLangsung };
+const mintaJson = (url: string) => minta(url).then((r) => r.json() as Promise<unknown>);
+const lautLangsung = async () => langsung(uraiLaut(...(await Promise.all([mintaJson(ALAMAT_LINGKUNGAN.ombak), mintaJson(ALAMAT_LINGKUNGAN.angin)]))), null, "langsung dari Open-Meteo", ATRIBUSI_LAUT);
+const udaraLangsung = async () => langsung(uraiUdara(await mintaJson(ALAMAT_LINGKUNGAN.udara)), null, "langsung dari Open-Meteo", ATRIBUSI_UDARA);
+
+const LANGSUNG: Partial<Record<Jenis, () => Promise<Hasil<unknown>>>> = { gempa: gempaLangsung, peringatan: peringatanLangsung, laut: lautLangsung, udara: udaraLangsung };
+// Open-Meteo diambil server sekali untuk semua orang. Browser hanya memintanya sendiri kalau salinan itu tidak ada atau basi.
+const perluLangsung = (jenis: Jenis) => jenis === "gempa" || jenis === "peringatan" || statusData(jenis) !== "terbaru";
 const terakhir = new Map<Jenis | "arsip", number>();
 let kabari: (jenis: Jenis | "arsip") => void = () => {};
 
@@ -90,7 +102,7 @@ async function perbarui(jenis: Jenis): Promise<void> {
     .then((r) => r.json())
     .then((hasil) => terima(jenis, hasil))
     .catch(() => {});
-  if (jenis !== "prakiraan") {
+  if (LANGSUNG[jenis] && perluLangsung(jenis)) {
     await LANGSUNG[jenis]()
       .then((hasil) => terima(jenis, hasil as never))
       .catch(() => {});
@@ -114,7 +126,7 @@ function perbaruiArsip(): void {
 export function perbaruiYangPerlu(paksa = false): void {
   if (document.hidden) return;
   const kini = Date.now();
-  for (const jenis of ["peringatan", "gempa", "prakiraan"] as const) {
+  for (const jenis of Object.keys(ULANG) as Jenis[]) {
     if (!keadaan.sedang.has(jenis) && (paksa || kini - (terakhir.get(jenis) ?? 0) >= ULANG[jenis])) void perbarui(jenis);
   }
   if (paksa || kini - (terakhir.get("arsip") ?? 0) >= 15 * MENIT) perbaruiArsip();
@@ -160,4 +172,29 @@ export const peringatanPada = (waktu: Date): Peringatan[] =>
   (keadaan.peringatan?.data ?? []).filter((p) => p.kecamatan.length > 0 && Date.parse(p.berlaku) <= waktu.getTime() && waktu.getTime() < Date.parse(p.habis));
 
 export const gempaDekat = (): Gempa[] => (keadaan.gempa?.data ?? []).filter((g) => g.jarakKm <= JARAK_DEKAT_KM);
+export interface KeadaanLaut {
+  waktu: Date;
+  ombak: number | null;
+  arahOmbak: number | null;
+  periode: number | null;
+  angin: number | null;
+  arahAngin: number | null;
+  hembusan: number | null;
+}
+export function lautPada(id: string, waktu: Date): KeadaanLaut | null {
+  const d = keadaan.laut?.data[id];
+  if (!d) return null;
+  const i = jamKe(d, waktu);
+  const ambil = (deret: (number | null)[]) => deret[i] ?? null;
+  if (ambil(d.ombak) === null && ambil(d.angin) === null) return null;
+  return { waktu: waktuJamKe(d, i), ombak: ambil(d.ombak), arahOmbak: ambil(d.arahOmbak), periode: ambil(d.periode), angin: ambil(d.angin), arahAngin: ambil(d.arahAngin), hembusan: ambil(d.hembusan) };
+}
+
+// Kotak pengambilan ikut memuat tepi Bali dan Sumbawa, jadi disaring lagi dengan zona Lombok.
+export const panasPada = (waktu: Date): TitikPanas[] =>
+  (keadaan.panas?.data ?? []).filter((p) => {
+    const umur = waktu.getTime() - Date.parse(p.waktu);
+    return umur >= 0 && umur < 24 * 60 * MENIT && diDalam([p.bujur, p.lintang], ZONA);
+  });
+export const kunciPanas = (p: TitikPanas) => `${p.waktu} ${p.satelit} ${p.bujur} ${p.lintang}`;
 export const kunciGempa = (g: Gempa) => `${g.waktu} ${g.bujur} ${g.lintang}`;

@@ -76,7 +76,8 @@ input[type="range"] {
   cursor: pointer;
 }
 
-:disabled {
+:disabled,
+[aria-disabled="true"] {
   cursor: not-allowed;
 }
 

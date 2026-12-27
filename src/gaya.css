@@ -157,11 +157,12 @@ body {
   color: var(--di-aksen);
 }
 
-.tombol:active:not(:disabled) {
+.tombol:active:not(:disabled, [aria-disabled="true"]) {
   transform: translateY(1px);
 }
 
-.tombol:disabled {
+.tombol:disabled,
+.tombol[aria-disabled="true"] {
   border-style: dashed;
   background: var(--permukaan);
   color: var(--redup);
@@ -382,6 +383,18 @@ fieldset.bagian {
   line-height: 1.35;
 }
 
+.langkah.tanpa-ikon {
+  grid-template-columns: 5.5rem minmax(0, 1fr) auto;
+}
+
+.catatan {
+  padding: 8px 0 4px;
+}
+
+.catatan + .tombol {
+  margin: 8px 0 4px;
+}
+
 .kosong {
   padding: 4px 0 8px;
 }
@@ -478,6 +491,44 @@ input[type="search"] {
   grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
   gap: 8px;
   padding-top: 8px;
+}
+
+.mode {
+  padding: 0 16px;
+}
+
+.pilih-mode {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(4.5rem, 1fr));
+}
+
+.pilih-mode button {
+  min-height: 48px;
+  padding: 0 4px;
+  border: 0;
+  border-bottom: 1px solid var(--redup);
+  background: none;
+  color: var(--tinta);
+  font: 500 1rem/1.2 Archivo, system-ui, sans-serif;
+}
+
+.pilih-mode button[aria-pressed="true"] {
+  box-shadow: inset 0 -3px var(--aksen);
+  color: var(--aksen);
+  font-weight: 650;
+}
+
+.pilih-mode button:active {
+  background: var(--garis);
+}
+
+.mode p {
+  padding-top: 8px;
+}
+
+.mode p:empty,
+.catatan:empty {
+  display: none;
 }
 
 .waktu {
@@ -670,6 +721,11 @@ input[type="search"] {
   height: 48px;
 }
 
+.catatan-citra {
+  display: block;
+  color: var(--tinta);
+}
+
 .sumber[open] summary {
   min-height: 48px;
 }
@@ -697,7 +753,7 @@ input[type="search"] {
 }
 
 @media (hover: hover) {
-  .tombol:hover:not(:disabled) {
+  .tombol:hover:not(:disabled, [aria-disabled="true"]) {
     border-color: var(--aksen);
     text-decoration: underline;
     text-underline-offset: 3px;
@@ -707,7 +763,8 @@ input[type="search"] {
   .pilihan:hover,
   .tombol-baris:hover,
   .peringatan-aktif:hover,
-  .ikon-atas button:hover {
+  .ikon-atas button:hover,
+  .pilih-mode button:hover {
     color: var(--aksen);
   }
 }

@@ -2,6 +2,7 @@ import type { Map as PetaMapLibre } from "maplibre-gl";
 import { ambilEl, h } from "./dom";
 import { PencatatBingkai, ringkas } from "./fps";
 import { ATURAN, type PilihanKualitas, type Tingkat } from "./kualitas";
+import { catatanLapisan } from "./mode";
 import { NAMA_LAPISAN } from "./nama";
 import { kameraPulau } from "./peta";
 import { setelan, simpanSetelan, type Tema } from "./setelan";
@@ -112,6 +113,7 @@ export function bukaAtur(aksi: AksiAtur): void {
     ["sedang", "Sedang, 3D"],
     ["ringan", "Ringan, 2D"],
   ];
+  const padat = h("p", { class: "meta catatan", role: "status" }, catatanLapisan(setelan.lapisan));
   ambilEl("isi-lembar").replaceChildren(
     h(
       "fieldset",
@@ -125,11 +127,13 @@ export function bukaAtur(aksi: AksiAtur): void {
             setelan.lapisan[nama] = (e.target as HTMLInputElement).checked;
             simpanSetelan();
             aksi.gantiLapisan();
+            padat.textContent = catatanLapisan(setelan.lapisan);
           },
         });
         kotak.checked = setelan.lapisan[nama];
         return h("label", { class: "pilihan" }, kotak, h("span", {}, NAMA_LAPISAN[nama]));
       }),
+      padat,
     ),
     pilihanRadio<Tema>("tema", "Tema", setelan.tema, [["otomatis", "Otomatis, mengikuti matahari di Lombok"], ["terang", "Terang"], ["gelap", "Gelap"]], (n) => {
       setelan.tema = n;
