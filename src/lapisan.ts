@@ -8,6 +8,7 @@ import { KECAMATAN_UTAMA } from "./nama";
 import { gempaDekat, keadaan, kunciGempa, kunciPanas, langkahPada, lautPada, panasPada, peringatanPada } from "./data";
 import { IKON, ikonCuaca, type NamaIkon } from "./ikon";
 import { KAWAH_BARUJARI, RINJANI, levelRinjani, lingkaran, rinjaniBasi } from "./rinjani";
+import { bidangLombok } from "./zona";
 
 export type NamaLapisan = "cuaca" | "awan" | "laut" | "udara" | "gempa" | "peringatan" | "panas" | "rinjani" | "cahaya" | "lalin" | "berita" | "pesawat" | "genangan";
 const ISI_LAPISAN: Record<NamaLapisan, string[]> = {
@@ -175,7 +176,7 @@ export function isiLapisan(peta: PetaMapLibre, waktu: Date, malam: boolean): voi
   isi(
     peta,
     "peringatan",
-    peringatanPada(waktu).map((p) => ({ type: "Feature", properties: { id: p.id }, geometry: { type: "MultiPolygon", coordinates: p.poligon.map((c) => [c]) } })),
+    peringatanPada(waktu).map((p) => ({ type: "Feature", properties: { id: p.id }, geometry: { type: "MultiPolygon", coordinates: bidangLombok(p.poligon).map((c) => [c]) } })),
   );
   isi(
     peta,

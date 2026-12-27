@@ -7,6 +7,9 @@ export const ZONA = isiZona as Titik[];
 const [bujur, lintang] = [ZONA.map((t) => t[0]), ZONA.map((t) => t[1])];
 export const BATAS_ZONA: [number, number, number, number] = [Math.min(...bujur), Math.min(...lintang), Math.max(...bujur), Math.max(...lintang)];
 
+// Peringatan BMKG mencakup seluruh NTB, sedangkan yang digambar hanya bidang di Lombok.
+export const bidangLombok = (bidang: Titik[][]) => bidang.filter((b) => b.some((t) => t[0] >= BATAS_ZONA[0] && t[0] <= BATAS_ZONA[2] && diDalam(t, ZONA)));
+
 // Zoom citra yang disimpan di situs sendiri oleh scripts/siapkan-citra.mjs. Di luar rentang ini ubinnya dari EOX.
 export const UBIN_SENDIRI = { min: 7, maks: 12 };
 

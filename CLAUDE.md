@@ -73,4 +73,5 @@ Mode antislop: DURING. Setelah Fase 4: AFTER.
 - Tes layar mematikan service worker, karena permintaan lewat service worker tidak melewati data contoh. Hanya `luring.spec.ts` yang menyalakannya.
 - Nama wadah dan bentuk kunci di `luring.ts` dan `sw.js` harus sama. Ubin TomTom tidak boleh ikut tersimpan.
 - Potensi genangan bukan peringatan: tanpa warna kuning, jingga, merah, dan tanpa bilah di atas peta.
+- Satu peringatan BMKG berisi bidang untuk seluruh NTB. Gambar lewat `bidangLombok`, supaya Sumbawa tidak ikut tampil.
 - Cloudflare mengalihkan `/sumber.html` ke `/sumber`. Tautan dan service worker harus memakai `/sumber`.

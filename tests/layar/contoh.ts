@@ -39,7 +39,7 @@ export const peringatan: Peringatan[] = [
     uraian: "Uraian contoh untuk tes.",
     tautan: "https://www.bmkg.go.id/alerts/contoh",
     kecamatan: ["52.71.02", "52.71.01", "52.01.14"],
-    poligon: [[[116.05, -8.45], [116.2, -8.45], [116.2, -8.65], [116.05, -8.65], [116.05, -8.45]]],
+    poligon: [[[116.05, -8.45], [116.2, -8.45], [116.2, -8.65], [116.05, -8.65], [116.05, -8.45]], [[116.8, -8.6], [117.1, -8.6], [117.1, -8.9], [116.8, -8.9], [116.8, -8.6]]],
   },
 ];
 export const gempa: Gempa[] = [

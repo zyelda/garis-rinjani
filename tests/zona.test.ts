@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import kecamatan from "../bersama/kecamatan.json";
 import { diDalam } from "../bersama/geo";
 import { cahayaUntuk, warnaLaut } from "../src/matahari";
-import { BATAS_ZONA, UBIN_SENDIRI, ZONA, letakUbin } from "../src/zona";
+import { BATAS_ZONA, UBIN_SENDIRI, ZONA, bidangLombok, letakUbin } from "../src/zona";
 
 const ubin = (lon: number, lat: number, z: number) => {
   const r = (lat * Math.PI) / 180;
@@ -17,6 +17,12 @@ describe("zona Lombok", () => {
     for (const [nama, letak] of Object.entries(gili)) expect(diDalam(letak as [number, number], ZONA), nama).toBe(true);
     const tetangga = { "Nusa Penida": [115.54, -8.73], Amed: [115.66, -8.34], "Poto Tano": [116.8, -8.53], Benete: [116.75, -8.9] };
     for (const [nama, letak] of Object.entries(tetangga)) expect(diDalam(letak as [number, number], ZONA), nama).toBe(false);
+  });
+  it("membuang bidang peringatan di pulau tetangga", () => {
+    const kotak = ([x, y]: [number, number]): [number, number][] => [[x, y], [x + 0.02, y], [x + 0.02, y + 0.02], [x, y]];
+    const lombok = kecamatan.map((k) => kotak([k.lon, k.lat]));
+    const sumbawa = ([[116.8, -8.53], [116.75, -8.92], [117.4, -8.5], [115.54, -8.73]] as [number, number][]).map(kotak);
+    expect(bidangLombok([...lombok, ...sumbawa])).toEqual(lombok);
   });
   it("membedakan ubin di dalam, di tepi, dan di luar", () => {
     expect(letakUbin("citra", ...ubin(116.457, -8.411, 12))).toBe("dalam");
