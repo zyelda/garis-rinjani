@@ -1,6 +1,9 @@
 import type { Page } from "@playwright/test";
-import { readFileSync } from "node:fs";
-import type { Gempa, Hasil, Langkah, Peringatan, Prakiraan } from "../../bersama/tipe";
+import { createHash } from "node:crypto";
+import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+import { deflateSync } from "node:zlib";
+import { TITIK_LAUT, TITIK_UDARA } from "../../bersama/lingkungan";
+import type { DeretLaut, DeretUdara, Gempa, Hasil, Langkah, Peringatan, Prakiraan, TitikPanas } from "../../bersama/tipe";
 
 // Data contoh, hanya untuk tes. Waktu dikunci supaya hasilnya sama kapan pun dijalankan.
 export const KINI = new Date("2026-12-27T04:30:00Z");
@@ -43,19 +46,107 @@ export const gempa: Gempa[] = [
 ];
 const arsip = { sejak: lalu(390), gempa: 2, peringatan: 1, prakiraan: 1080, slotHariIni: Array.from({ length: 26 }, (_, i) => Date.parse("2026-12-26T22:00:00Z") + i * JAM / 4) };
 
-export type Isi = Partial<Record<"gempa" | "peringatan" | "prakiraan" | "arsip", unknown>>;
-export const LENGKAP: Isi = { gempa: hasil(gempa), peringatan: hasil(peringatan), prakiraan: hasil(prakiraan), arsip };
-export const KOSONG: Isi = { gempa: hasil([]), peringatan: hasil([]), prakiraan: hasil({}), arsip: { sejak: null, gempa: 0, peringatan: 0, prakiraan: 0, slotHariIni: [] } };
-export const LAMA: Isi = { gempa: hasil(gempa, 180), peringatan: hasil(peringatan, 180), prakiraan: hasil(prakiraan, 180), arsip };
 
-export async function pasangContoh(halaman: Page, isi: Isi | "gagal", bmkg: "kosong" | "gagal" = "kosong"): Promise<void> {
+const deret = (n: number, isi: (ke: number) => number) => Array.from({ length: n }, (_, i) => isi(i));
+export const laut = Object.fromEntries(
+  TITIK_LAUT.map((t, i): [string, DeretLaut] => [
+    t.id,
+    { mulai: Date.parse("2026-12-26T00:00:00Z"), ombak: deret(96, () => 0.5 + i * 0.3), arahOmbak: deret(96, () => 200), periode: deret(96, () => 9), angin: deret(96, () => 12 + i), arahAngin: deret(96, () => 270), hembusan: deret(96, () => 22) },
+  ]),
+);
+export const udara = Object.fromEntries(TITIK_UDARA.map((t, i): [string, DeretUdara] => [t.id, { mulai: Date.parse("2026-12-25T00:00:00Z"), pm25: deret(120, () => 8 + i * 12) }]));
+// Letaknya di tengah peta saat seluruh pulau tampak, supaya ikonnya bisa diketuk oleh tes.
+export const panas: TitikPanas[] = [
+  { waktu: lalu(300), bujur: 116.28, lintang: -8.585, satelit: "NOAA-21", keyakinan: "sedang", dayaMw: 5.4 },
+  { waktu: lalu(320), bujur: 117.4, lintang: -8.6, satelit: "NOAA-20", keyakinan: "tinggi", dayaMw: 9 },
+];
+
+export type Isi = Partial<Record<"gempa" | "peringatan" | "prakiraan" | "laut" | "udara" | "panas" | "arsip", unknown>>;
+export const LENGKAP: Isi = { gempa: hasil(gempa), peringatan: hasil(peringatan), prakiraan: hasil(prakiraan), laut: hasil(laut), udara: hasil(udara), panas: hasil(panas), arsip };
+export const KOSONG: Isi = { gempa: hasil([]), peringatan: hasil([]), prakiraan: hasil({}), laut: hasil({}), udara: hasil({}), panas: hasil([]), arsip: { sejak: null, gempa: 0, peringatan: 0, prakiraan: 0, slotHariIni: [] } };
+export const LAMA: Isi = { gempa: hasil(gempa, 180), peringatan: hasil(peringatan, 180), prakiraan: hasil(prakiraan, 180), laut: hasil(laut, 240), udara: hasil(udara, 240), panas: hasil(panas, 240), arsip };
+
+const crc = (isi: Buffer) => {
+  let c = ~0;
+  for (const b of isi) {
+    c ^= b;
+    for (let k = 0; k < 8; k++) c = (c >>> 1) ^ (c & 1 ? 0xedb88320 : 0);
+  }
+  return ~c >>> 0;
+};
+function png(lebar: number, tinggi: number, warna: (x: number, y: number) => [number, number, number, number]): Buffer {
+  const baris = Buffer.alloc((lebar * 4 + 1) * tinggi);
+  for (let y = 0; y < tinggi; y++) for (let x = 0; x < lebar; x++) baris.set(warna(x, y), y * (lebar * 4 + 1) + 1 + x * 4);
+  const potong = (nama: string, isi: Buffer) => {
+    const badan = Buffer.concat([Buffer.from(nama), isi]);
+    const [panjang, periksa] = [Buffer.alloc(4), Buffer.alloc(4)];
+    panjang.writeUInt32BE(isi.length);
+    periksa.writeUInt32BE(crc(badan));
+    return Buffer.concat([panjang, badan, periksa]);
+  };
+  const kepala = Buffer.alloc(13);
+  kepala.writeUInt32BE(lebar, 0);
+  kepala.writeUInt32BE(tinggi, 4);
+  kepala.set([8, 6, 0, 0, 0], 8);
+  return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), potong("IHDR", kepala), potong("IDAT", deflateSync(baris)), potong("IEND", Buffer.alloc(0))]);
+}
+const abu = (n: number): [number, number, number, number] => [n, n, n, 255];
+// Satu gumpalan awan yang bergeser ke timur mengikuti jamnya, dan gambar tanpa isi seperti yang sesekali dikirim NASA.
+const awanContoh = (jam: number) => png(218, 184, (x, y) => (Math.hypot(x - 90 - jam, y - 80) < 24 ? [0, 0, 115, 255] : abu(110)));
+const TANPA_ISI = png(218, 184, () => [0, 0, 0, 0]);
+const CAHAYA = png(256, 256, (x, y) => abu(90 + ((x + y) % 120)));
+const GELAP = png(256, 256, () => abu(4));
+
+export interface Nasa {
+  awanKosong?: string[];
+  malamGelap?: string[];
+}
+export async function pasangNasa(halaman: Page, { awanKosong = [], malamGelap = [] }: Nasa = {}): Promise<void> {
+  await halaman.route("https://gibs.earthdata.nasa.gov/**", (rute) => {
+    const alamat = decodeURIComponent(rute.request().url());
+    const headers = { "access-control-allow-origin": "*" };
+    if (alamat.endsWith(".xml")) {
+      const domain = alamat.includes("Himawari") ? "2026-12-26/2026-12-27T02:30:00Z/PT10M,2026-12-27T02:50:00Z/2026-12-27T04:00:00Z/PT10M" : "2026-12-10/2026-12-25/P1D";
+      return rute.fulfill({ headers, contentType: "text/xml", body: `<Domains><Domain>${domain}</Domain></Domains>` });
+    }
+    const jam = alamat.match(/TIME=\d{4}-\d\d-\d\dT(\d\d):(\d\d)/);
+    const isi = jam ? (awanKosong.includes(`${jam[1]}:${jam[2]}`) ? TANPA_ISI : awanContoh(Number(jam[1]) * 6 + Number(jam[2]) / 10)) : malamGelap.some((t) => alamat.includes(t)) ? GELAP : CAHAYA;
+    return rute.fulfill({ headers, contentType: "image/png", body: isi });
+  });
+}
+
+const SIMPANAN_UBIN = "laporan/ubin";
+// Ubin asli diunduh sekali lalu dipakai ulang, supaya puluhan tes tidak membebani penyedia peta yang gratis.
+export async function pasangUbin(halaman: Page): Promise<void> {
+  mkdirSync(SIMPANAN_UBIN, { recursive: true });
+  await halaman.route(/^https:\/\/tiles\.(maps\.eox\.at|mapterhorn\.com|openfreemap\.org)\//, async (rute) => {
+    const berkas = `${SIMPANAN_UBIN}/${createHash("sha1").update(rute.request().url()).digest("hex")}`;
+    if (!existsSync(berkas)) {
+      const respons = await rute.fetch({ timeout: 20_000 }).catch(() => null);
+      // Halaman yang ditutup di tengah unduhan membuat isinya tidak bisa dibaca lagi.
+      const isi = respons?.ok() ? await respons.body().catch(() => null) : null;
+      if (!isi) return rute.abort().catch(() => {});
+      const sementara = `${berkas}.${process.pid}`;
+      writeFileSync(sementara, JSON.stringify({ jenis: respons!.headers()["content-type"] ?? "", isi: isi.toString("base64") }));
+      renameSync(sementara, berkas);
+    }
+    const { jenis, isi } = JSON.parse(readFileSync(berkas, "utf8")) as { jenis: string; isi: string };
+    return rute.fulfill({ headers: { "access-control-allow-origin": "*" }, contentType: jenis, body: Buffer.from(isi, "base64") });
+  });
+}
+
+export async function pasangContoh(halaman: Page, isi: Isi | "gagal", luar: "kosong" | "gagal" = "kosong"): Promise<void> {
   await halaman.clock.setFixedTime(KINI);
+  await pasangUbin(halaman);
   await halaman.route("**/api/*", (rute) => {
     const nama = new URL(rute.request().url()).pathname.split("/").pop() as keyof Isi;
     return isi === "gagal" ? rute.abort() : rute.fulfill({ json: isi[nama] });
   });
   await halaman.route("https://www.bmkg.go.id/**", (rute) => {
-    if (bmkg === "gagal") return rute.abort();
+    if (luar === "gagal") return rute.abort();
     return rute.fulfill({ headers: { "access-control-allow-origin": "*" }, body: rute.request().url().includes("alerts") ? "<rss></rss>" : "{}" });
   });
+  await halaman.route("https://*.open-meteo.com/**", (rute) => rute.abort());
+  if (luar === "gagal") await halaman.route("https://gibs.earthdata.nasa.gov/**", (rute) => rute.abort());
+  else await pasangNasa(halaman);
 }
