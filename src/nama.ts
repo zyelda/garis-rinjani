@@ -11,6 +11,9 @@ export const NAMA_LAPISAN: Record<NamaLapisan, string> = {
   panas: "Titik panas",
   rinjani: "Status Gunung Rinjani",
   cahaya: "Cahaya malam",
+  lalin: "Lalu lintas",
+  berita: "Berita per lokasi",
+  pesawat: "Pesawat dan Bandara Lombok",
 };
 
 export const NAMA_MODE: Record<NamaMode, string> = { harian: "Harian", bencana: "Bencana", wisata: "Wisata", malam: "Malam" };

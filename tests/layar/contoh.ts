@@ -3,7 +3,8 @@ import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { deflateSync } from "node:zlib";
 import { TITIK_LAUT, TITIK_UDARA } from "../../bersama/lingkungan";
-import type { DeretLaut, DeretUdara, Gempa, Hasil, Langkah, Peringatan, Prakiraan, TitikPanas } from "../../bersama/tipe";
+import type { Berita, DeretLaut, DeretUdara, Gempa, Hasil, Langkah, LokasiBerita, Penerbangan, Peringatan, Pesawat, Prakiraan, RingkasLalin, TitikPanas } from "../../bersama/tipe";
+import { ubinContoh } from "../ubin-contoh";
 
 // Data contoh, hanya untuk tes. Waktu dikunci supaya hasilnya sama kapan pun dijalankan.
 export const KINI = new Date("2026-12-27T04:30:00Z");
@@ -61,10 +62,54 @@ export const panas: TitikPanas[] = [
   { waktu: lalu(320), bujur: 117.4, lintang: -8.6, satelit: "NOAA-20", keyakinan: "tinggi", dayaMw: 9 },
 ];
 
-export type Isi = Partial<Record<"gempa" | "peringatan" | "prakiraan" | "laut" | "udara" | "panas" | "arsip", unknown>>;
-export const LENGKAP: Isi = { gempa: hasil(gempa), peringatan: hasil(peringatan), prakiraan: hasil(prakiraan), laut: hasil(laut), udara: hasil(udara), panas: hasil(panas), arsip };
-export const KOSONG: Isi = { gempa: hasil([]), peringatan: hasil([]), prakiraan: hasil({}), laut: hasil({}), udara: hasil({}), panas: hasil([]), arsip: { sejak: null, gempa: 0, peringatan: 0, prakiraan: 0, slotHariIni: [] } };
-export const LAMA: Isi = { gempa: hasil(gempa, 180), peringatan: hasil(peringatan, 180), prakiraan: hasil(prakiraan, 180), laut: hasil(laut, 240), udara: hasil(udara, 240), panas: hasil(panas, 240), arsip };
+const KOPANG: LokasiBerita = { id: "52.02.09", nama: "Kopang", tingkat: "kecamatan", kode: "52.02.09", lon: 116.3615, lat: -8.607 };
+const LOTIM: LokasiBerita = { id: "lombok-timur", nama: "Lombok Timur", tingkat: "kabupaten", kode: null, lon: 116.54, lat: -8.55 };
+const SEKOTONG: LokasiBerita = { id: "52.01.07", nama: "Sekotong", tingkat: "kecamatan", kode: "52.01.07", lon: 115.9732, lat: -8.8038 };
+const satuBerita = (nomor: number, menit: number, isi: Partial<Berita> = {}): Berita => ({ judul: `Contoh berita ${nomor} untuk tes`, media: "ANTARA NTB", waktu: lalu(menit), tautan: `https://contoh.test/berita-${nomor}`, lokasi: null, dilindungi: false, lain: [], ...isi });
+export const berita: Berita[] = [
+  satuBerita(1, 10, { lokasi: KOPANG, lain: [{ media: "Radar Lombok", tautan: "https://contoh.test/radar-1" }] }),
+  satuBerita(2, 60, { lokasi: KOPANG, media: "Suara NTB" }),
+  satuBerita(3, 90, { lokasi: LOTIM }),
+  satuBerita(4, 100),
+  satuBerita(5, 110, { dilindungi: true }),
+  ...Array.from({ length: 5 }, (_, i) => satuBerita(6 + i, 600 + i * 60, i ? {} : { lokasi: SEKOTONG })),
+];
+
+const jam = (teks: string) => new Date(`2026-12-${teks}:00+08:00`).toISOString();
+const terbang = (arah: Penerbangan["arah"], nomor: string, kota: string, jadwal: string, status: string, isi: Partial<Penerbangan> = {}): Penerbangan => ({ arah, nomor, maskapai: "Maskapai Contoh", kota, jadwal: jam(jadwal), perkiraan: null, nyata: null, status, ...isi });
+export const penerbangan: Penerbangan[] = [
+  terbang("datang", "TS-101", "Bima", "27T10:00", "sudah mendarat", { nyata: jam("27T09:55") }),
+  terbang("datang", "TS-102", "Denpasar", "27T12:10", "sudah mendarat", { nyata: jam("27T12:05") }),
+  terbang("datang", "TS-103", "Surabaya", "27T12:40", "tidak beroperasi"),
+  terbang("datang", "TS-104", "Jakarta", "27T13:00", "terlambat", { perkiraan: jam("27T13:20") }),
+  terbang("datang", "TS-105", "Makassar", "27T15:00", "sesuai jadwal"),
+  terbang("berangkat", "TS-201", "Kuala Lumpur", "27T12:50", "sesuai jadwal"),
+  terbang("berangkat", "TS-202", "Jakarta", "28T06:00", "sesuai jadwal"),
+];
+export const pesawat = (bujur = 116.28, detikLalu = 5): Pesawat[] => [
+  { hex: "8a0001", panggilan: "TES104", tipe: "A320", bujur, lintang: -8.6, ketinggianKaki: 10_000, arah: 135, kecepatanKnot: 250, posisiPada: new Date(KINI.getTime() - detikLalu * 1000).toISOString() },
+];
+export const lalin: RingkasLalin[] = [
+  { id: "mataram", kota: "Mataram", ruas: 16, ramai: 3, padat: 2, macet: 1, tutup: 1 },
+  { id: "praya", kota: "Praya", ruas: 7, ramai: 0, padat: 0, macet: 0, tutup: 0 },
+  { id: "selong", kota: "Selong", ruas: 0, ramai: 0, padat: 0, macet: 0, tutup: 0 },
+];
+// Empat jalan mendatar di tengah pulau, satu untuk tiap tingkat, dihitung ulang ke koordinat ubin yang diminta.
+const RUAS = [[0.2, -8.5], [0.5, -8.56], [0.7, -8.62], [1, -8.68]] as const;
+export function ubinLalin(alamat: string): Buffer {
+  const [z, x, y] = alamat.split("/").slice(-3).map(Number) as [number, number, number];
+  const titikUbin = (lon: number, lat: number): [number, number] => {
+    const r = (lat * Math.PI) / 180;
+    const n = 2 ** z;
+    return [Math.round((((lon + 180) / 360) * n - x) * 4096), Math.round((((1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2) * n - y) * 4096)];
+  };
+  return Buffer.from(ubinContoh(RUAS.map(([tingkat, lat]) => ({ tingkat, garis: [titikUbin(116.2, lat), titikUbin(116.42, lat)] }))));
+}
+
+export type Isi = Partial<Record<"gempa" | "peringatan" | "prakiraan" | "laut" | "udara" | "panas" | "berita" | "penerbangan" | "lalin" | "pesawat" | "arsip", unknown>>;
+export const LENGKAP: Isi = { gempa: hasil(gempa), peringatan: hasil(peringatan), prakiraan: hasil(prakiraan), laut: hasil(laut), udara: hasil(udara), panas: hasil(panas), berita: hasil(berita), penerbangan: hasil(penerbangan), lalin: { ...hasil(lalin), alasan: null }, pesawat: { ...hasil([]), sumber: "adsb.lol" }, arsip };
+export const KOSONG: Isi = { gempa: hasil([]), peringatan: hasil([]), prakiraan: hasil({}), laut: hasil({}), udara: hasil({}), panas: hasil([]), berita: hasil([]), penerbangan: hasil([]), lalin: { ...hasil([]), alasan: null }, pesawat: { ...hasil([]), sumber: "adsb.lol" }, arsip: { sejak: null, gempa: 0, peringatan: 0, prakiraan: 0, slotHariIni: [] } };
+export const LAMA: Isi = { gempa: hasil(gempa, 180), peringatan: hasil(peringatan, 180), prakiraan: hasil(prakiraan, 180), laut: hasil(laut, 240), udara: hasil(udara, 240), panas: hasil(panas, 240), berita: hasil(berita, 240), penerbangan: hasil(penerbangan, 240), lalin: { ...hasil(lalin, 240), alasan: "gagal" }, pesawat: { ...hasil([], 240), sumber: "adsb.lol" }, arsip };
 
 const crc = (isi: Buffer) => {
   let c = ~0;
@@ -142,6 +187,7 @@ export async function pasangContoh(halaman: Page, isi: Isi | "gagal", luar: "kos
     const nama = new URL(rute.request().url()).pathname.split("/").pop() as keyof Isi;
     return isi === "gagal" ? rute.abort() : rute.fulfill({ json: isi[nama] });
   });
+  await halaman.route("**/api/lalin/*/*/*", (rute) => (isi === "gagal" ? rute.abort() : rute.fulfill({ contentType: "application/x-protobuf", body: ubinLalin(rute.request().url()) })));
   await halaman.route("https://www.bmkg.go.id/**", (rute) => {
     if (luar === "gagal") return rute.abort();
     return rute.fulfill({ headers: { "access-control-allow-origin": "*" }, body: rute.request().url().includes("alerts") ? "<rss></rss>" : "{}" });

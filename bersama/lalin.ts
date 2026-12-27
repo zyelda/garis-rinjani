@@ -2,7 +2,7 @@ import type { RingkasLalin } from "./tipe";
 
 export const ATRIBUSI_LALIN = "TomTom Traffic";
 export const LAPISAN_UBIN = "Traffic flow";
-export const ZOOM_LALIN = { min: 8, maks: 12 };
+export const ZOOM_LALIN = { min: 7, maks: 12 };
 // Kecepatan sekarang dibanding kecepatan saat jalan lengang. Nama tingkatnya dibuat Garis Rinjani.
 export const BATAS_LALIN = { macet: 0.35, padat: 0.55, ramai: 0.8 };
 const KOTAK = { barat: 115.8, timur: 116.8, utara: -8.1, selatan: -9.05 };

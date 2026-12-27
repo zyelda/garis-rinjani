@@ -40,7 +40,7 @@ test("di atas peta hanya ada tiga ikon dan atribusi", async ({ page }) => {
     return (luas(".ikon-atas") + luas(".sumber")) / (innerWidth * innerHeight);
   });
   // Termasuk satu baris jam citra awan.
-  await expect(page.locator("#catatan-citra")).toHaveText("Awan 12.00 WITA");
+  await expect(page.locator("#catatan-citra")).toHaveText("Awan 12.00 WITA, NASA");
   expect(tertutup).toBeLessThan(0.08);
 
   const ringkas = page.locator(".sumber summary");
@@ -117,6 +117,8 @@ test("kontrol waktu, lembar, dan gerak peta bekerja", async ({ page }) => {
 });
 
 test("kecamatan, peringatan, gempa, dan cari", async ({ page }) => {
+  // Pin berita contoh ada di tengah peta, padahal yang diketuk di akhir uji ini kecamatannya.
+  await page.addInitScript(() => localStorage.setItem("garis-rinjani", JSON.stringify({ mode: "harian", lapisan: { berita: false } })));
   await buka(page);
   const tempat = page.locator("#tempat");
   const tutup = page.locator("#tutup-lembar");
@@ -315,7 +317,7 @@ test("setelan mengubah peta dan tersimpan", async ({ page }) => {
   expect(await kontrolKecil(page)).toEqual([]);
 
   // Cahaya malam tidak tampak siang hari, jadi diuji sendiri di lapisan.spec.ts.
-  for (const [nama, awal] of [["Prakiraan cuaca per kecamatan", true], ["Awan dari satelit", true], ["Ombak dan angin laut", false], ["Kualitas udara", false], ["Gempa di sekitar Lombok", false], ["Wilayah peringatan dini", false], ["Titik panas", false], ["Status Gunung Rinjani", false]] as const) {
+  for (const [nama, awal] of [["Prakiraan cuaca per kecamatan", true], ["Awan dari satelit", true], ["Ombak dan angin laut", false], ["Kualitas udara", false], ["Gempa di sekitar Lombok", false], ["Wilayah peringatan dini", false], ["Titik panas", false], ["Status Gunung Rinjani", false], ["Lalu lintas", true], ["Berita per lokasi", true], ["Pesawat dan Bandara Lombok", false]] as const) {
     const kotak = page.getByLabel(nama);
     await expect(kotak).toBeChecked({ checked: awal });
     const sebelum = await petaDiam(page);
@@ -384,7 +386,7 @@ test("keadaan memuat dan data terlambat ditulis apa adanya", async ({ page }) =>
   await expect(page.locator("#isi-lembar")).toContainText("Mengambil data peringatan dini dari BMKG");
   await potret(page, "memuat");
   lepas();
-  await expect(page.locator('#isi-lembar [data-status="terlambat"]')).toHaveCount(6);
+  await expect(page.locator('#isi-lembar [data-status="terlambat"]')).toHaveCount(9);
   await expect(page.locator("#isi-lembar")).toContainText("diambil 09.30 WITA");
 });
 
@@ -393,7 +395,7 @@ test("semua sumber gagal tetap memberi jalan keluar", async ({ page }) => {
   await bukaMenu(page);
   const isi = page.locator("#isi-lembar");
   await expect(isi).toContainText("Data peringatan dini gagal diambil. Dicoba lagi otomatis", { timeout: 15_000 });
-  await expect(page.locator('#isi-lembar [data-status="gagal"]')).toHaveCount(8);
+  await expect(page.locator('#isi-lembar [data-status="gagal"]')).toHaveCount(11);
   await expect(page.locator("#jam-awan")).toHaveText("Gagal diambil dari NASA. Dicoba lagi otomatis");
   await expect(page.locator("#ket-lembar")).toHaveText("Prakiraan BMKG gagal diambil, dicoba lagi otomatis");
   await expect(isi.getByRole("link", { name: "Lihat peringatan dini di BMKG" })).toBeVisible();
@@ -418,8 +420,8 @@ test("tanpa salinan server, kecamatan utama diambil langsung dari BMKG", async (
 
 test("ketukan tetap membuka kecamatan walau batasnya belum tergambar", async ({ page }) => {
   await pasangContoh(page, LENGKAP);
-  // Label cuaca juga bisa diketuk, jadi dimatikan supaya yang diuji hanya perhitungan batasnya.
-  await page.addInitScript(() => localStorage.setItem("garis-rinjani", JSON.stringify({ mode: "harian", lapisan: { cuaca: false } })));
+  // Label cuaca dan pin berita juga bisa diketuk, jadi dimatikan supaya yang diuji hanya perhitungan batasnya.
+  await page.addInitScript(() => localStorage.setItem("garis-rinjani", JSON.stringify({ mode: "harian", lapisan: { cuaca: false, berita: false } })));
   let permintaan = 0;
   await page.route("**/data/kecamatan.json", (rute) => (permintaan++ ? rute.continue() : rute.abort()));
   await page.goto("/");
@@ -468,7 +470,7 @@ test("teks 200% dan layar 320 tidak memotong isi", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 640 });
   await buka(page);
   // Isi lembar disusun ulang saat citra awan tiba, jadi ditunggu dulu sebelum digulung.
-  await expect(page.locator("#catatan-citra")).toHaveText("Awan 12.00 WITA");
+  await expect(page.locator("#catatan-citra")).toHaveText("Awan 12.00 WITA, NASA");
   await tanpaLuberan(page);
   await potret(page, "320");
   await page.addStyleTag({ content: "html{font-size:200%}" });
@@ -568,7 +570,7 @@ test("halaman sumber data memuat semua atribusi", async ({ page }) => {
   await page.locator(".sumber summary").click();
   await page.getByRole("contentinfo").getByRole("link", { name: "Sumber data" }).click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Sumber data dan lisensi");
-  for (const nama of ["BMKG", "EOX IT Services GmbH", "Mapterhorn", "OpenFreeMap", "OpenStreetMap", "wilayah_boundaries", "NASA GIBS", "NASA FIRMS", "Open-Meteo", "CAMS", "MAGMA Indonesia", "SunCalc", "MapLibre", "Archivo"]) await expect(page.locator("main")).toContainText(nama);
+  for (const nama of ["BMKG", "EOX IT Services GmbH", "Mapterhorn", "OpenFreeMap", "OpenStreetMap", "wilayah_boundaries", "NASA GIBS", "NASA FIRMS", "Open-Meteo", "CAMS", "TomTom", "Bandara Internasional Lombok", "adsb.fi", "ANTARA NTB", "YouTube", "MAGMA Indonesia", "SunCalc", "MapLibre", "Archivo"]) await expect(page.locator("main")).toContainText(nama);
   await tanpaLuberan(page);
   await potret(page, "sumber");
   await page.getByRole("link", { name: "Kembali ke peta" }).click();

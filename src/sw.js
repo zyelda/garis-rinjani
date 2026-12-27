@@ -39,7 +39,8 @@ self.addEventListener("fetch", (e) => {
   const alamat = new URL(e.request.url);
   if (e.request.method !== "GET" || alamat.origin !== location.origin || alamat.pathname.startsWith("/citra/")) return;
   if (alamat.pathname.startsWith("/api/")) {
-    if (alamat.pathname !== "/api/uji") e.respondWith(jaringanDulu(e.request, DATA));
+    // Ubin lalu lintas hanya berlaku semenit, dan TomTom tidak mengizinkannya disimpan lebih lama.
+    if (alamat.pathname !== "/api/uji" && !alamat.pathname.startsWith("/api/lalin")) e.respondWith(jaringanDulu(e.request, DATA));
   } else if (e.request.mode === "navigate") {
     const kunci = alamat.pathname.startsWith("/sumber") ? "/sumber" : "/";
     e.respondWith(jaringanDulu(e.request, KERANGKA, kunci));

@@ -6,6 +6,7 @@ import { gempaDekat, keadaan, kunciGempa, kunciPanas, langkahPada, mulaiData, pa
 import { ambilEl, h } from "./dom";
 import { PenjagaKelancaran } from "./fps";
 import { GarisRinjani, type KejadianGaris } from "./garis";
+import { gambarGerak, modulGerak, saatGerakBerubah } from "./gerak";
 import { ikon, kodeHujan } from "./ikon";
 import { keadaanAwan } from "./keadaan-citra";
 import { bacaPerangkat, setingkatDiBawah, tingkatAwal, type Tingkat } from "./kualitas";
@@ -42,6 +43,9 @@ let jamDipindah = false;
 let tumpukan: Pilihan[] = [];
 const terbuka = (): Pilihan | null => tumpukan.at(-1) ?? null;
 let versiData = 0;
+// Kabar pesawat datang tiap 30 detik dan tidak perlu menyusun ulang lapisan peta lain, jadi hitungannya dipisah.
+let versiGerak = 0;
+const versiIsi = () => `${versiData}.${versiGerak}`;
 let peta: ReturnType<typeof buatPeta> | null = null;
 let gayaSiap = false;
 let siapDalamMs: number | null = null;
@@ -102,12 +106,28 @@ function perbaruiLingkungan(): void {
 // Lembar yang terbuka ikut menyalakan lapisannya, supaya titik yang sedang dibaca tampak di peta.
 function terapkanLapisan(): void {
   if (!peta || !gayaSiap) return;
-  const dibuka = terbuka()?.jenis;
-  for (const nama of Object.keys(NAMA_LAPISAN) as NamaLapisan[]) tampilkanLapisan(peta, nama, setelan.lapisan[nama] || nama === dibuka);
+  for (const nama of Object.keys(NAMA_LAPISAN) as NamaLapisan[]) tampilkanLapisan(peta, nama, menyala(nama));
   tandaiMode();
   // Citra NASA menunggu peta dasar selesai, supaya tidak berebut jaringan pada pembukaan pertama.
   if (siapDalamMs !== null) void aturCitra(peta, () => waktu, saatCitraBerubah).then(jadwalkan);
+  perbaruiGerak();
   void perbaruiHujan();
+}
+
+const SEKARANG_MS = 15 * 60 * 1000;
+function menyala(nama: NamaLapisan): boolean {
+  const dibuka = terbuka()?.jenis;
+  return setelan.lapisan[nama] || nama === (dibuka === "bandara" ? "pesawat" : dibuka);
+}
+
+function perbaruiGerak(): void {
+  if (!peta || !gayaSiap || siapDalamMs === null) return;
+  gambarGerak(peta, {
+    waktu,
+    sekarang: Math.abs(waktu.getTime() - Date.now()) < SEKARANG_MS,
+    bergerak: !gerakDikurangi.matches,
+    nyala: { berita: menyala("berita"), lalin: menyala("lalin"), pesawat: menyala("pesawat") },
+  });
 }
 
 function saatCitraBerubah(hanyaPutaran: boolean): void {
@@ -197,11 +217,12 @@ function tampilkan(): void {
   terapkanTema(siang);
   garis.gambar({ waktu, ketinggianMatahari: matahari.ketinggian, bulan, kejadian: kejadianHariIni(), slotTerekam: keadaan.arsip?.slotHariIni ?? null });
   const kini = terbuka();
-  if (kini) gambarPanel(kini, waktu, versiData);
+  if (kini) gambarPanel(kini, waktu, versiIsi());
   const cahaya = cahayaUntuk(matahari.ketinggian, bulan);
   if (peta && gayaSiap) terapkanCahaya(peta, matahari, cahaya);
   perbaruiLapisan(!siang);
   perbaruiLingkungan();
+  perbaruiGerak();
   perbaruiCitra(waktu, matahari.ketinggian, cahaya.terangCitra);
   void perbaruiHujan();
 }
@@ -319,7 +340,8 @@ function bukaLembar(letak?: [number, number]): void {
   ambilEl("tutup-lembar").textContent = tumpukan.length > 1 ? "Kembali" : "Tutup";
   ambilEl("mode").hidden = kini?.jenis !== "ringkasan";
   ambilEl("waktu").hidden = !["ringkasan", "kecamatan", "laut", "udara"].includes(kini?.jenis ?? "");
-  if (peta && gayaSiap) sorotKecamatan(peta, kini?.jenis === "kecamatan" ? kini.kode : "", !gerakDikurangi.matches);
+  const letakBerita = kini?.jenis === "berita" ? modulGerak()?.letakBerita(kini.id) : null;
+  if (peta && gayaSiap) sorotKecamatan(peta, kini?.jenis === "kecamatan" ? kini.kode : (letakBerita?.kode ?? ""), !gerakDikurangi.matches);
   terapkanLapisan();
   if (!kini) {
     aturPosisi("tutup");
@@ -355,6 +377,11 @@ function bukaLembar(letak?: [number, number]): void {
     if (t) arahkanKe([t.lon, t.lat], 9.5);
   }
   if (kini.jenis === "rinjani") arahkanKe(KAWAH_BARUJARI, 11);
+  if (letakBerita) arahkanKe(letakBerita.pusat, letakBerita.zoom);
+  if (kini.jenis === "bandara" || kini.jenis === "pesawat") {
+    const tujuan = kini.jenis === "pesawat" ? modulGerak()?.letakPesawat(kini.hex) : modulGerak()?.LETAK_BANDARA;
+    if (tujuan) arahkanKe(tujuan, 10.5);
+  }
   if (kini.jenis === "panas") {
     const p = keadaan.panas?.data.find((d) => kunciPanas(d) === kini.kunci);
     if (p) arahkanKe([p.bujur, p.lintang], 11);
@@ -385,7 +412,7 @@ const muatUlangHalaman = () => {
 };
 
 async function bukaAlat(jenis: "cari" | "atur"): Promise<void> {
-  gambarPanel({ jenis }, waktu, versiData);
+  gambarPanel({ jenis }, waktu, versiIsi());
   ambilEl("tempat").textContent = "";
   ambilEl("judul-lembar").textContent = jenis === "cari" ? "Cari tempat" : "Setelan";
   ambilEl("bacaan-lembar").textContent = "";
@@ -396,7 +423,6 @@ async function bukaAlat(jenis: "cari" | "atur"): Promise<void> {
     if (cari && terbuka()?.jenis === "cari") cari.bukaCari(pilih);
     return;
   }
-  pulihkanKamera();
   const atur = await import("./atur").catch(muatUlangHalaman);
   if (!atur || terbuka()?.jenis !== "atur") return;
   atur.bukaAtur({
@@ -429,6 +455,8 @@ async function bukaAlat(jenis: "cari" | "atur"): Promise<void> {
       pulihkanKamera();
     },
   });
+  // Setelah isinya masuk, karena tinggi pop up menentukan seberapa jauh pulaunya digeser.
+  pulihkanKamera();
   ambilEl("judul-lembar").focus({ preventScroll: true });
 }
 
@@ -532,9 +560,13 @@ function mulaiPeta(): void {
     if (!gayaSiap) return;
     const { x, y } = e.point;
     // Dilebarkan 10px ke tiap sisi, supaya ikon 24px menjadi sasaran sentuh 44px.
-    const titik = aktif.queryRenderedFeatures([[x - 10, y - 10], [x + 10, y + 10]], { layers: ["gempa", "gempa-nama", "panas", "rinjani", "laut"] })[0];
+    const sasaran = ["gempa", "gempa-nama", "panas", "pesawat", "bandara", "berita", "rinjani", "laut"].filter((id) => aktif.getLayer(id));
+    const titik = aktif.queryRenderedFeatures([[x - 10, y - 10], [x + 10, y + 10]], { layers: sasaran })[0];
     if (titik) {
-      const { kunci, id } = titik.properties as { kunci: string; id: string };
+      const { kunci, id, hex } = titik.properties as { kunci: string; id: string; hex: string };
+      if (titik.layer.id === "pesawat") return pilih({ jenis: "pesawat", hex });
+      if (titik.layer.id === "bandara") return pilih({ jenis: "bandara" });
+      if (titik.layer.id === "berita") return pilih({ jenis: "berita", id });
       if (titik.layer.id === "rinjani") return pilih({ jenis: "rinjani" });
       if (titik.layer.id === "laut") return pilih({ jenis: "laut", id });
       return pilih({ jenis: titik.layer.id === "panas" ? "panas" : "gempa", kunci });
@@ -611,6 +643,10 @@ addEventListener("offline", kabarkanKoneksi);
 new ResizeObserver(([atas]) => document.documentElement.style.setProperty("--dasar-atas", `${Math.ceil(atas!.target.getBoundingClientRect().bottom)}px`)).observe(ambilEl("atas"));
 
 aksi.pilih = pilih;
+saatGerakBerubah(() => {
+  versiGerak++;
+  jadwalkan();
+});
 aksi.putarAwan = putarAwan;
 aksi.nyalakan = (nama) => {
   setelan.lapisan[nama] = true;

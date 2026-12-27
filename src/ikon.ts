@@ -26,6 +26,10 @@ export const IKON = {
   terlambat: "M6 4h12M6 20h12M7.5 4c0 5 9 6 9 16M16.5 4c0 5-9 6-9 16",
   gagal: "M6 6l12 12M18 6 6 18",
   naik: "M5 15l7-7 7 7",
+  berita: "M5 3.5h9.5L19 8v12.5H5ZM14.5 3.5V8H19M8.5 12.5h7M8.5 16h7",
+  pesawat: "M12 2.5c1 0 1.6 1.1 1.6 2.6v4.4l7.4 4.6v2.1l-7.4-2.3v4l2.3 1.7v1.6L12 20.2l-3.9 1v-1.6l2.3-1.7v-4L3 16.2v-2.1l7.4-4.6V5.1c0-1.5.6-2.6 1.6-2.6Z",
+  bandara: "M7.5 10.5h9L18 5H6ZM9.5 10.5V20.5h5V10.5M5 20.5h14M12 5V2.5",
+  video: "M3.5 5.5h17v13h-17ZM10 9v6l5-3Z",
 } as const;
 export type NamaIkon = keyof typeof IKON;
 

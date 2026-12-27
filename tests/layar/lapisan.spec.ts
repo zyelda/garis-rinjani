@@ -17,8 +17,8 @@ test("empat mode mengganti peta, bacaan utama, dan isi lembar", async ({ page })
   let sebelum = await petaDiam(page);
   for (const [nama, bacaan, bagian] of [
     ["Bencana", "1 peringatan", ["Gempa", "Titik panas", "Gunung Rinjani"]],
-    ["Wisata", "0,5 sampai 2,6 m", ["Prakiraan per kecamatan", "Ombak dan angin laut", "Kualitas udara"]],
-    ["Harian", /^\d+° sampai \d+°$/, ["Prakiraan per kecamatan", "Awan dari satelit"]],
+    ["Wisata", "0,5 sampai 2,6 m", ["Prakiraan per kecamatan", "Ombak dan angin laut", "Kualitas udara", "Pesawat dan Bandara Lombok"]],
+    ["Harian", /^\d+° sampai \d+°$/, ["Prakiraan per kecamatan", "Awan dari satelit", "Lalu lintas", "Berita Lombok"]],
   ] as const) {
     await pilihMode(page, nama);
     await expect(mode.locator('[aria-pressed="true"]')).toHaveText(nama);
@@ -91,7 +91,7 @@ test("mode Malam di siang hari memindahkan jam, lalu mengembalikannya", async ({
   await pilihMode(page, "Harian");
   await expect(jam).toHaveText("12.30 WITA");
   await expect(page.locator("#catatan-mode")).toHaveText("");
-  await expect(catatanCitra(page)).toHaveText("Awan 12.00 WITA");
+  await expect(catatanCitra(page)).toHaveText("Awan 12.00 WITA, NASA");
 
   await pilihMode(page, "Malam");
   await page.locator("#penggeser").fill("300");
@@ -175,7 +175,7 @@ test("setiap baris laut dan udara, tombol awan, dan bilah gempa baru membuka yan
   }
   await isi.locator("summary", { hasText: "Awan dari satelit" }).click();
   await isi.getByRole("button", { name: "Tampilkan awan di peta" }).click();
-  await expect(catatanCitra(page)).toHaveText("Awan 12.00 WITA");
+  await expect(catatanCitra(page)).toHaveText("Awan 12.00 WITA, NASA");
   await expect(page.locator("#jam-awan")).toHaveText("12.00 WITA, pengamatan satelit");
 
   for (const nama of ["Harian", "Bencana", "Malam", "Wisata"]) {
@@ -204,7 +204,7 @@ test("pandangan yang diatur sendiri tidak dikembalikan saat lembar ditutup", asy
     await page.mouse.move(x, y);
     await page.mouse.wheel(0, -300);
   };
-  await expect(catatanCitra(page)).toHaveText("Awan 12.00 WITA");
+  await expect(catatanCitra(page)).toHaveText("Awan 12.00 WITA, NASA");
   const awal = await petaDiam(page);
   for (const gerak of lebar() ? [null, roda] : [null, roda, cubit]) {
     await page.locator("#buka-menu").click();
@@ -229,11 +229,11 @@ test("citra awan yang kosong dilewati, dan putarannya bisa dijalankan", async ({
   const diminta: string[] = [];
   page.on("request", (r) => /wms\.cgi/.test(r.url()) && diminta.push(r.url()));
   await buka(page);
-  await expect(catatanCitra(page)).toHaveText("Awan 12.00 WITA");
+  await expect(catatanCitra(page)).toHaveText("Awan 12.00 WITA, NASA");
   await page.unroute("https://gibs.earthdata.nasa.gov/**");
   await pasangNasa(page, { awanKosong: ["04:00", "03:50"] });
   await page.reload();
-  await expect(catatanCitra(page)).toHaveText("Awan 11.40 WITA", { timeout: 25_000 });
+  await expect(catatanCitra(page)).toHaveText("Awan 11.40 WITA, NASA", { timeout: 25_000 });
 
   await bukaMenu(page);
   const jam = page.locator("#jam-awan");

@@ -9,7 +9,7 @@ import { gempaDekat, keadaan, kunciGempa, kunciPanas, langkahPada, lautPada, pan
 import { IKON, ikonCuaca, type NamaIkon } from "./ikon";
 import { KAWAH_BARUJARI, RINJANI, levelRinjani, lingkaran, rinjaniBasi } from "./rinjani";
 
-export type NamaLapisan = "cuaca" | "awan" | "laut" | "udara" | "gempa" | "peringatan" | "panas" | "rinjani" | "cahaya";
+export type NamaLapisan = "cuaca" | "awan" | "laut" | "udara" | "gempa" | "peringatan" | "panas" | "rinjani" | "cahaya" | "lalin" | "berita" | "pesawat";
 const ISI_LAPISAN: Record<NamaLapisan, string[]> = {
   cuaca: ["cuaca"],
   gempa: ["gempa", "gempa-nama", "gelombang"],
@@ -21,16 +21,21 @@ const ISI_LAPISAN: Record<NamaLapisan, string[]> = {
   // Dua lapisan gambar ini diatur modulnya sendiri, awan.ts dan cahaya-malam.ts.
   awan: [],
   cahaya: [],
+  // Tiga ini diatur pergerakan.ts, yang baru dimuat setelah peta siap.
+  lalin: [],
+  berita: [],
+  pesawat: [],
 };
 const IKON_CUACA: NamaIkon[] = ["cerah", "cerah-malam", "cerah-berawan", "cerah-berawan-malam", "berawan", "kabut", "hujan-ringan", "hujan", "petir"];
 const HANGAT = { waspada: "#f2c14e", siaga: "#f58a3c", awas: "#ff6b57" };
 const WARNA_LEVEL = ["#fffdf5", "#fffdf5", HANGAT.waspada, HANGAT.siaga, HANGAT.awas];
-const TERANG = "#fffdf5";
-const GELAP = "#14231f";
-const HURUF = ["Noto Sans Regular"];
-const KOSONG = { type: "FeatureCollection" as const, features: [] };
+export const TERANG = "#fffdf5";
+export const GELAP = "#14231f";
+export const WARNA_LALIN = { lancar: "#7cc4c9", ramai: "#e6dcc0", padat: HANGAT.waspada, macet: HANGAT.awas };
+export const HURUF = ["Noto Sans Regular"];
+export const KOSONG = { type: "FeatureCollection" as const, features: [] };
 
-function gambarIkon(nama: NamaIkon, isi?: string): ImageData {
+export function gambarIkon(nama: NamaIkon, isi?: string): ImageData {
   const kanvas = document.createElement("canvas");
   kanvas.width = kanvas.height = 56;
   const c = kanvas.getContext("2d")!;
@@ -179,7 +184,7 @@ export function isiLapisan(peta: PetaMapLibre, waktu: Date, malam: boolean): voi
 
 const bulat = (n: number | null) => (n === null ? "belum ada data" : String(Math.round(n)));
 const meter = (n: number) => n.toLocaleString("id-ID", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
-const titik = (properties: Record<string, unknown>, coordinates: Titik): Feature => ({ type: "Feature", properties, geometry: { type: "Point", coordinates } });
+export const titik = (properties: Record<string, unknown>, coordinates: Titik): Feature => ({ type: "Feature", properties, geometry: { type: "Point", coordinates } });
 
 export function isiLingkungan(peta: PetaMapLibre, waktu: Date): void {
   isi(

@@ -32,7 +32,7 @@ const KABUPATEN: Kata[] = [
   { sebutan: ["Lombok Tengah", "Loteng"], lokasi: dariKabupaten("Lombok Tengah") },
   { sebutan: ["Lombok Timur", "Lotim"], lokasi: dariKabupaten("Lombok Timur") },
   { sebutan: ["Lombok Utara", "KLU"], lokasi: dariKabupaten("Lombok Utara") },
-  { sebutan: ["Kota Mataram", "Mataram"], lokasi: dariKabupaten("Kota Mataram") },
+  { sebutan: ["Kota Mataram", "Mataram"], lokasi: { ...dariKabupaten("Kota Mataram"), lon: kecamatan("Mataram").lon, lat: kecamatan("Mataram").lat } },
 ];
 
 const EJAAN_LAIN: Record<string, string[]> = {

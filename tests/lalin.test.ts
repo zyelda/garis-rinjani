@@ -18,5 +18,5 @@ it("hanya mengizinkan ubin yang menyentuh Lombok", () => {
   for (const k of KOTA_LALIN) for (const z of [8, 10, 12]) expect(ubinLombok(ubinDi(k.lon, k.lat, z))).toBe(true);
   expect(ubinLombok(ubinDi(106.8, -6.2, 10))).toBe(false);
   expect(ubinLombok(ubinDi(116.1165, -8.5833, 13))).toBe(false);
-  expect(ubinLombok(ubinDi(116.1165, -8.5833, 7))).toBe(false);
+  expect(ubinLombok(ubinDi(116.1165, -8.5833, 6))).toBe(false);
 });

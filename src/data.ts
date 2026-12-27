@@ -1,14 +1,14 @@
 import { ALAMAT, ATRIBUSI_BMKG, JEDA_BMKG_MS, KECAMATAN, gabungGempa, tautanPeringatanNtb, uraiGempa, uraiPeringatan, uraiPrakiraan } from "../bersama/bmkg";
 import { diDalam } from "../bersama/geo";
 import { ALAMAT_LINGKUNGAN, ATRIBUSI_LAUT, ATRIBUSI_UDARA, jamKe, uraiLaut, uraiUdara, waktuJamKe } from "../bersama/lingkungan";
-import type { CatatanArsip, DeretLaut, DeretUdara, Gempa, Hasil, Langkah, Peringatan, Prakiraan, StatusData, TitikPanas } from "../bersama/tipe";
+import type { Berita, CatatanArsip, DeretLaut, DeretUdara, Gempa, Hasil, Langkah, Penerbangan, Peringatan, Prakiraan, StatusData, TitikPanas } from "../bersama/tipe";
 import { KECAMATAN_UTAMA } from "./nama";
 import { ZONA } from "./zona";
 
 const MENIT = 60_000;
 export const JARAK_DEKAT_KM = 500;
 export type DaftarPrakiraan = Record<string, Prakiraan>;
-export type Jenis = "gempa" | "peringatan" | "prakiraan" | "laut" | "udara" | "panas";
+export type Jenis = "gempa" | "peringatan" | "prakiraan" | "laut" | "udara" | "panas" | "berita" | "penerbangan";
 
 export interface Keadaan {
   gempa: Hasil<Gempa[]> | null;
@@ -17,14 +17,16 @@ export interface Keadaan {
   laut: Hasil<Record<string, DeretLaut>> | null;
   udara: Hasil<Record<string, DeretUdara>> | null;
   panas: Hasil<TitikPanas[]> | null;
+  berita: Hasil<Berita[]> | null;
+  penerbangan: Hasil<Penerbangan[]> | null;
   arsip: CatatanArsip | null;
   sedang: Set<Jenis>;
 }
 
-export const keadaan: Keadaan = { gempa: null, peringatan: null, prakiraan: null, laut: null, udara: null, panas: null, arsip: null, sedang: new Set() };
+export const keadaan: Keadaan = { gempa: null, peringatan: null, prakiraan: null, laut: null, udara: null, panas: null, berita: null, penerbangan: null, arsip: null, sedang: new Set() };
 
-const BATAS_SEGAR: Record<Jenis, number> = { gempa: 10 * MENIT, peringatan: 20 * MENIT, prakiraan: 60 * MENIT, laut: 180 * MENIT, udara: 180 * MENIT, panas: 180 * MENIT };
-const ULANG: Record<Jenis, number> = { gempa: 2 * MENIT, peringatan: 5 * MENIT, prakiraan: 15 * MENIT, laut: 30 * MENIT, udara: 30 * MENIT, panas: 15 * MENIT };
+const BATAS_SEGAR: Record<Jenis, number> = { gempa: 10 * MENIT, peringatan: 20 * MENIT, prakiraan: 60 * MENIT, laut: 180 * MENIT, udara: 180 * MENIT, panas: 180 * MENIT, berita: 90 * MENIT, penerbangan: 20 * MENIT };
+const ULANG: Record<Jenis, number> = { gempa: 2 * MENIT, peringatan: 5 * MENIT, prakiraan: 15 * MENIT, laut: 30 * MENIT, udara: 30 * MENIT, panas: 15 * MENIT, berita: 10 * MENIT, penerbangan: 5 * MENIT };
 const BATAS_ANALISIS_MS = 30 * 60 * MENIT;
 
 // Umur dihitung ulang di sini karena jawaban bisa datang dari simpanan saat luring.

@@ -22,7 +22,7 @@ export const tanpaLuberan = async (halaman: Page) => {
 // Kotak atribusi sengaja tipis, daerah sentuhnya dilebarkan lewat ::after dan diuji sendiri.
 export const kontrolKecil = (halaman: Page) =>
   halaman
-    .locator("button:visible, #isi-lembar summary:visible, .pilihan:visible, .tautan:visible, input[type=search]:visible, #penggeser:visible")
+    .locator("button:visible, #isi-lembar summary:visible, .berita > a:visible, .pilihan:visible, .tautan:visible, input[type=search]:visible, #penggeser:visible")
     .evaluateAll((daftar) => daftar.map((e) => ({ nama: e.id || e.textContent, t: Math.round(e.getBoundingClientRect().height) })).filter((e) => e.t < 48));
 export const potret = (halaman: Page, nama: string) => halaman.screenshot({ path: `laporan/layar/${test.info().project.name}-${nama}.png` });
 // Dihitung di dalam halaman, supaya peramban yang tersendat tetap menyelesaikan geraknya dulu.
@@ -55,5 +55,21 @@ export async function petaDiam(halaman: Page): Promise<Buffer> {
     lama = baru;
   }
   return lama;
+}
+// Jumlah piksel peta yang warnanya hampir sama, untuk memastikan garis lalu lintas benar-benar tergambar.
+export async function pikselWarna(halaman: Page, warna: [number, number, number]): Promise<number> {
+  const potretPeta = await halaman.screenshot({ style: "#atas, .bawah { visibility: hidden }" });
+  return halaman.evaluate(
+    async ([isi, [r, g, b]]) => {
+      const gambar = await createImageBitmap(await (await fetch(`data:image/png;base64,${isi}`)).blob());
+      const kanvas = new OffscreenCanvas(gambar.width, gambar.height).getContext("2d")!;
+      kanvas.drawImage(gambar, 0, 0);
+      const { data } = kanvas.getImageData(0, 0, gambar.width, gambar.height);
+      let jumlah = 0;
+      for (let i = 0; i < data.length; i += 4) if (Math.abs(data[i]! - r) + Math.abs(data[i + 1]! - g) + Math.abs(data[i + 2]! - b) < 24) jumlah++;
+      return jumlah;
+    },
+    [potretPeta.toString("base64"), warna] as const,
+  );
 }
 export const pilihMode = (halaman: Page, nama: string) => halaman.locator("#pilih-mode").getByRole("button", { name: nama }).click();

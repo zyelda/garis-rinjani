@@ -6,10 +6,11 @@ import type { NamaLapisan } from "./lapisan";
 import { kapanWita } from "./waktu";
 
 export type Pilihan =
-  | { jenis: "ringkasan" | "cari" | "atur" | "rinjani" }
+  | { jenis: "ringkasan" | "cari" | "atur" | "rinjani" | "bandara" | "video" }
   | { jenis: "kecamatan"; kode: string }
   | { jenis: "gempa" | "panas"; kunci: string }
-  | { jenis: "peringatan" | "laut" | "udara"; id: string };
+  | { jenis: "peringatan" | "laut" | "udara" | "berita"; id: string }
+  | { jenis: "pesawat"; hex: string };
 
 export const NAMA_JENIS: Record<Jenis, string> = {
   prakiraan: "Prakiraan cuaca",
@@ -18,8 +19,10 @@ export const NAMA_JENIS: Record<Jenis, string> = {
   laut: "Ombak dan angin",
   udara: "Kualitas udara",
   panas: "Titik panas",
+  berita: "Berita",
+  penerbangan: "Papan bandara",
 };
-const PENYEDIA: Record<Jenis, string> = { prakiraan: "BMKG", peringatan: "BMKG", gempa: "BMKG", laut: "Open-Meteo", udara: "Open-Meteo", panas: "NASA FIRMS" };
+const PENYEDIA: Record<Jenis, string> = { prakiraan: "BMKG", peringatan: "BMKG", gempa: "BMKG", laut: "Open-Meteo", udara: "Open-Meteo", panas: "NASA FIRMS", berita: "media di NTB", penerbangan: "Bandara Lombok" };
 
 export interface AksiLembar {
   pilih: (p: Pilihan) => void;

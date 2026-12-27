@@ -3,6 +3,7 @@ import type { Gempa, Kecamatan, Langkah, Peringatan } from "../bersama/tipe";
 import { bagian, baris, barisStatus, belumAda, dicek, duaBaris, koma, lencana, penafian, tautan, tombolBaris, type Pilihan } from "./bagian";
 import { JARAK_DEKAT_KM, gempaDekat, keadaan, kunciGempa, kunciPanas, langkahPada, lautPada, lengkapiPrakiraan, panasPada, peringatanPada } from "./data";
 import { ambilEl, h } from "./dom";
+import { isiGerak, modulGerak } from "./gerak";
 import { ikon, ikonCuaca, kodeHujan } from "./ikon";
 import { keadaanAwan, keadaanCahaya, statusAwan } from "./keadaan-citra";
 import type { NamaLapisan } from "./lapisan";
@@ -69,6 +70,7 @@ function isiKecamatan(k: Kecamatan, waktu: Date): Node[] {
     ),
     ...(berikut.length ? [bagian("Prakiraan berikutnya", h("ul", { class: "daftar" }, ...berikut.map((b) => barisLangkah(b, waktu))))] : []),
     ...barisLingkunganKecamatan(k, waktu),
+    bagian("Berita di kecamatan ini", ...isiGerak("berita", (m) => m.isiBeritaKecamatan(k.kode, waktu))),
     bagian("Gempa terakhir di sekitar Lombok", dekat ? barisGempa(dekat) : belumAda("gempa", `Belum ada data gempa dalam ${JARAK_DEKAT_KM} km pada daftar BMKG.${dicek("gempa")}`)),
     bagian(
       "Asal data",
@@ -116,6 +118,9 @@ const TOPIK: Partial<Record<NamaLapisan, [judul: string, isi: (waktu: Date) => N
   panas: ["Titik panas", isiPanasRingkas],
   rinjani: ["Gunung Rinjani", isiRinjaniRingkas],
   cahaya: ["Cahaya malam", isiCahaya],
+  berita: ["Berita Lombok", (waktu) => isiGerak("berita", (m) => m.isiBeritaRingkas(waktu))],
+  lalin: ["Lalu lintas", (waktu) => isiGerak("lalu lintas", (m) => m.isiLalin(waktu))],
+  pesawat: ["Pesawat dan Bandara Lombok", (waktu) => isiGerak("pesawat", (m) => m.isiPesawatRingkas(waktu))],
 };
 
 function isiRingkasan(waktu: Date): Node[] {
@@ -136,7 +141,8 @@ function isiRingkasan(waktu: Date): Node[] {
       h(
         "dl",
         {},
-        ...(["prakiraan", "peringatan", "gempa", "laut", "udara", "panas"] as const).map(barisStatus),
+        ...(["prakiraan", "peringatan", "gempa", "laut", "udara", "panas", "berita", "penerbangan"] as const).map(barisStatus),
+        ...(modulGerak() ? [modulGerak()!.barisStatusLalin(), modulGerak()!.barisStatusPesawat()] : []),
         ...(setelan.lapisan.awan ? [baris("Awan", lencana(statusAwan(), keadaanAwan.terbaru === null && !keadaanAwan.gagal))] : []),
         ...(keadaanCahaya.tanggal ? [baris("Cahaya malam", `data malam ${tanggalWita(new Date(`${keadaanCahaya.tanggal}T00:00:00+08:00`))}`)] : []),
         baris("Arsip", keadaan.arsip?.sejak ? `merekam sejak ${kapanWita(new Date(keadaan.arsip.sejak))}` : "Belum ada data"),
@@ -225,7 +231,20 @@ function kepalaKecamatan(k: Kecamatan, waktu: Date): Kepala {
   return { tempat, judul, bacaan: l?.[1] == null ? "Belum ada data" : `${l[1]}°`, keterangan: l?.[3] || tanpaPrakiraan(waktu) };
 }
 
+function susunGerak(pilihan: Pilihan, waktu: Date): { kepala: Kepala; isi: () => Node[] } | null {
+  if (pilihan.jenis !== "berita" && pilihan.jenis !== "bandara" && pilihan.jenis !== "pesawat" && pilihan.jenis !== "video") return null;
+  const m = modulGerak();
+  const nama = pilihan.jenis === "bandara" ? "papan bandara" : pilihan.jenis;
+  if (!m) return { kepala: { tempat: "Pulau Lombok", judul: nama.replace(/^./, (c) => c.toUpperCase()), bacaan: "Belum ada data", keterangan: "Bagian ini belum selesai dimuat" }, isi: () => isiGerak(nama, () => []) };
+  if (pilihan.jenis === "berita") return { kepala: m.kepalaBerita(pilihan.id, waktu), isi: () => m.isiBeritaLokasi(pilihan.id, waktu) };
+  if (pilihan.jenis === "pesawat") return { kepala: m.kepalaPesawat(pilihan.hex), isi: () => m.isiPesawat(pilihan.hex) };
+  if (pilihan.jenis === "video") return { kepala: m.kepalaVideo(), isi: m.isiVideo };
+  return { kepala: m.kepalaBandara(waktu), isi: () => m.isiBandara(waktu) };
+}
+
 function susun(pilihan: Pilihan, waktu: Date): { kepala: Kepala; isi: () => Node[] } {
+  const gerak = susunGerak(pilihan, waktu);
+  if (gerak) return gerak;
   if (pilihan.jenis === "kecamatan") {
     const k = cariKecamatan(pilihan.kode);
     return { kepala: kepalaKecamatan(k, waktu), isi: () => isiKecamatan(k, waktu) };
@@ -255,7 +274,7 @@ let gambarTerakhir: Pilihan["jenis"] | null = null;
 // Selama diputar, jam citranya diganti langsung di tempat tanpa menyusun ulang isi lembar.
 const tandaAwan = () => (keadaanAwan.putar ? "putar" : [keadaanAwan.tampil, keadaanAwan.terbaru, keadaanAwan.sibuk, keadaanAwan.gagal, statusAwan()]);
 
-export function gambarPanel(pilihan: Pilihan, waktu: Date, versiData: number): void {
+export function gambarPanel(pilihan: Pilihan, waktu: Date, versiData: string): void {
   const gulung = ambilEl("gulung-lembar");
   if (gambarTerakhir === "ringkasan") gulirRingkasan = gulung.scrollTop;
   gambarTerakhir = pilihan.jenis;
@@ -267,7 +286,8 @@ export function gambarPanel(pilihan: Pilihan, waktu: Date, versiData: number): v
   const { kepala, isi } = susun(pilihan, waktu);
   ambilEl("tempat").textContent = kepala.tempat;
   // Isi hanya disusun ulang bila ada yang berubah, supaya menggeser waktu tetap ringan.
-  const tanda = JSON.stringify([pilihan, kepala, versiData, setelan.mode, setelan.lapisan.awan, tandaAwan(), setelan.lapisan.cahaya, keadaanCahaya, peringatanPada(waktu).map((p) => p.id), panasPada(waktu).length, Math.round(waktu.getTime() / 3_600_000)]);
+  // Lembar video tidak disusun ulang saat data lain tiba, karena videonya akan mulai dari awal.
+  const tanda = JSON.stringify(pilihan.jenis === "video" ? [pilihan, kepala] : [pilihan, kepala, versiData, setelan.mode, setelan.lapisan.awan, tandaAwan(), setelan.lapisan.cahaya, keadaanCahaya, peringatanPada(waktu).map((p) => p.id), panasPada(waktu).length, Math.round(waktu.getTime() / 3_600_000)]);
   if (tanda === tandaTerakhir) return;
   const pilihanSama = tandaTerakhir.startsWith(`[${JSON.stringify(pilihan)}`);
   tandaTerakhir = tanda;

@@ -32,7 +32,7 @@ export function perbaruiCitra(waktu: Date, ketinggianMatahari: number, terang: n
 export function tulisCatatan(): void {
   const { tampil } = keadaanAwan;
   const isi: string[] = [];
-  if (setelan.lapisan.awan && tampil !== null) isi.push(`Awan ${sehariWita(new Date(tampil), new Date()) ? "" : `${tanggalWita(new Date(tampil))} `}${jamWita(new Date(tampil))}`);
+  if (setelan.lapisan.awan && tampil !== null) isi.push(`Awan ${sehariWita(new Date(tampil), new Date()) ? "" : `${tanggalWita(new Date(tampil))} `}${jamWita(new Date(tampil))}, NASA`);
   if (keadaanCahaya.terlihat && keadaanCahaya.tanggal) isi.push(`Cahaya malam ${tanggalWita(tanggalIsi(keadaanCahaya.tanggal)).split(", ")[1]}, ilustrasi satelit sekitar 500 m`);
   const el = ambilEl("catatan-citra");
   const teks = isi.join(". ");
