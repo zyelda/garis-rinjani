@@ -109,7 +109,7 @@ Dial: ENERGY 2 / RHYTHM 2 / MOTION 2
 
 Pulau adalah tokoh utamanya. Antarmuka adalah alat baca di tepi peta, seperti legenda pada peta lapangan yang dipakai orang sebelum melaut atau mendaki. Kepribadiannya tenang, teliti, lokal, dan jujur soal apa yang tidak diketahui.
 
-Motif identitas: Garis Rinjani. Kontrol waktu di bawah layar berbentuk penampang ketinggian asli Lombok dari barat ke timur, dihitung dari data elevasi. Sumbu datarnya adalah 24 jam. Matahari atau bulan bergerak di atas punggungan mengikuti ketinggian sebenarnya, dan pengguna menggesernya untuk menjelajah waktu. Kejadian muncul sebagai goresan pada jamnya. Bentuk ini khas Lombok dan sekaligus berfungsi. Pakai hanya sebagai kontrol waktu dan ikon aplikasi, jangan disebar sebagai hiasan.
+Motif identitas: Garis Rinjani. Kontrol waktu di bawah layar berbentuk penampang ketinggian asli Lombok dari barat ke timur, dihitung dari data elevasi. Sumbu datarnya adalah 24 jam. Matahari atau bulan bergerak di atas punggungan mengikuti ketinggian sebenarnya, dan pengguna menggesernya untuk menjelajah waktu. Kejadian muncul sebagai goresan pada jamnya. Hari lain dipilih di bawahnya: masa lalu berisi rekaman, garisnya putus di jam yang tidak terekam, dan hari esok seluruhnya bergaris prakiraan. Bentuk ini khas Lombok dan sekaligus berfungsi. Pakai hanya sebagai kontrol waktu dan ikon aplikasi, jangan disebar sebagai hiasan.
 
 Yang harus terasa: membuka jendela ke pulau yang sedang hidup.
 Yang harus dihindari: ruang kendali militer, dasbor kripto, brosur wisata.
@@ -118,7 +118,7 @@ Yang harus dihindari: ruang kendali militer, dasbor kripto, brosur wisata.
 
 Warna netral diambil dari batu apung dan pasir vulkanik. Satu aksen, Segara, diambil dari air Danau Segara Anak.
 
-Aturan utama: warna hangat hanya milik bahaya dan cahaya. Kuning, jingga, dan merah dipakai untuk tingkat bahaya, titik panas, matahari, dan lampu malam. Tombol, tautan, dan pilihan aktif selalu memakai Segara. Dengan begitu, warna hangat selalu berarti. Satu pengecualian: garis jalan yang padat dan macet memakai kuning dan merah yang sama, karena keduanya hambatan nyata. Jalan lancar berwarna Segara muda dan jalan ramai krem, dan garisnya makin tebal saat makin tersendat.
+Aturan utama: warna hangat hanya milik bahaya dan cahaya. Kuning, jingga, dan merah dipakai untuk tingkat bahaya, titik panas, matahari, dan lampu malam. Tombol, tautan, dan pilihan aktif selalu memakai Segara. Dengan begitu, warna hangat selalu berarti. Satu pengecualian: garis jalan yang padat dan macet memakai kuning dan merah yang sama, karena keduanya hambatan nyata. Jalan lancar berwarna Segara muda dan jalan ramai krem, dan garisnya makin tebal saat makin tersendat. Potensi genangan memakai tiga tingkat biru dan namanya selalu ditulis, supaya tidak terbaca sebagai peringatan resmi.
 
 Bahaya selalu disertai kata dan bentuk ikon, tidak pernah warna saja. Tema mengikuti matahari di Lombok, dengan pilihan Otomatis, Terang, dan Gelap. Teks minimal 4.5:1, batas kontrol minimal 3:1. Verifikasi dengan skrip, jangan dikira-kira.
 

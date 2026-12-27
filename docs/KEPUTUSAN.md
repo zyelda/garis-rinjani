@@ -21,7 +21,7 @@
 | 27 Des 2026 | Peringatan aktif selalu mengikuti jam nyata, walau penggeser dipindah | Peringatan yang sedang berlaku tidak boleh hilang karena pengunjung melihat jam lain. |
 | 27 Des 2026 | Label cuaca menggantikan nama kota dari OSM selama lapisannya aktif | Dua label untuk tempat yang sama saling menutupi di layar HP. |
 | 27 Des 2026 | Kartu punya langkah riwayat browser sendiri | Tombol Kembali di Android menutup kartu, bukan situsnya. |
-| 27 Des 2026 | Mode luring menyimpan aplikasi dan data terakhir, belum ubin peta | Ubin peta butuh pengaturan ruang simpan. Itu bagian Fase 4. |
+| 27 Des 2026 | Mode luring menyimpan aplikasi dan data terakhir, belum ubin peta | Diganti di Fase 4, lihat baris tentang peta tersimpan. |
 | 27 Des 2026 | Di atas peta hanya ada ikon Menu, Cari, dan Setelan | Permintaan pemilik proyek, karena kontrol Fase 1 terlalu banyak menutupi peta. Peringatan aktif dan tombol kembali ke sekarang muncul hanya saat dibutuhkan. |
 | 27 Des 2026 | Garis Rinjani pindah ke dalam Menu | Kontrol waktu tetap ada, dan pulau masih terlihat di atas lembar saat jamnya digeser. |
 | 27 Des 2026 | Tombol perbesar, perkecil, dan arah utara pindah ke Setelan | Di HP cukup dicubit, tetapi yang tidak bisa mencubit tetap punya tombol. |
@@ -36,7 +36,7 @@
 | 27 Des 2026 | Gempa di bawah satu jam muncul sebagai bilah di semua mode, bila M5 ke atas atau dalam 150 km | Lapisan gempa hanya menyala di mode Bencana, dan gempa baru tidak boleh terlewat. |
 | 27 Des 2026 | Ombak, angin, dan udara diambil Worker tiap 55 menit, titik panas tiap 25 menit | Sekitar 80 panggilan Open-Meteo per hari dari batas 10.000. Key FIRMS tetap di server. |
 | 27 Des 2026 | Kualitas udara tampil untuk empat wilayah besar | Model CAMS hanya punya satu angka per kotak sekitar 45 km. Angka per kecamatan akan tampak lebih teliti dari kenyataannya. |
-| 27 Des 2026 | Ubin citra zoom 7 sampai 11 disimpan di situs sendiri | Server EOX jauh dan hanya melayani 6 ubin sekaligus, sehingga medan ikut mengantre. Lisensi nonkomersialnya membolehkan. |
+| 27 Des 2026 | Ubin citra zoom 7 sampai 12 disimpan di situs sendiri | Server EOX jauh dan hanya melayani 6 ubin sekaligus, sehingga medan ikut mengantre. Lisensi nonkomersialnya membolehkan. |
 | 27 Des 2026 | Mode luring dipasang setelah peta siap, paling lambat 30 detik | Sebelumnya pemasangannya berebut jaringan dengan peta dan menggandakan unduhan kunjungan pertama. |
 | 27 Des 2026 | Menu, Cari, dan Setelan membuka pop up, bukan panel samping atau lembar bawah | Permintaan pemilik proyek. Peta tetap terlihat di sekelilingnya. |
 | 27 Des 2026 | Ketiga ikon saling menggantikan, dan ikon yang aktif berubah menjadi tanda silang | Satu tombol cukup untuk membuka dan menutup, dan tombol kembali tidak menumpuk pop up. |
@@ -44,10 +44,19 @@
 | 27 Des 2026 | Papan resmi Bandara Lombok menjadi isi utama fitur pesawat | Belum ada penerima ADS-B yang menjangkau Lombok. Posisi langsung tetap dicoba, dan jadwal tidak pernah diubah menjadi titik di peta. |
 | 27 Des 2026 | Ubin TomTom diambil lewat Worker, bukan langsung dari browser | Key tidak terlihat pengunjung, satu jatah dihitung di satu tempat, dan lapisannya bisa dimatikan otomatis di 180.000 ubin per bulan. |
 | 27 Des 2026 | Garis lalu lintas memakai kuning dan merah milik tingkat bahaya | Pengecualian dari aturan warna hangat, karena padat dan macet adalah hambatan nyata. Lancar dan ramai tetap netral, dan lebar garisnya ikut membesar supaya terbaca tanpa warna. |
-| 27 Des 2026 | Lalu lintas dan posisi pesawat hanya tampil untuk saat ini | Tidak ada arsip lalu lintas, dan arsip pesawat tidak lengkap. Menampilkannya di jam lain akan menyesatkan. |
+| 27 Des 2026 | Lalu lintas hanya tampil untuk saat ini. Posisi pesawat jam lampau diambil dari arsip sejak Fase 4 | Lalu lintas tidak punya arsip. Yang digambar hanya posisi yang benar tercatat dalam 5 menit sebelumnya, tanpa mengisi celahnya. |
 | 27 Des 2026 | Pin berita dikumpulkan per lokasi dan kalah ruang dari label cuaca | Lokasinya hanya perkiraan. Semua berita tetap ada di Menu. |
 | 27 Des 2026 | Laporan lokasi salah langsung menyembunyikan pin di perangkat pelapor, dan untuk semua orang setelah tiga laporan | Kesalahan cepat hilang tanpa moderator, dan satu orang tidak bisa menghapus pin sendirian. |
 | 27 Des 2026 | Ringkasan berita otomatis tidak dipasang (`SUMMARY_PROVIDER=none`) | Nilai bawaan dari rencana. Judul dan tautan sudah cukup, dan tidak ada isi berita yang disalin. |
 | 27 Des 2026 | Video hanya lewat pemutar resmi YouTube, dan baru dimuat setelah dipilih | robots.txt YouTube melarang RSS videonya. Pengunjung yang tidak menonton tidak terhubung ke YouTube. |
 | 27 Des 2026 | Berita, pesawat, dan lalu lintas ada di satu berkas yang dimuat setelah peta siap | Jatah JavaScript awal hampir habis. |
 | 27 Des 2026 | Sumber titik dibatasi sampai zoom 9 | MapLibre menghitung ubin tiap sumber di setiap bingkai. Ketelitiannya tetap sekitar 10 m, dan petanya lebih lancar. |
+| 27 Des 2026 | Pilihan hari ada di Menu, di bawah Garis Rinjani, dari 29 hari lalu sampai lusa | Garisnya tetap 24 jam sesuai rencana. Kotak pilihan bawaan browser bisa dipakai dengan layar sentuh, keyboard, dan pembaca layar. |
+| 27 Des 2026 | Hari tanpa rekaman tetap bisa dipilih dan diberi tanda "belum terekam" | Pengunjung melihat sendiri bahwa datanya kosong, dan tahu sejak kapan arsip berjalan. |
+| 27 Des 2026 | Hari lampau memakai satu jawaban `/api/hari/TANGGAL` | Satu permintaan untuk semua jenis data, dan bisa disimpan browser karena isinya tidak berubah lagi. |
+| 27 Des 2026 | Bilah peringatan dan gempa tetap tentang saat ini walau petanya di hari lain, diawali "Saat ini" | Peringatan yang sedang berlaku tidak boleh hilang atau tertukar dengan rekaman. |
+| 27 Des 2026 | Potensi genangan dibagi tiga tingkat biru, dari tua ke terang | Kuning, jingga, dan merah dipakai peringatan resmi. Tingkatnya juga ditulis di peta dan di daftar. |
+| 27 Des 2026 | Potensi genangan tidak menyala sendiri di mode apa pun dan tidak pernah menjadi bilah peringatan | Hitungannya belum dicocokkan dengan kejadian nyata, jadi tidak boleh terbaca sebagai alarm. |
+| 27 Des 2026 | Genangan dihitung di browser dari hujan 24 jam, debit, dan lahan landai per kecamatan | Server cukup menyimpan bahannya, dan hasilnya ikut jam yang dipilih. |
+| 27 Des 2026 | Ubin yang pernah dilihat disimpan sampai 600 berkas, dan seluruh Lombok bisa disimpan lewat Setelan | Nelayan dan pendaki sering tanpa sinyal. Unduhan 14 MB tidak pantas dimulai tanpa diminta. |
+| 27 Des 2026 | Peta tersimpan berhenti di zoom 12 | Zoom 13 menambah sekitar 640 ubin. Di atas zoom 12 citranya diperbesar, jadi kurang tajam tetapi tetap terbaca. |

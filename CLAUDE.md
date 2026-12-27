@@ -19,20 +19,20 @@ Mode antislop: DURING. Setelah Fase 4: AFTER.
 
 ## Struktur
 
-- `src/`: aplikasi. `main.ts` merangkai, `peta.ts` dan `lapisan.ts` MapLibre, `data.ts` pengambilan data, `panel.ts` isi lembar, `lembar.ts` letak dan gerak pop up, `garis.ts` kontrol waktu, `matahari.ts` cahaya, `ubin-lombok.ts` memotong ubin ke zona Lombok, `sw.js` mode luring
+- `src/`: aplikasi. `main.ts` merangkai, `peta.ts` dan `lapisan.ts` MapLibre, `data.ts` pengambilan data, `panel.ts` isi lembar, `lembar.ts` letak dan gerak pop up, `garis.ts` kontrol waktu, `hari.ts` pilihan hari, `luring.ts` peta tersimpan, `matahari.ts` cahaya, `ubin-lombok.ts` memotong ubin ke zona Lombok, `sw.js` mode luring
 - `src/` untuk lapisan: `mode.ts` empat mode, `citra.ts` mengatur `awan.ts` dan `cahaya-malam.ts` (keduanya membaca `gibs.ts`), `panel-lingkungan.ts` lembar laut, udara, titik panas, dan Rinjani
-- `src/gerak.ts` memuat `pergerakan.ts` setelah peta siap. Isinya `berita.ts`, `lalin.ts`, dan `pesawat.ts` (dibantu `lintasan.ts`), masing-masing mengurus lapisan dan lembarnya sendiri
+- `src/gerak.ts` memuat `pergerakan.ts` setelah peta siap. Isinya `berita.ts`, `lalin.ts`, `genangan.ts`, dan `pesawat.ts` (dibantu `lintasan.ts`), masing-masing mengurus lapisan dan lembarnya sendiri
 - `data/rinjani.json`: status Rinjani, diisi manual. Caranya di `docs/SUMBER-DATA.md`
-- `bersama/`: tipe, pembaca BMKG, pembaca Open-Meteo dan FIRMS (`lingkungan.ts`), berita (`berita.ts`, `tempat.ts` kamus nama tempat), papan bandara (`penerbangan.ts`), ubin TomTom (`lalin.ts`), dan daftar kecamatan. Dipakai situs dan Worker
-- `worker/`: API, arsip 30 hari, dan pencatat uji sumber (Durable Object). `pergerakan.ts` berita, laporan lokasi, papan bandara, dan jatah TomTom
+- `bersama/`: tipe, pembaca BMKG, pembaca Open-Meteo dan FIRMS (`lingkungan.ts`), berita (`berita.ts`, `tempat.ts` kamus nama tempat), papan bandara (`penerbangan.ts`), ubin TomTom (`lalin.ts`), hitungan genangan (`genangan.ts` dan `genangan.json`), dan daftar kecamatan. Dipakai situs dan Worker
+- `worker/`: API, arsip 30 hari, dan pencatat uji sumber (Durable Object). `pergerakan.ts` berita, laporan lokasi, papan bandara, dan jatah TomTom. `/api/hari/TANGGAL` berisi rekaman satu hari
 - `halaman/`: Cloudflare Pages, meneruskan `/api` ke Worker
-- `public/data/`: batas kecamatan dan daftar desa, dibuat `scripts/siapkan-wilayah.mjs` lalu `scripts/buat-batas.mjs`. Setelah itu `scripts/buat-zona.mjs` untuk `src/data/zona.json`
-- `public/citra/2024/`: ubin citra EOX zoom 7 sampai 11, dibuat `scripts/siapkan-citra.mjs`. Jalankan ulang kalau zona berubah
+- `public/data/`: batas kecamatan dan daftar desa, dibuat `scripts/siapkan-wilayah.mjs` lalu `scripts/buat-batas.mjs`. Setelah itu `scripts/buat-zona.mjs` untuk `src/data/zona.json`. `landai.json` dan `bersama/genangan.json` dibuat `scripts/siapkan-genangan.mjs`, sekitar 9 menit dan 4.000 jatah Open-Meteo
+- `public/citra/2024/`: ubin citra EOX zoom 7 sampai 12, dibuat `scripts/siapkan-citra.mjs`. Jalankan ulang kalau zona berubah
 - `scripts/`: uji sumber, cek kontras, penyusun data wilayah, punggungan, jalan malam, titik laut kecamatan pesisir, dan ikon
 - `tests/`: tes logika. `tests/layar/`: tes browser, data contohnya di `contoh.ts`, alat bersamanya di `alat.ts`
 - `docs/SUMBER-DATA.md`: status, batas, dan lisensi tiap sumber
 - `docs/KEPUTUSAN.md`: keputusan dan alasannya
-- `docs/FASE-0.md` sampai `docs/FASE-3.md`: hasil uji tiap fase
+- `docs/FASE-0.md` sampai `docs/FASE-4.md`: hasil uji tiap fase
 
 ## Aturan kerja
 
@@ -68,4 +68,9 @@ Mode antislop: DURING. Setelah Fase 4: AFTER.
 - Protokol `lalin://` tidak boleh melempar galat, karena `ubin.ts` akan menampilkan pesan peta gagal. Jawab dengan ubin kosong dan catat sebabnya.
 - Jadwal penerbangan tidak boleh diubah menjadi posisi pesawat di peta.
 - Lembar video tidak boleh disusun ulang saat data lain tiba, karena videonya mulai dari awal.
+- `keadaan` di `data.ts` adalah yang ditampilkan dan bisa berasal dari arsip. Untuk hal yang harus tentang saat ini, pakai `keadaanKini`.
+- Filter MapLibre `["==", 1, 0]` dibaca sebagai bentuk lama dan ditolak, lalu muncul pesan peta gagal.
+- Tes layar mematikan service worker, karena permintaan lewat service worker tidak melewati data contoh. Hanya `luring.spec.ts` yang menyalakannya.
+- Nama wadah dan bentuk kunci di `luring.ts` dan `sw.js` harus sama. Ubin TomTom tidak boleh ikut tersimpan.
+- Potensi genangan bukan peringatan: tanpa warna kuning, jingga, merah, dan tanpa bilah di atas peta.
 - Cloudflare mengalihkan `/sumber.html` ke `/sumber`. Tautan dan service worker harus memakai `/sumber`.

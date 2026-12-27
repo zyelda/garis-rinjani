@@ -7,14 +7,15 @@ Kolom "Browser" menunjukkan apakah browser pengunjung boleh mengambil langsung (
 |---|---|---|---|---|
 | Medan Mapterhorn | LULUS, zoom maks 12 di Lombok | ya | belum ditemukan batas tertulis | © Mapterhorn, tautan ke mapterhorn.com/attribution |
 | Citra EOX 2024 | LULUS, zoom 15 tersedia | ya | nonkomersial | CC BY-NC-SA 4.0, teks wajib di bawah |
-| Jalan OpenFreeMap | LULUS, zoom maks 14 | ya | tanpa key, tanpa batas tertulis | OpenFreeMap © OpenMapTiles, data OpenStreetMap |
+| Jalan OpenFreeMap | LULUS, zoom maks 14 | ya | tanpa key. Unduhan luring paling banyak 3.000 ubin dan 50 MB, empat sekaligus, dimulai pengunjung | OpenFreeMap © OpenMapTiles, data OpenStreetMap |
 | BMKG gempa terbaru | LULUS | ya | 60 per menit per IP | wajib mencantumkan BMKG |
 | BMKG gempa dirasakan | LULUS, 15 gempa | ya | sama | sama |
 | BMKG peringatan dini | LULUS, detail CAP berisi poligon | ya | sama | sama |
 | BMKG cuaca | LULUS, 18 langkah waktu | ya | sama | sama |
 | Awan Himawari Band 13 | LULUS, umur citra terbaru 26 sampai 56 menit | ya | | NASA GIBS |
 | Cahaya malam VIIRS | LULUS lewat NOAA-21, cadangan NOAA-20 | ya | | NASA GIBS |
-| Open-Meteo ombak, angin, udara, debit | LULUS | ya | di bawah 10.000 per hari, nonkomersial | Open-Meteo, CC BY 4.0. Udara: Copernicus CAMS |
+| Open-Meteo ombak, angin, udara, hujan, debit | LULUS | ya | di bawah 10.000 per hari, 5.000 per jam, 600 per menit, nonkomersial. Dipakai sekitar 850 per hari | Open-Meteo, CC BY 4.0. Udara: Copernicus CAMS. Debit: Copernicus GloFAS |
+| Kemiringan lahan | LULUS, dihitung dari medan Mapterhorn | berkas ikut di situs | | © Mapterhorn, asal data Copernicus GLO-30 |
 | Papan Bandara Lombok | LULUS dari Worker, kedatangan dan keberangkatan domestik dan internasional | tidak | 60 per menit, dipakai paling sering tiap 5 menit | sebut Bandara Internasional Lombok, tautkan papannya |
 | Pesawat adsb.fi | GAGAL dari Worker (403), menjawab dari laptop. 0 pesawat di Lombok | tidak | 1 per detik, nonkomersial | wajib menyebut dan menautkan adsb.fi |
 | Pesawat adsb.lol | LULUS dari Worker dengan key. 0 pesawat di Lombok | tidak | tanpa key 500 per hari per IP, key gratis 1.000 per hari | ODbL 1.0, sebut adsb.lol |
@@ -50,7 +51,7 @@ Kolom "Browser" menunjukkan apakah browser pengunjung boleh mengambil langsung (
 - **BMKG dari Cloudflare** kadang menjawab 429, tercatat di `/api/arsip`. Browser pengunjung tetap mengambil gempa dan peringatan langsung dari BMKG.
 - **erinjani.id** kini mengarah ke situs penjual paket wisata, jadi tidak ditautkan.
 - **EOX:** layer 2025 juga menjawab. Yang dipakai tetap 2024 sesuai rencana.
-- **Kecepatan EOX:** servernya memakai HTTP/1.1, jadi browser hanya meminta 6 ubin sekaligus, dan tiap ubin butuh 0,6 sampai 1,5 detik dari Lombok. Ubin zoom 7 sampai 11 (55 berkas, 414 KB) disalin tanpa diubah ke `public/citra/2024` lewat `node scripts/siapkan-citra.mjs`. Zoom 12 ke atas tetap dari EOX.
+- **Kecepatan EOX:** servernya memakai HTTP/1.1, jadi browser hanya meminta 6 ubin sekaligus, dan tiap ubin butuh 0,6 sampai 1,5 detik dari Lombok. Ubin zoom 7 sampai 12 (147 berkas, 1,5 MB) disalin tanpa diubah ke `public/citra/2024` lewat `node scripts/siapkan-citra.mjs`. Zoom 13 ke atas tetap dari EOX.
 - **Lisensi salinan EOX:** halaman lisensinya membolehkan citra 2018 sampai 2025 dipakai dan disertakan dalam karya nonkomersial di bawah CC BY-NC-SA 4.0, asal atribusinya tampak. Larangan menyebarkan ulang ada di lisensi komersialnya. Kalau situs ini kelak menjadi komersial, folder itu harus dihapus.
 - **Pesawat dari Worker:** tanpa key ketiganya gagal. adsb.fi menjawab 403 dengan halaman blokir Cloudflare, adsb.lol 429, dan OpenSky tidak menjawab. Setelah key gratis adsb.lol dipasang, adsb.lol menjawab dari Worker.
 - **Tidak ada penerima ADS-B di Lombok.** Pada siang hari 27 Desember 2026, adsb.fi dan adsb.lol berisi 0 pesawat dalam 250 mil laut, dan OpenSky 0 di atas Lombok. Panggilan yang sama untuk Jakarta dan Singapura berisi 13 sampai 37 pesawat. Peta cakupan FlyItalyADSB juga menunjukkan 0 penerima dalam 200 km. Penggantinya papan resmi Bandara Lombok. Lapisan posisi tetap dipasang dan akan terisi sendiri kalau kelak ada penerima.
@@ -63,6 +64,13 @@ Kolom "Browser" menunjukkan apakah browser pengunjung boleh mengambil langsung (
 - **RSS video YouTube** dilarang robots.txt YouTube (`/feeds/videos.xml`), jadi tidak diambil. Yang dipakai pemutar resmi untuk daftar unggahan tiap kanal. Kanal Lombok Post, ANTARA NTB, NTB Satu, dan Inside Lombok sudah dicoba dan berputar. Video terbaru Radar Lombok dibatasi umur, jadi hanya bisa dibuka di YouTube. Kanal TVRI NTB tidak ditemukan.
 - **Lokasi berita** dicocokkan dengan kamus nama tempat di `bersama/tempat.ts`. Nama ganda seperti Kuta butuh kata pendukung, misalnya Mandalika atau Pujut. Berita tentang korban anak atau kekerasan seksual tidak diberi lokasi sama sekali.
 - **Key FIRMS** tidak boleh sampai ke browser. Pengambilannya lewat Worker, key-nya di Cloudflare Secrets.
+- **Hujan untuk genangan:** prakiraan BMKG tidak memuat jumlah hujan dalam milimeter. Karena itu jumlahnya dari Open-Meteo (`hourly=precipitation`), dan prakiraan cuaca di kartu tetap dari BMKG.
+- **Kategori hujan BMKG:** buletin hujan BMKG menyebut 50 sampai 100 mm per hari "lebat" dan di atas 100 mm "sangat lebat" ([Januari 2020](https://iklim.bmkg.go.id/publikasi-klimat/ftp/buletin/2020/BULETIN_HUJAN_BULANAN_BMKG_Edisi_JANUARI_2020.pdf), [Juli 2021](https://iklim.bmkg.go.id/publikasi-klimat/ftp/buletin/2021/BULETIN_HUJAN_BULANAN_BMKG_Edisi_JULI_2021.pdf)). Isi keduanya dibaca dari kutipan hasil pencarian, belum dari berkasnya. Batas 20 mm ditentukan sendiri.
+- **Debit sungai:** `flood-api.open-meteo.com/v1/flood`, model GloFAS v4, satu angka per hari, kotak sekitar 5 km. Dokumentasinya mengingatkan bahwa sungai terdekat bisa salah pilih pada ketelitian itu. Tiap kecamatan memakai kotak dengan debit terbesar di dekatnya, dan yang dibandingkan adalah kebiasaan kotak itu sendiri pada 2023 sampai 2025.
+- **Lahan landai:** `scripts/siapkan-genangan.mjs` menghitung kemiringan dari medan Mapterhorn. Yang disebut landai paling banyak 1,5 derajat dan di bawah 1.500 m.
+- **Cara menghitung potensi genangan** (`bersama/genangan.ts`): satu angka untuk tiap batas hujan 24 jam yang terlewati (20, 50, 100 mm), ditambah satu untuk debit di atas biasanya dan satu lagi kalau jauh di atasnya. Satu angka berarti kecil, dua atau tiga sedang, empat atau lebih besar. Kecamatan yang lahan landainya di bawah 5% selalu nol. Aturan ini buatan sendiri dan belum dicocokkan dengan kejadian banjir nyata.
+- **Himawari 30 hari ke belakang:** daftar waktu NASA tersedia untuk rentang itu, tiap 10 menit. Awan hari lampau diminta langsung dari NASA, bukan dari arsip sendiri.
+- **Simpanan peta luring:** 483 berkas, 13,5 MB, diukur 27 Desember 2026. Bagian terbesarnya medan 3D. [Syarat OpenFreeMap](https://openfreemap.org/tos/) membolehkan unduhan luring oleh pengunjung dengan batas di tabel atas. Mapterhorn tidak menulis batas. Ubin TomTom tidak pernah disimpan.
 
 ## Memperbarui status Rinjani
 
