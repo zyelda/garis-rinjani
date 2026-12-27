@@ -585,6 +585,10 @@ details[open] > summary::before {
   font-weight: 650;
 }
 
+.pilihan:has(:disabled) {
+  color: var(--redup);
+}
+
 .pilihan input {
   width: 20px;
   height: 20px;
@@ -943,12 +947,20 @@ input[type="search"] {
     text-underline-offset: 3px;
   }
 
+  /* Garisnya ikut menebal, jadi sorotannya terbaca tanpa mengenali warna. */
   summary:hover,
-  .pilihan:hover,
+  .pilihan:hover:not(:has(:disabled)),
   .tombol-baris:hover,
   .peringatan-aktif:hover,
   .pilih-mode button:hover {
+    border-bottom-color: currentcolor;
+    box-shadow: 0 1px 0 currentcolor;
     color: var(--aksen);
+  }
+
+  .pilih-hari select:hover {
+    border-color: var(--aksen);
+    box-shadow: 0 0 0 1px var(--aksen);
   }
 
   .ikon-atas button:hover::before {
@@ -958,6 +970,9 @@ input[type="search"] {
 }
 
 .tombol-baris:active,
+.pilihan:active,
+.pilih-hari select:active,
+summary:active,
 .peringatan-aktif:active {
   background: var(--garis);
 }

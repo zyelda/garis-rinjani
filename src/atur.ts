@@ -42,6 +42,28 @@ function pilihanRadio<T extends string>(nama: string, judul: string, nilai: T, i
   );
 }
 
+function pilihanGerak(ganti: () => void): HTMLElement {
+  const dilarang = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const kotak = h("input", {
+    type: "checkbox",
+    name: "gerak",
+    change: (e) => {
+      setelan.gerak = (e.target as HTMLInputElement).checked;
+      simpanSetelan();
+      ganti();
+    },
+  });
+  kotak.checked = setelan.gerak && !dilarang;
+  kotak.disabled = dilarang;
+  return h(
+    "fieldset",
+    { class: "bagian" },
+    h("legend", {}, "Gerak di peta"),
+    h("label", { class: "pilihan" }, kotak, h("span", {}, "Hujan turun dan pesawat meluncur")),
+    h("p", { class: "meta catatan" }, dilarang ? "Dimatikan karena perangkat ini meminta gerak dikurangi." : "Hujan hanya tampak pada kualitas tinggi, saat prakiraannya memang hujan."),
+  );
+}
+
 function namaGpu(): string {
   const gl = document.createElement("canvas").getContext("webgl2");
   const info = gl?.getExtension("WEBGL_debug_renderer_info");
@@ -147,6 +169,7 @@ export function bukaAtur(aksi: AksiAtur): void {
       aksi.gantiKualitas();
       document.querySelector('input[name="kualitas"][value="otomatis"] + span')!.textContent = kualitas()[0]![1];
     }),
+    pilihanGerak(aksi.gantiLapisan),
     h(
       "section",
       { class: "bagian" },

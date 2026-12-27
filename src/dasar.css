@@ -67,6 +67,15 @@ fieldset {
 
 a {
   color: var(--aksen);
+  text-underline-offset: 2px;
+}
+
+a:hover {
+  text-decoration-thickness: 2px;
+}
+
+a:active {
+  color: var(--tinta);
 }
 
 button,
@@ -80,6 +89,7 @@ input[type="range"] {
 }
 
 :disabled,
+label:has(:disabled),
 [aria-disabled="true"] {
   cursor: not-allowed;
 }

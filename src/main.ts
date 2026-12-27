@@ -127,7 +127,7 @@ function perbaruiGerak(): void {
   gambarGerak(peta, {
     waktu,
     sekarang: masihSekarang(waktu),
-    bergerak: !gerakDikurangi.matches,
+    bergerak: setelan.gerak && !gerakDikurangi.matches,
     nyala: { berita: menyala("berita"), lalin: menyala("lalin"), pesawat: menyala("pesawat"), genangan: menyala("genangan") },
   });
 }
@@ -185,7 +185,7 @@ async function perbaruiHujan(): Promise<void> {
       ? kini.kode
       : pusat && [...KECAMATAN].sort((a, b) => Math.hypot(a.lon - pusat.lng, a.lat - pusat.lat) - Math.hypot(b.lon - pusat.lng, b.lat - pusat.lat))[0]!.kode;
   const cuaca = kode ? (langkahPada(kode, waktu)?.[2] ?? null) : null;
-  const boleh = tingkat === "tinggi" && setelan.lapisan.cuaca && !gerakDikurangi.matches && siapDalamMs !== null && !sedangUkur;
+  const boleh = tingkat === "tinggi" && setelan.lapisan.cuaca && setelan.gerak && !gerakDikurangi.matches && siapDalamMs !== null && !sedangUkur;
   const baru = boleh && kodeHujan(cuaca) ? (cuaca! >= 95 || cuaca === 65 ? 1 : cuaca === 63 ? 0.75 : 0.45) : 0;
   if (baru === kekuatanHujan) return;
   kekuatanHujan = baru;

@@ -157,7 +157,7 @@ Kontrol bersudut 8px. Pop up dan baris ikon bersudut 14px, karena keduanya menga
 
 ## Motion & Micro-interaction
 
-Gerak hanya terjadi bila ada yang berubah di dunia nyata atau pengguna menyentuh sesuatu. Cahaya bergeser halus saat waktu diubah. Gempa baru menyebar tiga gelombang lalu diam. Pesawat meluncur di antara dua posisi yang tercatat, paling lama 60 detik, lalu diam, memudar, dan ditulis "posisi terakhir". Awan maju per citra.
+Gerak hanya terjadi bila ada yang berubah di dunia nyata atau pengguna menyentuh sesuatu. Cahaya bergeser halus saat waktu diubah. Gempa baru menyebar tiga gelombang lalu diam. Pesawat meluncur di antara dua posisi yang tercatat, paling lama 60 detik, lalu diam, memudar, dan ditulis "posisi terakhir". Awan maju per citra. Hujan turun hanya saat prakiraan titik yang dilihat memang hujan. Hujan dan pesawat adalah dua gerak yang berlangsung lama, jadi keduanya bisa dimatikan di Setelan.
 
 Gerak kecil dan alasannya. Semuanya sekali jalan dan paling lama 450ms:
 
