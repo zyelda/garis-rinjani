@@ -40,6 +40,8 @@ test("hari yang sudah lewat dibuka dari arsip, dan jam tanpa rekaman dibiarkan k
   await expect(hari).toHaveValue("-2");
   await expect(page.locator("#rekaman")).toHaveText(/^Belum ada rekaman untuk tanggal ini\. Arsip mulai merekam .*26 Des/);
   expect(await page.locator("#garis .punggungan").count()).toBe(1);
+  await expect(hari.locator("option:checked")).not.toContainText("belum terekam");
+  await expect(hari.locator('option[value="-3"]')).toContainText("belum terekam");
   await hari.selectOption("-29");
   await expect(page.getByRole("button", { name: "Hari sebelumnya" })).toBeDisabled();
   await page.locator("#sekarang").click();

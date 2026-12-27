@@ -1,6 +1,6 @@
 import { awalHari, hariArsip, keadaanKini, terekam, ulangiArsip } from "./data";
 import { ambilEl, h } from "./dom";
-import { kapanWita, tanggalIsoWita, tanggalWita } from "./waktu";
+import { jamWita, tanggalIsoWita, tanggalWita } from "./waktu";
 
 const HARI_MS = 86_400_000;
 // Prakiraan BMKG sampai lusa, dan arsip menyimpan 30 hari termasuk hari ini.
@@ -17,11 +17,12 @@ const ulangi = ambilEl<HTMLButtonElement>("ulang-hari");
 
 export const bedaHari = (waktu: Date) => Math.round((awalHari(waktu) - awalHari(new Date())) / HARI_MS);
 
-function namaHari(beda: number, hariIni: number): string {
+function namaHari(beda: number, hariIni: number, terpilih: boolean): string {
   const waktu = new Date(hariIni + beda * HARI_MS);
   const t = tanggalWita(waktu);
   const jumlah = keadaanKini.arsip?.terekam;
-  const kosong = beda < 0 && jumlah && !jumlah[tanggalIsoWita(waktu)];
+  // Untuk hari yang terpilih, keterangannya sudah ada di bawah, dan di HP teksnya terpotong.
+  const kosong = !terpilih && beda < 0 && jumlah && !jumlah[tanggalIsoWita(waktu)];
   return `${SEBUTAN[beda] ? `${SEBUTAN[beda]}, ${t.split(", ")[1]}` : t}${kosong ? ", belum terekam" : ""}`;
 }
 
@@ -36,17 +37,19 @@ function teksKabar(waktu: Date): string {
   const jam = (hariArsip.slot.length / POTONGAN_SEJAM).toLocaleString("id-ID");
   if (hariArsip.slot.length) return `Terekam ${jam} dari 24 jam. Jam yang tidak terekam dibiarkan kosong.`;
   const sejak = keadaanKini.arsip?.sejak;
-  return `Belum ada rekaman untuk tanggal ini.${sejak ? ` Arsip mulai merekam ${kapanWita(new Date(sejak))}.` : ""}`;
+  return `Belum ada rekaman untuk tanggal ini.${sejak ? ` Arsip mulai merekam ${tanggalWita(new Date(sejak))}, ${jamWita(new Date(sejak))}.` : ""}`;
 }
+
+pilihan.append(...Array.from({ length: TERDEPAN - TERLAMA + 1 }, (_, i) => h("option", { value: String(TERDEPAN - i) })));
 
 let tanda = "";
 export function gambarHari(waktu: Date): void {
   const hariIni = awalHari(new Date());
   const beda = bedaHari(waktu);
-  const baru = `${hariIni} ${Object.keys(keadaanKini.arsip?.terekam ?? {})}`;
+  const baru = `${hariIni} ${beda} ${Object.keys(keadaanKini.arsip?.terekam ?? {})}`;
   if (baru !== tanda) {
     tanda = baru;
-    pilihan.replaceChildren(...Array.from({ length: TERDEPAN - TERLAMA + 1 }, (_, i) => h("option", { value: String(TERDEPAN - i) }, namaHari(TERDEPAN - i, hariIni))));
+    for (const o of pilihan.options) o.textContent = namaHari(Number(o.value), hariIni, Number(o.value) === beda);
   }
   pilihan.value = String(beda);
   mundur.disabled = beda <= TERLAMA;
