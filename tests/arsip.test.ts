@@ -40,6 +40,25 @@ it("berhenti meminta begitu BMKG menolak karena terlalu sering", async () => {
   expect(jumlah(arsip)).toBe(2);
 });
 
+it("mencoba BMKG lagi di ronde yang sama, paling banyak tiga kali, dan jamnya tetap terekam", async () => {
+  const ronde = async (menolak: number) => {
+    const arsip = buatArsip();
+    let gempa = 0;
+    const selesai = arsip.catat(async (url) => {
+      if (url.includes("gempa")) return ++gempa <= menolak ? new Response("", { status: 429 }) : Response.json({ Infogempa: { gempa: [] } });
+      return url.includes("nowcast") ? new Response("<rss></rss>") : new Response("", { status: 500 });
+    });
+    await vi.runAllTimersAsync();
+    await selesai;
+    return { gempa, terekam: catatan(arsip).slotHariIni };
+  };
+  const jam = Date.now();
+  // Gempa punya dua daftar, jadi percobaan yang berhasil memakai dua permintaan.
+  expect(await ronde(1)).toEqual({ gempa: 3, terekam: [jam] });
+  vi.setSystemTime(jam);
+  expect(await ronde(99)).toEqual({ gempa: 3, terekam: [] });
+});
+
 const seri = (kolom: string[], titik: number) => Array.from({ length: titik }, () => ({ hourly: { time: [1798243200], ...Object.fromEntries(kolom.map((k) => [k, [1]])) } }));
 const firms = "latitude,longitude,acq_date,acq_time,confidence,frp\n-8.5,116.3,2026-12-27,0310,h,4.5";
 function lingkungan(url: string): Response {
@@ -116,11 +135,11 @@ it("menghapus rekaman yang lewat 30 hari dan menghitung potongan terekam per har
   const arsip = new Arsip(sql);
   const awal = Date.now();
   for (const mundur of [31, 29, 1, 0]) {
-    sql.exec("INSERT INTO slot VALUES (?)", awal - mundur * HARI);
+    sql.exec("INSERT INTO slot VALUES (?), (?)", awal - mundur * HARI, awal - mundur * HARI - 3_600_000);
     sql.exec("INSERT INTO harian VALUES ('laut', ?, '{}')", new Date(awal - mundur * HARI).toISOString().slice(0, 10));
   }
   await putar(arsip, () => Response.json(cuaca));
-  expect(catatan(arsip).terekam).toEqual({ "2026-11-28": 1, "2026-12-26": 1, "2026-12-27": 1 });
+  expect(catatan(arsip).terekam).toEqual({ "2026-11-28": 2, "2026-12-26": 2, "2026-12-27": 2 });
   expect(sql.exec<{ hari: string }>("SELECT hari FROM harian WHERE jenis = 'laut' ORDER BY hari").toArray().map((h) => h.hari)).toEqual(["2026-11-28", "2026-12-26", "2026-12-27"]);
 });
 

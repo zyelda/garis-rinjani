@@ -15,6 +15,9 @@ export const MENIT = 60_000;
 export const HARI = 24 * 60 * MENIT;
 export const SIMPAN_HARI = 30;
 const SLOT_MS = 15 * MENIT;
+// BMKG kadang menolak server beberapa menit. Dua percobaan ulang selesai jauh sebelum ronde 15 menit berikutnya.
+const COBA_BMKG = 3;
+const JEDA_COBA_BMKG_MS = 3 * MENIT;
 const ULANG_PRAKIRAAN_MS = 2 * 60 * MENIT;
 // Paket gratis membatasi 50 permintaan keluar per panggilan, dan BMKG meminta jeda.
 const PRAKIRAAN_SEKALI_JALAN = 18;
@@ -57,8 +60,8 @@ export class Arsip {
   }
 
   async catat(ambil: Ambil, kunciFirms?: string): Promise<void> {
-    await Promise.all([this.catatBmkg(ambil), this.catatLingkungan(ambil, kunciFirms)]);
-    this.siap.clear();
+    const segarkan = () => this.siap.clear();
+    await Promise.all([this.catatBmkg(ambil).finally(segarkan), this.catatLingkungan(ambil, kunciFirms).finally(segarkan)]);
   }
 
   private sekali(kunci: string, susun: () => string): string {
@@ -126,9 +129,13 @@ export class Arsip {
 
   private async catatBmkg(ambil: Ambil): Promise<void> {
     const kini = Date.now();
-    const gempa = await this.coba("gempa", () => this.catatGempa(ambil));
-    await tunggu(JEDA_BMKG_MS);
-    const peringatan = await this.coba("peringatan", () => this.catatPeringatan(ambil));
+    let [gempa, peringatan] = [false, false];
+    for (let ke = 0; ke < COBA_BMKG && !(gempa && peringatan); ke++) {
+      if (ke) await tunggu(JEDA_COBA_BMKG_MS);
+      gempa ||= await this.coba("gempa", () => this.catatGempa(ambil));
+      await tunggu(JEDA_BMKG_MS);
+      peringatan ||= await this.coba("peringatan", () => this.catatPeringatan(ambil));
+    }
     if (gempa && peringatan) this.sql.exec("INSERT OR IGNORE INTO slot VALUES (?)", Math.floor(kini / SLOT_MS) * SLOT_MS);
     await this.coba("prakiraan", () => this.catatPrakiraan(ambil));
     const batas = kini - SIMPAN_HARI * HARI;
@@ -299,7 +306,7 @@ export class Arsip {
       kendala: this.sql.exec<{ jenis: string; galat: string }>("SELECT jenis, galat FROM ambilan WHERE galat <> ''").toArray().map((b) => `${b.jenis}: ${b.galat}`),
       slotHariIni: this.sql.exec<{ pada: number }>("SELECT pada FROM slot WHERE pada >= ? ORDER BY pada", awalHariWita(Date.now())).toArray().map((s) => s.pada),
       terekam: Object.fromEntries(
-        this.sql.exec<{ hari: number; n: number }>("SELECT (pada + ?) / ? AS hari, COUNT(*) AS n FROM slot GROUP BY 1", WITA_MS, HARI).toArray().map((s) => [tanggalIso(s.hari * HARI - WITA_MS), s.n]),
+        this.sql.exec<{ hari: number; n: number }>("SELECT CAST((pada + ?) / ? AS INTEGER) AS hari, COUNT(*) AS n FROM slot GROUP BY 1", WITA_MS, HARI).toArray().map((s) => [tanggalIso(s.hari * HARI - WITA_MS), s.n]),
       ),
     };
   }

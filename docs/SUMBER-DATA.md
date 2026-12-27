@@ -48,7 +48,7 @@ Kolom "Browser" menunjukkan apakah browser pengunjung boleh mengambil langsung (
 - **Open-Meteo udara (CAMS):** satu angka per kotak 0,4 derajat, sekitar 45 km. Untuk Lombok batasnya bujur 116,2 dan 116,6 serta lintang -8,6, dicek dengan 70 titik. Karena itu tampil per wilayah, bukan per kecamatan. Stasiun PM2,5 BMKG di Lombok tidak ditemukan.
 - **Kategori:** gelombang memakai batas BMKG (sedang 1,25 m, tinggi 2,5 m, sangat tinggi 4 m, ekstrem di atas 6 m). PM2,5 memakai rata-rata 24 jam dengan batas BMKG (15,5, 55,4, 150,4, 250,4). Kategori hanya ditulis kalau minimal 18 dari 24 jam terisi.
 - **FIRMS:** `acq_time` tanpa nol di depan (609 berarti 06.09 UTC). Keyakinan VIIRS berupa huruf, MODIS berupa angka.
-- **BMKG dari Cloudflare** kadang menjawab 429, tercatat di `/api/arsip`. Browser pengunjung tetap mengambil gempa dan peringatan langsung dari BMKG.
+- **BMKG dari Cloudflare** kadang menjawab 429, tercatat di `/api/arsip`. Pada 27 Desember penolakannya berlangsung dari 17.00 sampai setidaknya 17.45 WITA. Server mencoba lagi dua kali dengan jeda 3 menit. Kalau tetap ditolak, jam itu tidak terekam di arsip. Browser pengunjung tetap mengambil gempa dan peringatan langsung dari BMKG.
 - **erinjani.id** kini mengarah ke situs penjual paket wisata, jadi tidak ditautkan.
 - **EOX:** layer 2025 juga menjawab. Yang dipakai tetap 2024 sesuai rencana.
 - **Kecepatan EOX:** servernya memakai HTTP/1.1, jadi browser hanya meminta 6 ubin sekaligus, dan tiap ubin butuh 0,6 sampai 1,5 detik dari Lombok. Ubin zoom 7 sampai 12 (147 berkas, 1,5 MB) disalin tanpa diubah ke `public/citra/2024` lewat `node scripts/siapkan-citra.mjs`. Zoom 13 ke atas tetap dari EOX.
