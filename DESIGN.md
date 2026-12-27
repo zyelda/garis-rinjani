@@ -135,7 +135,7 @@ HP dirancang lebih dulu, 360px ke atas. Peta memenuhi layar, dan yang menetap di
 1. Kanan atas: satu baris berisi tiga ikon, yaitu Menu, Cari, dan Setelan.
 2. Kanan bawah: satu baris atribusi yang bisa dibuka.
 
-Dua hal lain muncul hanya saat dibutuhkan: peringatan aktif di bawah ikon, dan tombol kembali ke jam sekarang saat peta menampilkan jam lain.
+Yang lain muncul hanya saat dibutuhkan: peringatan aktif dan gempa baru di bawah ikon, tombol kembali ke jam sekarang saat peta menampilkan jam lain, dan satu baris jam citra di atas atribusi saat awan atau cahaya malam tampak.
 
 Empat mode, Garis Rinjani, dan ringkasan data ada di Menu. Detail muncul pada satu lembar bawah dengan dua ukuran, setengah dan penuh, dan hilang seluruhnya saat ditutup. Tidak boleh ada dua lembar bertumpuk. Di desktop dan HP mendatar, lembar menjadi panel kiri 360px.
 

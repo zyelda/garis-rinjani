@@ -28,3 +28,11 @@
 | 27 Des 2026 | Atribusi satu baris, teks lengkapnya terbuka saat diketuk | CC BY-NC-SA membolehkan tautan ke keterangan lengkap, dan nama sumbernya tetap selalu terlihat. |
 | 27 Des 2026 | Bali, Nusa Penida, dan Sumbawa tidak digambar | Permintaan pemilik proyek. Unduhan peta di layar HP turun dari 314 KB ke 164 KB. |
 | 27 Des 2026 | Pulau tetangga dibuang lewat protokol ubin sendiri, bukan ditutup lapisan | Ubinnya tidak diunduh, dan gunung di Bali tidak menonjol dari laut sebagai medan 3D. |
+| 27 Des 2026 | Awan dan cahaya malam diambil browser langsung dari NASA GIBS, bukan lewat GitHub Actions | GIBS mengizinkan akses browser. Tidak ada berkas citra di repo, dan awan tidak bergantung pada jadwal Actions yang bisa telat. |
+| 27 Des 2026 | Citra awan yang kosong ditolak dan diganti citra terakhir yang terisi | Gambar bening tampak sama dengan langit cerah, jadi menyesatkan. |
+| 27 Des 2026 | Cahaya malam memakai malam terakhir yang datanya utuh, diukur dari jalan utama yang gelap | Sebagian malam berlubang walau sudah dibersihkan NASA. Tanggal yang dipakai selalu ditulis. |
+| 27 Des 2026 | Mode Malam memindahkan jam peta ke 20.00 WITA kalau dipilih saat terang, lalu mengembalikannya | Tanpa itu mode Malam di siang hari tampak kosong. Perpindahannya diberi tahu di bawah tombol mode. |
+| 27 Des 2026 | Pemilih mode ada di Menu, bukan di atas peta | Mengikuti permintaan pemilik proyek supaya peta lega. |
+| 27 Des 2026 | Gempa di bawah satu jam muncul sebagai bilah di semua mode, bila M5 ke atas atau dalam 150 km | Lapisan gempa hanya menyala di mode Bencana, dan gempa baru tidak boleh terlewat. |
+| 27 Des 2026 | Ombak, angin, dan udara diambil Worker tiap 55 menit, titik panas tiap 25 menit | Sekitar 80 panggilan Open-Meteo per hari dari batas 10.000. Key FIRMS tetap di server. |
+| 27 Des 2026 | Kualitas udara tampil untuk empat wilayah besar | Model CAMS hanya punya satu angka per kotak sekitar 45 km. Angka per kecamatan akan tampak lebih teliti dari kenyataannya. |

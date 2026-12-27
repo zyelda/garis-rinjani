@@ -20,15 +20,17 @@ Mode antislop: DURING. Setelah Fase 4: AFTER.
 ## Struktur
 
 - `src/`: aplikasi. `main.ts` merangkai, `peta.ts` dan `lapisan.ts` MapLibre, `data.ts` pengambilan data, `panel.ts` isi lembar, `lembar.ts` geraknya, `garis.ts` kontrol waktu, `matahari.ts` cahaya, `ubin-lombok.ts` memotong ubin ke zona Lombok, `sw.js` mode luring
-- `bersama/`: tipe, pembaca BMKG, dan daftar kecamatan. Dipakai situs dan Worker
+- `src/` untuk lapisan: `mode.ts` empat mode, `citra.ts` mengatur `awan.ts` dan `cahaya-malam.ts` (keduanya membaca `gibs.ts`), `panel-lingkungan.ts` lembar laut, udara, titik panas, dan Rinjani
+- `data/rinjani.json`: status Rinjani, diisi manual. Caranya di `docs/SUMBER-DATA.md`
+- `bersama/`: tipe, pembaca BMKG, pembaca Open-Meteo dan FIRMS (`lingkungan.ts`), dan daftar kecamatan. Dipakai situs dan Worker
 - `worker/`: API, arsip 30 hari, dan pencatat uji sumber (Durable Object)
 - `halaman/`: Cloudflare Pages, meneruskan `/api` ke Worker
 - `public/data/`: batas kecamatan dan daftar desa, dibuat `scripts/siapkan-wilayah.mjs` lalu `scripts/buat-batas.mjs`. Setelah itu `scripts/buat-zona.mjs` untuk `src/data/zona.json`
-- `scripts/`: uji sumber, cek kontras, penyusun data wilayah, punggungan, dan ikon
-- `tests/`: tes logika. `tests/layar/`: tes browser, data contohnya di `contoh.ts`
+- `scripts/`: uji sumber, cek kontras, penyusun data wilayah, punggungan, jalan malam, titik laut kecamatan pesisir, dan ikon
+- `tests/`: tes logika. `tests/layar/`: tes browser, data contohnya di `contoh.ts`, alat bersamanya di `alat.ts`
 - `docs/SUMBER-DATA.md`: status, batas, dan lisensi tiap sumber
 - `docs/KEPUTUSAN.md`: keputusan dan alasannya
-- `docs/FASE-0.md`, `docs/FASE-1.md`: hasil uji tiap fase
+- `docs/FASE-0.md` sampai `docs/FASE-2.md`: hasil uji tiap fase
 
 ## Aturan kerja
 
@@ -56,4 +58,7 @@ Mode antislop: DURING. Setelah Fase 4: AFTER.
 - Di atas peta hanya ada ikon Menu, Cari, dan Setelan. Fitur baru masuk ke lembar, bukan panel tetap.
 - Laptop pengembang punya 7,4 GB RAM. Tes browser paling banyak dua pekerja, lebih dari itu peramban mati.
 - Wrangler dev bisa kehilangan `dist/` setelah build ulang dan menjawab 404. Nyalakan ulang wrangler.
+- Daftar waktu NASA bisa menyebut citra awan yang gambarnya masih kosong. `awan.ts` menolaknya, jangan dihapus.
+- Ombak dan udara dari Open-Meteo adalah model, jadi ditulis "model" dan bukan "pengamatan".
+- MapLibre tidak mengirim `originalEvent` untuk zoom lewat roda tetikus.
 - Cloudflare mengalihkan `/sumber.html` ke `/sumber`. Tautan dan service worker harus memakai `/sumber`.
