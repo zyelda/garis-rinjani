@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { LENGKAP, pasangContoh } from "./contoh";
 
 test("tanpa jaringan, aplikasi tetap terbuka dengan data terakhir", async ({ page, context }) => {
   expect((await page.goto("/"))!.status()).toBe(200);
@@ -21,4 +22,22 @@ test("tanpa jaringan, aplikasi tetap terbuka dengan data terakhir", async ({ pag
   await page.goto("/sumber");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Sumber data dan lisensi");
   await context.setOffline(false);
+});
+
+test("mode luring baru dipasang setelah peta siap", async ({ page }) => {
+  await pasangContoh(page, LENGKAP);
+  let lepas = () => {};
+  const tertahan = new Promise<void>((lanjut) => (lepas = lanjut));
+  await page.route("**/citra/2024/**", async (rute) => {
+    await tertahan;
+    await rute.continue();
+  });
+  const terpasang = () => page.evaluate(async () => (await navigator.serviceWorker.getRegistrations()).length);
+  await page.goto("/");
+  await page.waitForTimeout(3000);
+  await expect(page.locator("#pesan")).toBeVisible();
+  expect(await terpasang()).toBe(0);
+  lepas();
+  await expect(page.locator("#pesan")).toBeHidden({ timeout: 25_000 });
+  await expect.poll(terpasang).toBe(1);
 });

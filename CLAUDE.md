@@ -61,5 +61,6 @@ Mode antislop: DURING. Setelah Fase 4: AFTER.
 - Wrangler dev bisa kehilangan `dist/` setelah build ulang dan menjawab 404. Nyalakan ulang wrangler.
 - Daftar waktu NASA bisa menyebut citra awan yang gambarnya masih kosong. `awan.ts` menolaknya, jangan dihapus.
 - Ombak dan udara dari Open-Meteo adalah model, jadi ditulis "model" dan bukan "pengamatan".
+- Service worker dipasang setelah peta siap. Unduhannya tidak terlihat di tes lokal, jadi ukur juga situs online.
 - MapLibre tidak mengirim `originalEvent` untuk zoom lewat roda tetikus.
 - Cloudflare mengalihkan `/sumber.html` ke `/sumber`. Tautan dan service worker harus memakai `/sumber`.

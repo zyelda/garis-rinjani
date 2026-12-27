@@ -5,7 +5,8 @@ const DATA = "data-terakhir";
 
 self.addEventListener("install", (e) => {
   // Satu berkas yang belum tersebar di server menggagalkan pemasangan, lalu browser mencobanya lagi di kunjungan berikutnya.
-  const segar = BERKAS.map((b) => new Request(b, { cache: "reload" }));
+  // "no-cache" menanyakan versi terbaru ke server, tetapi tidak mengunduh ulang berkas yang masih sama.
+  const segar = BERKAS.map((b) => new Request(b, { cache: "no-cache" }));
   e.waitUntil(caches.open(KERANGKA).then((c) => c.addAll(segar)).then(() => self.skipWaiting()));
 });
 

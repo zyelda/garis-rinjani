@@ -450,6 +450,14 @@ function saatDataBerubah(): void {
   perhatikanGempaBaru();
 }
 
+// Pemasangannya mengunduh semua berkas situs, jadi menunggu peta supaya keduanya tidak berebut jaringan.
+let luringDipasang = false;
+function pasangLuring(): void {
+  if (luringDipasang || !import.meta.env.PROD || !("serviceWorker" in navigator)) return;
+  luringDipasang = true;
+  void navigator.serviceWorker.register("/sw.js").catch(() => {});
+}
+
 function mulaiPeta(): void {
   if (!document.createElement("canvas").getContext("webgl2")) {
     tampilkanPesan("Browser ini tidak bisa menampilkan peta 3D (WebGL2 tidak tersedia). Datanya tetap bisa dibaca di Menu. Untuk peta, coba Chrome atau Safari versi terbaru.", true);
@@ -472,6 +480,7 @@ function mulaiPeta(): void {
     siapDalamMs = performance.now();
     if (!ubinGagal) pesan.hidden = true;
     terapkanLapisan();
+    pasangLuring();
   });
 
   jagaUbin(aktif, (sumber) => {
@@ -592,6 +601,5 @@ mulaiPeta();
 kabarkanKoneksi();
 mulaiData(saatDataBerubah);
 aturDetak();
-if (import.meta.env.PROD && "serviceWorker" in navigator) {
-  addEventListener("load", () => void navigator.serviceWorker.register("/sw.js").catch(() => {}));
-}
+// Tanpa WebGL atau dengan sinyal buruk peta bisa tidak pernah selesai, jadi mode luring tidak menunggu selamanya.
+setTimeout(pasangLuring, 30_000);
