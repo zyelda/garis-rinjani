@@ -20,6 +20,8 @@ const MEDAN = {
   tiles: ["lombok://medan/{z}/{x}/{y}"],
   encoding: "terrarium" as const,
   tileSize: 512,
+  // Tanpa batas bawah, MapLibre ikut mengunduh ubin zoom 5 dan 6 yang hampir seluruhnya di luar Lombok.
+  minzoom: 7,
   // Di atas Lombok, Mapterhorn menjawab 404 mulai zoom 13.
   maxzoom: 12,
   bounds: BATAS_ZONA,
