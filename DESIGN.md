@@ -118,7 +118,7 @@ Yang harus dihindari: ruang kendali militer, dasbor kripto, brosur wisata.
 
 Warna netral diambil dari batu apung dan pasir vulkanik. Satu aksen, Segara, diambil dari air Danau Segara Anak.
 
-Aturan utama: warna hangat hanya milik bahaya dan cahaya. Kuning, jingga, dan merah dipakai untuk tingkat bahaya, titik panas, matahari, dan lampu malam. Tombol, tautan, dan pilihan aktif selalu memakai Segara. Dengan begitu, warna hangat selalu berarti.
+Aturan utama: warna hangat hanya milik bahaya dan cahaya. Kuning, jingga, dan merah dipakai untuk tingkat bahaya, titik panas, matahari, dan lampu malam. Tombol, tautan, dan pilihan aktif selalu memakai Segara. Dengan begitu, warna hangat selalu berarti. Satu pengecualian: garis jalan yang padat dan macet memakai kuning dan merah yang sama, karena keduanya hambatan nyata. Jalan lancar berwarna Segara muda dan jalan ramai krem, dan garisnya makin tebal saat makin tersendat.
 
 Bahaya selalu disertai kata dan bentuk ikon, tidak pernah warna saja. Tema mengikuti matahari di Lombok, dengan pilihan Otomatis, Terang, dan Gelap. Teks minimal 4.5:1, batas kontrol minimal 3:1. Verifikasi dengan skrip, jangan dikira-kira.
 
@@ -153,11 +153,11 @@ Kedalaman datang dari medan peta, bukan dari antarmuka. Panel berwarna padat, ta
 
 ## Shapes
 
-Kontrol bersudut 8px. Pop up dan baris ikon bersudut 14px, karena keduanya mengambang dan harus terlihat sepasang. Tidak ada kapsul. Lingkaran hanya untuk matahari, bulan, dan episentrum. Pesawat, titik panas, gempa, dan berita punya siluet berbeda supaya terbaca tanpa warna. Ikon digambar satu gaya, garis 1.75px. Tiga ikon utama tanpa teks atas permintaan pemilik proyek, jadi masing-masing wajib punya nama untuk pembaca layar dan keterangan saat ditunjuk tetikus. Bentuknya lembut dan sederhana: garis menu dengan baris terakhir pendek, kaca pembesar bergagang pendek, dan roda gigi enam lekuk. Ikon yang aktif berlatar Segara dan berubah menjadi silang.
+Kontrol bersudut 8px. Pop up dan baris ikon bersudut 14px, karena keduanya mengambang dan harus terlihat sepasang. Tidak ada kapsul. Lingkaran hanya untuk matahari, bulan, dan episentrum. Pesawat, titik panas, gempa, dan berita punya siluet berbeda supaya terbaca tanpa warna: pesawat dilihat dari atas dan menghadap arah terbangnya, bandara berupa menara, dan berita berupa selembar kertas. Ikon digambar satu gaya, garis 1.75px. Tiga ikon utama tanpa teks atas permintaan pemilik proyek, jadi masing-masing wajib punya nama untuk pembaca layar dan keterangan saat ditunjuk tetikus. Bentuknya lembut dan sederhana: garis menu dengan baris terakhir pendek, kaca pembesar bergagang pendek, dan roda gigi enam lekuk. Ikon yang aktif berlatar Segara dan berubah menjadi silang.
 
 ## Motion & Micro-interaction
 
-Gerak hanya terjadi bila ada yang berubah di dunia nyata atau pengguna menyentuh sesuatu. Cahaya bergeser halus saat waktu diubah. Gempa baru menyebar tiga gelombang lalu diam. Pesawat bergerak di antara posisi. Awan maju per citra.
+Gerak hanya terjadi bila ada yang berubah di dunia nyata atau pengguna menyentuh sesuatu. Cahaya bergeser halus saat waktu diubah. Gempa baru menyebar tiga gelombang lalu diam. Pesawat meluncur di antara dua posisi yang tercatat, paling lama 60 detik, lalu diam, memudar, dan ditulis "posisi terakhir". Awan maju per citra.
 
 Gerak kecil dan alasannya. Semuanya sekali jalan dan paling lama 450ms:
 

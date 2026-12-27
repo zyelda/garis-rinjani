@@ -41,3 +41,13 @@
 | 27 Des 2026 | Menu, Cari, dan Setelan membuka pop up, bukan panel samping atau lembar bawah | Permintaan pemilik proyek. Peta tetap terlihat di sekelilingnya. |
 | 27 Des 2026 | Ketiga ikon saling menggantikan, dan ikon yang aktif berubah menjadi tanda silang | Satu tombol cukup untuk membuka dan menutup, dan tombol kembali tidak menumpuk pop up. |
 | 27 Des 2026 | Gerak kecil hanya sekali jalan dan mati pada setelan kurangi gerak | Tiap gerak punya alasan tertulis di DESIGN.md. Tidak ada yang berputar terus, jadi baterai tidak terpakai. |
+| 27 Des 2026 | Papan resmi Bandara Lombok menjadi isi utama fitur pesawat | Belum ada penerima ADS-B yang menjangkau Lombok. Posisi langsung tetap dicoba, dan jadwal tidak pernah diubah menjadi titik di peta. |
+| 27 Des 2026 | Ubin TomTom diambil lewat Worker, bukan langsung dari browser | Key tidak terlihat pengunjung, satu jatah dihitung di satu tempat, dan lapisannya bisa dimatikan otomatis di 180.000 ubin per bulan. |
+| 27 Des 2026 | Garis lalu lintas memakai kuning dan merah milik tingkat bahaya | Pengecualian dari aturan warna hangat, karena padat dan macet adalah hambatan nyata. Lancar dan ramai tetap netral, dan lebar garisnya ikut membesar supaya terbaca tanpa warna. |
+| 27 Des 2026 | Lalu lintas dan posisi pesawat hanya tampil untuk saat ini | Tidak ada arsip lalu lintas, dan arsip pesawat tidak lengkap. Menampilkannya di jam lain akan menyesatkan. |
+| 27 Des 2026 | Pin berita dikumpulkan per lokasi dan kalah ruang dari label cuaca | Lokasinya hanya perkiraan. Semua berita tetap ada di Menu. |
+| 27 Des 2026 | Laporan lokasi salah langsung menyembunyikan pin di perangkat pelapor, dan untuk semua orang setelah tiga laporan | Kesalahan cepat hilang tanpa moderator, dan satu orang tidak bisa menghapus pin sendirian. |
+| 27 Des 2026 | Ringkasan berita otomatis tidak dipasang (`SUMMARY_PROVIDER=none`) | Nilai bawaan dari rencana. Judul dan tautan sudah cukup, dan tidak ada isi berita yang disalin. |
+| 27 Des 2026 | Video hanya lewat pemutar resmi YouTube, dan baru dimuat setelah dipilih | robots.txt YouTube melarang RSS videonya. Pengunjung yang tidak menonton tidak terhubung ke YouTube. |
+| 27 Des 2026 | Berita, pesawat, dan lalu lintas ada di satu berkas yang dimuat setelah peta siap | Jatah JavaScript awal hampir habis. |
+| 27 Des 2026 | Sumber titik dibatasi sampai zoom 9 | MapLibre menghitung ubin tiap sumber di setiap bingkai. Ketelitiannya tetap sekitar 10 m, dan petanya lebih lancar. |

@@ -15,13 +15,16 @@ Kolom "Browser" menunjukkan apakah browser pengunjung boleh mengambil langsung (
 | Awan Himawari Band 13 | LULUS, umur citra terbaru 26 sampai 56 menit | ya | | NASA GIBS |
 | Cahaya malam VIIRS | LULUS lewat NOAA-21, cadangan NOAA-20 | ya | | NASA GIBS |
 | Open-Meteo ombak, angin, udara, debit | LULUS | ya | di bawah 10.000 per hari, nonkomersial | Open-Meteo, CC BY 4.0. Udara: Copernicus CAMS |
-| Pesawat adsb.fi | GAGAL dari Worker (403), menjawab dari laptop | tidak | 1 per detik, nonkomersial | wajib menyebut dan menautkan adsb.fi |
-| Pesawat adsb.lol | GAGAL dari Worker tanpa key (429), menjawab dari laptop | tidak | tanpa key 500 per hari per IP, key gratis 1.000 per hari | ODbL 1.0, sebut adsb.lol |
+| Papan Bandara Lombok | LULUS dari Worker, kedatangan dan keberangkatan domestik dan internasional | tidak | 60 per menit, dipakai paling sering tiap 5 menit | sebut Bandara Internasional Lombok, tautkan papannya |
+| Pesawat adsb.fi | GAGAL dari Worker (403), menjawab dari laptop. 0 pesawat di Lombok | tidak | 1 per detik, nonkomersial | wajib menyebut dan menautkan adsb.fi |
+| Pesawat adsb.lol | LULUS dari Worker dengan key. 0 pesawat di Lombok | tidak | tanpa key 500 per hari per IP, key gratis 1.000 per hari | ODbL 1.0, sebut adsb.lol |
 | Pesawat OpenSky | GAGAL dari Worker (tidak menjawab 8 detik), akun valid dari laptop | tidak | 4.000 kredit per hari dengan akun | sebut The OpenSky Network |
 | RSS ANTARA kabar-ntb dan terkini | LULUS, masing-masing 20 berita | ya | | © ANTARA, tampilkan judul dan tautan saja |
-| RSS ANTARA Lombok Barat, Tengah, Timur, Utara | GAGAL, semuanya 404 | | | |
+| RSS ANTARA Lombok Barat, Tengah, Timur, Utara, dan kota Mataram | GAGAL, semuanya 404 | | | |
+| RSS Suara NTB, Radar Lombok, Inside Lombok, NTB Satu, Talika News | LULUS | tidak | dibaca tiap 25 menit atau lebih | hak cipta tiap media, hanya judul dan tautan |
+| Video YouTube | LULUS lewat pemutar resmi | ya | dimuat setelah dipilih | pemutar resmi YouTube |
 | Batas dan nama wilayah | LULUS, 54 kecamatan dan 623 desa | berkas ikut di situs | | MIT, github.com/cahyadsn/wilayah_boundaries, sesuai Kepmendagri No 300.2.2-2430 Tahun 2025 |
-| TomTom lalu lintas | LULUS, ubin Mataram dan Praya berisi | ya | cek dashboard | respons `no-store`, jadi ubin tidak boleh disimpan |
+| TomTom lalu lintas | LULUS, ubin Mataram, Praya, dan Selong berisi | lewat Worker, key tidak sampai ke browser | 200.000 ubin gratis per bulan, berhenti sendiri di 180.000 | © TomTom. Ubin disimpan di memori server paling lama sampai `Expires`, sekitar 60 detik |
 | NASA FIRMS | LULUS, 1,5 detik lewat Worker lokal | ya, tetapi key tidak boleh sampai ke browser | 5.000 transaksi per 10 menit | NASA FIRMS |
 | MAGMA Indonesia | Tidak ada API resmi, diisi manual | | | tautan ke MAGMA Indonesia |
 
@@ -49,9 +52,16 @@ Kolom "Browser" menunjukkan apakah browser pengunjung boleh mengambil langsung (
 - **EOX:** layer 2025 juga menjawab. Yang dipakai tetap 2024 sesuai rencana.
 - **Kecepatan EOX:** servernya memakai HTTP/1.1, jadi browser hanya meminta 6 ubin sekaligus, dan tiap ubin butuh 0,6 sampai 1,5 detik dari Lombok. Ubin zoom 7 sampai 11 (55 berkas, 414 KB) disalin tanpa diubah ke `public/citra/2024` lewat `node scripts/siapkan-citra.mjs`. Zoom 12 ke atas tetap dari EOX.
 - **Lisensi salinan EOX:** halaman lisensinya membolehkan citra 2018 sampai 2025 dipakai dan disertakan dalam karya nonkomersial di bawah CC BY-NC-SA 4.0, asal atribusinya tampak. Larangan menyebarkan ulang ada di lisensi komersialnya. Kalau situs ini kelak menjadi komersial, folder itu harus dihapus.
-- **Pesawat dari Worker:** tiga sumber gagal pada tiga kali uji. adsb.fi menjawab 403 dengan halaman blokir Cloudflare. Untuk adsb.lol, dugaannya kuota per IP habis karena IP Worker dipakai bersama. Worker berhenti mencoba 15 menit setelah ditolak.
-- **Cakupan pesawat di Lombok belum terbukti:** semua uji dilakukan dini hari dan hasilnya 0 pesawat.
-- **Key TomTom** ikut terlihat di browser pengunjung. Batasi key ke domain situs di dashboard TomTom sebelum Fase 3.
+- **Pesawat dari Worker:** tanpa key ketiganya gagal. adsb.fi menjawab 403 dengan halaman blokir Cloudflare, adsb.lol 429, dan OpenSky tidak menjawab. Setelah key gratis adsb.lol dipasang, adsb.lol menjawab dari Worker.
+- **Tidak ada penerima ADS-B di Lombok.** Pada siang hari 27 Desember 2026, adsb.fi dan adsb.lol berisi 0 pesawat dalam 250 mil laut, dan OpenSky 0 di atas Lombok. Panggilan yang sama untuk Jakarta dan Singapura berisi 13 sampai 37 pesawat. Peta cakupan FlyItalyADSB juga menunjukkan 0 penerima dalam 200 km. Penggantinya papan resmi Bandara Lombok. Lapisan posisi tetap dipasang dan akan terisi sendiri kalau kelak ada penerima.
+- **Papan bandara:** `lombok-airport.co.id/data-airline/{arr|dep}/{domestic|international}`, jamnya WITA, berisi satu jam ke belakang sampai akhir hari. robots.txt membolehkan. Jadwal tidak dipakai untuk menebak letak pesawat di peta.
+- **TomTom:** ubin vektor `flow/relative`, lapisan `Traffic flow`. `traffic_level` adalah kecepatan sekarang dibagi kecepatan saat lengang. Batas ramai 0,8, padat 0,55, dan macet 0,35 ditentukan sendiri. `road_closure` menandai jalan ditutup.
+- **Key TomTom** disimpan di Cloudflare Secrets dan hanya dipakai Worker, jadi tidak perlu dibatasi ke domain. Ubin di luar Lombok ditolak supaya jatahnya tidak terpakai.
+- **TomTom, syarat simpan:** halaman syaratnya tidak terbaca penuh saat diperiksa. Karena itu ubin hanya disimpan di memori sampai batas `Expires` dari TomTom, tidak masuk arsip, dan tidak disimpan mode luring.
+- **RSS lain yang dicoba dan tidak dipakai:** Lombok Post 404, Tribun Lombok 403, situs Pemprov NTB dan Lombok Tengah 404, Lombok Barat menjawab HTML, detikBali hampir semuanya tentang Bali.
+- **Syarat pakai berita:** ANTARA melarang penyalinan tanpa izin. Larangan memakai RSS tidak ditemukan di situs Suara NTB dan Inside Lombok, dan media lain tidak punya halaman syarat. Untuk semuanya, yang tampil hanya judul, media, waktu, dan tautan. Gambar tidak dipakai.
+- **RSS video YouTube** dilarang robots.txt YouTube (`/feeds/videos.xml`), jadi tidak diambil. Yang dipakai pemutar resmi untuk daftar unggahan tiap kanal. Kanal Lombok Post, ANTARA NTB, NTB Satu, dan Inside Lombok sudah dicoba dan berputar. Video terbaru Radar Lombok dibatasi umur, jadi hanya bisa dibuka di YouTube. Kanal TVRI NTB tidak ditemukan.
+- **Lokasi berita** dicocokkan dengan kamus nama tempat di `bersama/tempat.ts`. Nama ganda seperti Kuta butuh kata pendukung, misalnya Mandalika atau Pujut. Berita tentang korban anak atau kekerasan seksual tidak diberi lokasi sama sekali.
 - **Key FIRMS** tidak boleh sampai ke browser. Pengambilannya lewat Worker, key-nya di Cloudflare Secrets.
 
 ## Memperbarui status Rinjani
