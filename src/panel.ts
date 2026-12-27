@@ -149,7 +149,7 @@ function isiRingkasan(waktu: Date): Node[] {
         ...(modulGerak() && !hariArsip ? [modulGerak()!.barisStatusLalin(), modulGerak()!.barisStatusPesawat()] : []),
         ...(setelan.lapisan.awan && !hariArsip ? [baris("Awan", lencana(statusAwan(), keadaanAwan.terbaru === null && !keadaanAwan.gagal))] : []),
         ...(keadaanCahaya.tanggal ? [baris("Cahaya malam", `data malam ${tanggalWita(new Date(`${keadaanCahaya.tanggal}T00:00:00+08:00`))}`)] : []),
-        baris("Arsip", keadaanKini.arsip?.sejak ? `merekam sejak ${kapanWita(new Date(keadaanKini.arsip.sejak))}` : "Belum ada data"),
+        baris("Arsip", keadaanKini.arsip?.sejak ? `merekam sejak ${tanggalWita(new Date(keadaanKini.arsip.sejak))}, ${jamWita(new Date(keadaanKini.arsip.sejak))}` : "Belum ada data"),
       ),
       catatan("Arsip menyimpan 30 hari. Posisi pesawat hanya direkam saat ada pengunjung, dan lalu lintas tidak direkam karena TomTom melarangnya."),
       tautan(HALAMAN_PERINGATAN, "Lihat peringatan dini di BMKG"),
@@ -278,7 +278,27 @@ let gambarTerakhir: Pilihan["jenis"] | null = null;
 // Selama diputar, jam citranya diganti langsung di tempat tanpa menyusun ulang isi lembar.
 const tandaAwan = () => (keadaanAwan.putar ? "putar" : [keadaanAwan.tampil, keadaanAwan.terbaru, keadaanAwan.sibuk, keadaanAwan.gagal, statusAwan()]);
 
+// Isi yang diganti di tengah ketukan menghilangkan ketukannya, jadi penggantiannya menunggu jari diangkat.
+const JEDA_KETUK_MS = 80;
+let ditekan = false;
+let jeda = 0;
+let tertunda: (() => void) | null = null;
+ambilEl("isi-lembar").addEventListener("pointerdown", () => {
+  clearTimeout(jeda);
+  ditekan = true;
+});
+const lepas = () => {
+  if (!ditekan) return;
+  jeda = window.setTimeout(() => {
+    ditekan = false;
+    tertunda?.();
+  }, JEDA_KETUK_MS);
+};
+addEventListener("pointerup", lepas);
+addEventListener("pointercancel", lepas);
+
 export function gambarPanel(pilihan: Pilihan, waktu: Date, versiData: string): void {
+  tertunda = null;
   const gulung = ambilEl("gulung-lembar");
   if (gambarTerakhir === "ringkasan") gulirRingkasan = gulung.scrollTop;
   gambarTerakhir = pilihan.jenis;
@@ -294,6 +314,10 @@ export function gambarPanel(pilihan: Pilihan, waktu: Date, versiData: string): v
   const tanda = JSON.stringify(pilihan.jenis === "video" ? [pilihan, kepala] : [pilihan, kepala, versiData, setelan.mode, setelan.lapisan.awan, tandaAwan(), setelan.lapisan.cahaya, setelan.lapisan.genangan, terekam(), keadaanCahaya, peringatanPada(waktu).map((p) => p.id), panasPada(waktu).length, Math.round(waktu.getTime() / (pilihan.jenis === "bandara" ? 300_000 : 3_600_000))]);
   if (tanda === tandaTerakhir) return;
   const pilihanSama = tandaTerakhir.startsWith(`[${JSON.stringify(pilihan)}`);
+  if (ditekan && pilihanSama) {
+    tertunda = () => gambarPanel(pilihan, waktu, versiData);
+    return;
+  }
   tandaTerakhir = tanda;
   ambilEl("judul-lembar").textContent = kepala.judul;
   ambilEl("bacaan-lembar").textContent = kepala.bacaan;

@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { TITIK_LAUT, TITIK_UDARA } from "../../bersama/lingkungan";
-import { buka, bukaMenu, kontrolKecil, lebar, petaDiam, pilihMode, potret, tanpaGalat, tanpaLuberan, tungguDiam } from "./alat";
+import { buka, bukaMenu, gulirKe, kontrolKecil, lebar, petaDiam, pilihMode, potret, tanpaGalat, tanpaLuberan, tungguDiam } from "./alat";
 import { KINI, LENGKAP, pasangContoh, pasangNasa } from "./contoh";
 
 test.use({ serviceWorkers: "block" });
@@ -98,6 +98,28 @@ test("mode Malam di siang hari memindahkan jam, lalu mengembalikannya", async ({
   await expect(page.locator("#catatan-mode")).toHaveText("");
   await pilihMode(page, "Bencana");
   await expect(jam).toHaveText("05.00 WITA");
+  tanpaGalat(page);
+});
+
+test("isi yang berganti di tengah ketukan tidak menghilangkan ketukannya", async ({ page }) => {
+  await buka(page);
+  await bukaMenu(page);
+  const [bacaan, lipatan] = [page.locator("#jam"), page.locator("#isi-lembar details", { hasText: "Lombok Barat" }).first()];
+  const judul = lipatan.locator("summary");
+  await gulirKe(judul);
+  await judul.hover();
+  await page.mouse.down();
+  await page.locator("#penggeser").evaluate((e: HTMLInputElement) => {
+    e.value = "1080";
+    e.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+  await expect(bacaan).toHaveText("18.00 WITA");
+  await page.waitForTimeout(200);
+  await page.mouse.up();
+  await expect(lipatan).toHaveAttribute("open", "");
+  await expect(page.locator("#judul-lembar")).toHaveText(/18\.00 WITA/);
+  await page.waitForTimeout(300);
+  await expect(lipatan).toHaveAttribute("open", "");
   tanpaGalat(page);
 });
 
