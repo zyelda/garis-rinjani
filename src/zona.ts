@@ -7,6 +7,9 @@ export const ZONA = isiZona as Titik[];
 const [bujur, lintang] = [ZONA.map((t) => t[0]), ZONA.map((t) => t[1])];
 export const BATAS_ZONA: [number, number, number, number] = [Math.min(...bujur), Math.min(...lintang), Math.max(...bujur), Math.max(...lintang)];
 
+// Zoom citra yang disimpan di situs sendiri oleh scripts/siapkan-citra.mjs. Di luar rentang ini ubinnya dari EOX.
+export const UBIN_SENDIRI = { min: 7, maks: 11 };
+
 // Lebar peralihan dari citra ke warna laut polos, dalam satuan Mercator (dunia = 1). Setara 2,2 km di Lombok.
 export const PERALIHAN: Record<JenisUbin, number> = { citra: 5.5e-5, medan: 0 };
 

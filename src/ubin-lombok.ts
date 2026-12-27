@@ -1,8 +1,11 @@
 import { addProtocol } from "maplibre-gl";
-import { PERALIHAN, TEPI, letakUbin, type JenisUbin } from "./zona";
+import { PERALIHAN, TEPI, UBIN_SENDIRI, letakUbin, type JenisUbin } from "./zona";
 
 const ASAL: Record<JenisUbin, (z: number, x: number, y: number) => string> = {
-  citra: (z, x, y) => `https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless-2024_3857/default/g/${z}/${y}/${x}.jpg`,
+  citra: (z, x, y) =>
+    z >= UBIN_SENDIRI.min && z <= UBIN_SENDIRI.maks
+      ? `/citra/2024/${z}/${x}/${y}.jpg`
+      : `https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless-2024_3857/default/g/${z}/${y}/${x}.jpg`,
   medan: (z, x, y) => `https://tiles.mapterhorn.com/${z}/${x}/${y}.webp`,
 };
 const LAPIS = 12;

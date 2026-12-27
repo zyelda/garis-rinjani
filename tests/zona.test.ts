@@ -1,8 +1,9 @@
+import { existsSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import kecamatan from "../bersama/kecamatan.json";
 import { diDalam } from "../bersama/geo";
 import { cahayaUntuk, warnaLaut } from "../src/matahari";
-import { ZONA, letakUbin } from "../src/zona";
+import { BATAS_ZONA, UBIN_SENDIRI, ZONA, letakUbin } from "../src/zona";
 
 const ubin = (lon: number, lat: number, z: number) => {
   const r = (lat * Math.PI) / 180;
@@ -23,6 +24,16 @@ describe("zona Lombok", () => {
     expect(letakUbin("citra", ...ubin(116.3, -8.6, 7))).toBe("tepi");
     expect(letakUbin("citra", ...ubin(115.54, -8.73, 12))).toBe("luar");
     expect(letakUbin("medan", ...ubin(116.86, -8.9, 11))).toBe("luar");
+  });
+  it("punya semua ubin citra simpanan, supaya peta tidak berlubang", () => {
+    const [barat, selatan, timur, utara] = BATAS_ZONA;
+    const hilang: string[] = [];
+    for (let z = UBIN_SENDIRI.min; z <= UBIN_SENDIRI.maks; z++) {
+      const [, x0, y0] = ubin(barat, utara, z);
+      const [, x1, y1] = ubin(timur, selatan, z);
+      for (let x = x0; x <= x1; x++) for (let y = y0; y <= y1; y++) if (letakUbin("citra", z, x, y) !== "luar" && !existsSync(`public/citra/2024/${z}/${x}/${y}.jpg`)) hilang.push(`${z}/${x}/${y}`);
+    }
+    expect(hilang).toEqual([]);
   });
 });
 

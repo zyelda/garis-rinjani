@@ -11,7 +11,8 @@ function pekerjaLuring(): Plugin {
     name: "pekerja-luring",
     apply: "build",
     closeBundle() {
-      const berkas = isiFolder("dist").filter((b) => !["sw.js", "404.html"].includes(b) && !b.includes("-512"));
+      // Ubin citra tidak ikut dipasang di depan, supaya kunjungan pertama tidak mengunduh ubin yang belum dilihat.
+      const berkas = isiFolder("dist").filter((b) => !["sw.js", "404.html", "_headers"].includes(b) && !b.includes("-512") && !b.startsWith("citra/"));
       const sidik = createHash("sha256");
       for (const b of berkas) sidik.update(b).update(readFileSync(`dist/${b}`));
       const alamat = berkas.map((b) => (b === "index.html" ? "/" : `/${b.replace(/\.html$/, "")}`));

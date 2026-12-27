@@ -46,6 +46,24 @@ test("empat mode mengganti peta, bacaan utama, dan isi lembar", async ({ page })
   tanpaGalat(page);
 });
 
+test("mode Harian, Bencana, dan Wisata tetap terbaca malam hari", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await buka(page);
+  await bukaMenu(page);
+  await page.locator("#penggeser").fill("1230");
+  await expect(page.locator("#jam")).toHaveText("20.30 WITA");
+  await expect(page.locator("html")).toHaveAttribute("data-tema", "malam");
+  for (const nama of ["Bencana", "Wisata", "Harian"]) {
+    await pilihMode(page, nama);
+    await expect(page.locator("#jam")).toHaveText("20.30 WITA");
+    await expect(page.locator("#bacaan-lembar")).not.toBeEmpty();
+    await tungguDiam(page, 600);
+    await tanpaLuberan(page);
+    await potret(page, `mode-${nama.toLowerCase()}-malam-hari`);
+  }
+  tanpaGalat(page);
+});
+
 test("mode Malam di siang hari memindahkan jam, lalu mengembalikannya", async ({ page }) => {
   // Malam terbaru dibuat bolong, jadi yang dipakai harus malam sebelumnya beserta tanggalnya.
   await pasangContoh(page, LENGKAP);

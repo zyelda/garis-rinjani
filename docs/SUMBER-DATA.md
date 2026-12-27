@@ -47,6 +47,8 @@ Kolom "Browser" menunjukkan apakah browser pengunjung boleh mengambil langsung (
 - **BMKG dari Cloudflare** kadang menjawab 429, tercatat di `/api/arsip`. Browser pengunjung tetap mengambil gempa dan peringatan langsung dari BMKG.
 - **erinjani.id** kini mengarah ke situs penjual paket wisata, jadi tidak ditautkan.
 - **EOX:** layer 2025 juga menjawab. Yang dipakai tetap 2024 sesuai rencana.
+- **Kecepatan EOX:** servernya memakai HTTP/1.1, jadi browser hanya meminta 6 ubin sekaligus, dan tiap ubin butuh 0,6 sampai 1,5 detik dari Lombok. Ubin zoom 7 sampai 11 (55 berkas, 414 KB) disalin tanpa diubah ke `public/citra/2024` lewat `node scripts/siapkan-citra.mjs`. Zoom 12 ke atas tetap dari EOX.
+- **Lisensi salinan EOX:** halaman lisensinya membolehkan citra 2018 sampai 2025 dipakai dan disertakan dalam karya nonkomersial di bawah CC BY-NC-SA 4.0, asal atribusinya tampak. Larangan menyebarkan ulang ada di lisensi komersialnya. Kalau situs ini kelak menjadi komersial, folder itu harus dihapus.
 - **Pesawat dari Worker:** tiga sumber gagal pada tiga kali uji. adsb.fi menjawab 403 dengan halaman blokir Cloudflare. Untuk adsb.lol, dugaannya kuota per IP habis karena IP Worker dipakai bersama. Worker berhenti mencoba 15 menit setelah ditolak.
 - **Cakupan pesawat di Lombok belum terbukti:** semua uji dilakukan dini hari dan hasilnya 0 pesawat.
 - **Key TomTom** ikut terlihat di browser pengunjung. Batasi key ke domain situs di dashboard TomTom sebelum Fase 3.

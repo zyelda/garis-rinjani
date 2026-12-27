@@ -36,3 +36,4 @@
 | 27 Des 2026 | Gempa di bawah satu jam muncul sebagai bilah di semua mode, bila M5 ke atas atau dalam 150 km | Lapisan gempa hanya menyala di mode Bencana, dan gempa baru tidak boleh terlewat. |
 | 27 Des 2026 | Ombak, angin, dan udara diambil Worker tiap 55 menit, titik panas tiap 25 menit | Sekitar 80 panggilan Open-Meteo per hari dari batas 10.000. Key FIRMS tetap di server. |
 | 27 Des 2026 | Kualitas udara tampil untuk empat wilayah besar | Model CAMS hanya punya satu angka per kotak sekitar 45 km. Angka per kecamatan akan tampak lebih teliti dari kenyataannya. |
+| 27 Des 2026 | Ubin citra zoom 7 sampai 11 disimpan di situs sendiri | Situs online butuh 6 sampai 18 detik karena server EOX hanya melayani 6 ubin sekaligus. Lisensi nonkomersialnya membolehkan. |

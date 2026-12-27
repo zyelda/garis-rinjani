@@ -26,6 +26,7 @@ Mode antislop: DURING. Setelah Fase 4: AFTER.
 - `worker/`: API, arsip 30 hari, dan pencatat uji sumber (Durable Object)
 - `halaman/`: Cloudflare Pages, meneruskan `/api` ke Worker
 - `public/data/`: batas kecamatan dan daftar desa, dibuat `scripts/siapkan-wilayah.mjs` lalu `scripts/buat-batas.mjs`. Setelah itu `scripts/buat-zona.mjs` untuk `src/data/zona.json`
+- `public/citra/2024/`: ubin citra EOX zoom 7 sampai 11, dibuat `scripts/siapkan-citra.mjs`. Jalankan ulang kalau zona berubah
 - `scripts/`: uji sumber, cek kontras, penyusun data wilayah, punggungan, jalan malam, titik laut kecamatan pesisir, dan ikon
 - `tests/`: tes logika. `tests/layar/`: tes browser, data contohnya di `contoh.ts`, alat bersamanya di `alat.ts`
 - `docs/SUMBER-DATA.md`: status, batas, dan lisensi tiap sumber

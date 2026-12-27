@@ -1,0 +1,5 @@
+Folder 2024 berisi ubin citra satelit Pulau Lombok, zoom 7 sampai 11, disimpan tanpa diubah.
+
+EOxCloudless https://cloudless.eox.at by EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2024)
+Lisensi: CC BY-NC-SA 4.0, https://creativecommons.org/licenses/by-nc-sa/4.0/
+Hanya untuk pemakaian nonkomersial.

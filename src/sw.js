@@ -36,7 +36,7 @@ async function jaringanDulu(permintaan, wadah, kunci = permintaan) {
 // Ubin peta dan data langsung BMKG sengaja dibiarkan lewat, hanya milik situs ini yang disimpan.
 self.addEventListener("fetch", (e) => {
   const alamat = new URL(e.request.url);
-  if (e.request.method !== "GET" || alamat.origin !== location.origin) return;
+  if (e.request.method !== "GET" || alamat.origin !== location.origin || alamat.pathname.startsWith("/citra/")) return;
   if (alamat.pathname.startsWith("/api/")) {
     if (alamat.pathname !== "/api/uji") e.respondWith(jaringanDulu(e.request, DATA));
   } else if (e.request.mode === "navigate") {

@@ -56,12 +56,15 @@ test("di atas peta hanya ada tiga ikon dan atribusi", async ({ page }) => {
 
 test("peta hanya mengunduh ubin Lombok", async ({ page }) => {
   const ubin: { z: number; x: number; y: number }[] = [];
+  let dariEox = 0;
   page.on("request", (r) => {
-    const citra = r.url().match(/s2cloudless-2024_3857\/default\/g\/(\d+)\/(\d+)\/(\d+)\.jpg/);
-    if (citra) ubin.push({ z: Number(citra[1]), y: Number(citra[2]), x: Number(citra[3]) });
+    const citra = r.url().match(/\/citra\/2024\/(\d+)\/(\d+)\/(\d+)\.jpg/);
+    if (citra) ubin.push({ z: Number(citra[1]), x: Number(citra[2]), y: Number(citra[3]) });
+    if (r.url().startsWith("https://tiles.maps.eox.at/")) dariEox++;
   });
   await buka(page);
   expect(ubin.length).toBeGreaterThan(0);
+  expect(dariEox).toBe(0);
   const bujur = (x: number, z: number) => (x / 2 ** z) * 360 - 180;
   for (const { z, x } of ubin) {
     expect(bujur(x + 1, z)).toBeGreaterThan(115.78);
@@ -464,7 +467,7 @@ test("urutan Tab mengikuti urutan tampilan", async ({ page }) => {
 test("ubin yang gagal sesaat dicoba ulang tanpa pesan", async ({ page }) => {
   let ditolak = 0;
   await pasangContoh(page, LENGKAP);
-  await page.route("https://tiles.maps.eox.at/**", (rute) => (ditolak++ < 3 ? rute.abort() : rute.fallback()));
+  await page.route("**/citra/2024/**", (rute) => (ditolak++ < 3 ? rute.abort() : rute.fallback()));
   const galat: string[] = [];
   page.on("pageerror", (e) => galat.push(e.message));
   await page.goto("/");
@@ -477,7 +480,7 @@ test("ubin yang gagal sesaat dicoba ulang tanpa pesan", async ({ page }) => {
 
 test("citra yang terus gagal disebutkan namanya", async ({ page }) => {
   await pasangContoh(page, LENGKAP);
-  await page.route("https://tiles.maps.eox.at/**", (rute) => rute.abort());
+  await page.route("**/citra/2024/**", (rute) => rute.abort());
   await page.goto("/");
   await expect(page.locator("#isi-pesan")).toHaveText(/Belum bisa mengambil .*citra satelit/, { timeout: 25_000 });
   await potret(page, "citra-gagal");
@@ -487,7 +490,7 @@ test("citra yang terus gagal disebutkan namanya", async ({ page }) => {
 test("pesan ubin gagal hilang sendiri saat jaringan pulih", async ({ page }) => {
   let putus = true;
   await pasangContoh(page, LENGKAP);
-  await page.route("https://tiles.maps.eox.at/**", (rute) => (putus ? rute.abort() : rute.fallback()));
+  await page.route("**/citra/2024/**", (rute) => (putus ? rute.abort() : rute.fallback()));
   const galat: string[] = [];
   page.on("pageerror", (e) => galat.push(e.message));
   await page.goto("/");
