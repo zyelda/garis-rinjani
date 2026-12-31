@@ -1,5 +1,5 @@
 import { MEDIA, gabungMirip, uraiRss } from "../bersama/berita";
-import { ATRIBUSI_LALIN, KOTA_LALIN, ringkasUbin, ubinDi, ubinLombok } from "../bersama/lalin";
+import { ATRIBUSI_LALIN, KOTA_LALIN, ZOOM_CITRA, ringkasUbin, ubinDi, ubinLombok } from "../bersama/lalin";
 import { ALAMAT_BANDARA, kunciTerbang, uraiPenerbangan } from "../bersama/penerbangan";
 import type { Berita, Hasil, Penerbangan, Pesawat, RingkasLalin } from "../bersama/tipe";
 import { HARI, MENIT, SIMPAN_HARI, awalHariWita, type Ambil, type Arsip } from "./arsip";
@@ -13,12 +13,17 @@ const LAPORAN_CUKUP = 3;
 // Menahan pengirim iseng supaya tidak bisa mengosongkan semua pin sekaligus.
 const LAPORAN_PER_JAM = 30;
 // TomTom memberi 200.000 ubin gratis per bulan. Berhenti di 90 persen supaya tidak pernah lewat.
+// Belum pasti apakah citra dan lalu lintas dihitung terpisah, jadi keduanya berbagi batas yang sama.
 export const JATAH_UBIN = 180_000;
+export const JATAH_CITRA = 90_000;
+// Satu orang yang menjelajah lama tidak boleh menghabiskan citra sebulan dalam sehari.
+export const JATAH_CITRA_HARI = 6_000;
 const UMUR_UBIN_MAKS_MS = 5 * MENIT;
 // Jam sibuk WITA untuk catatan uji lalu lintas.
 const JAM_SIBUK = [7, 12, 17];
 
 const UBIN = "https://api.tomtom.com/traffic/map/4/tile/flow/relative";
+const CITRA = "https://api.tomtom.com/map/1/tile/sat/main";
 export type JawabanUbin = { alasan: "jatah" | "gagal" } | { isi: ArrayBuffer; sampai: number };
 
 export class Pergerakan {
@@ -169,8 +174,27 @@ export class Pergerakan {
   }
 
   private bulan = () => new Date().toISOString().slice(0, 7);
+  private hitung = (nama: string) => this.sql.exec<{ jumlah: number }>("SELECT jumlah FROM jatah WHERE bulan = ?", nama).toArray()[0]?.jumlah ?? 0;
   terpakai(): number {
-    return this.sql.exec<{ jumlah: number }>("SELECT jumlah FROM jatah WHERE bulan = ?", this.bulan()).toArray()[0]?.jumlah ?? 0;
+    return this.hitung(this.bulan()) + this.hitung(`citra ${this.bulan()}`);
+  }
+
+  // Citranya tidak ditahan di server. Berapa lama browser boleh menyimpannya mengikuti jawaban TomTom.
+  async ubinCitra(ambil: Ambil, kunci: string | undefined, z: number, x: number, y: number): Promise<JawabanUbin> {
+    if (!kunci || !ubinLombok([z, x, y], ZOOM_CITRA)) return { alasan: "gagal" };
+    const [bulan, hari] = [`citra ${this.bulan()}`, `citra ${new Date().toISOString().slice(0, 10)}`];
+    if (this.terpakai() >= JATAH_UBIN || this.hitung(bulan) >= JATAH_CITRA || this.hitung(hari) >= JATAH_CITRA_HARI) return { alasan: "jatah" };
+    for (const nama of [bulan, hari]) this.sql.exec("INSERT INTO jatah VALUES (?, 1) ON CONFLICT(bulan) DO UPDATE SET jumlah = jumlah + 1", nama);
+    try {
+      const respons = await ambil(`${CITRA}/${z}/${x}/${y}.jpg?key=${kunci}`);
+      if (respons.status === 429) return { alasan: "jatah" };
+      if (!respons.ok || !respons.headers.get("content-type")?.startsWith("image/")) return { alasan: "gagal" };
+      const aturan = respons.headers.get("cache-control") ?? "";
+      const umur = /no-store|no-cache/.test(aturan) ? 0 : Number(aturan.match(/max-age=(\d+)/)?.[1] ?? 0);
+      return { isi: await respons.arrayBuffer(), sampai: Date.now() + umur * 1000 };
+    } catch {
+      return { alasan: "gagal" };
+    }
   }
 
   async ringkasanLalin(ambil: Ambil, kunci: string | undefined): Promise<Hasil<RingkasLalin[]> & { alasan: "jatah" | "gagal" | null }> {

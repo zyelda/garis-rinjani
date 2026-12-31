@@ -1,10 +1,12 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { KECAMATAN } from "../bersama/bmkg";
 import { LAHAN } from "../bersama/genangan";
+import type { Orbit } from "../bersama/orbit";
 import type { CatatanArsip, RekamanHari } from "../bersama/tipe";
 import { Arsip, HARI, awalHariWita } from "../worker/arsip";
 import { Pergerakan } from "../worker/pergerakan";
 import { basisData } from "./basis";
+import orbit from "./orbit-contoh.json";
 
 const cuaca = { data: [{ cuaca: [[{ datetime: "2026-12-27T04:00:00Z", t: 29, weather: 3, weather_desc: "Berawan", hu: 77, ws: 9, wd: "W", tcc: 80, analysis_date: "2026-12-26T12:00:00" }]] }] };
 
@@ -61,7 +63,10 @@ it("mencoba BMKG lagi di ronde yang sama, paling banyak tiga kali, dan jamnya te
 
 const seri = (kolom: string[], titik: number) => Array.from({ length: titik }, () => ({ hourly: { time: [1798243200], ...Object.fromEntries(kolom.map((k) => [k, [1]])) } }));
 const firms = "latitude,longitude,acq_date,acq_time,confidence,frp\n-8.5,116.3,2026-12-27,0310,h,4.5";
+const laut = { table: { columnNames: ["time", "latitude", "longitude", "CRW_SST", "CRW_SSTANOMALY", "CRW_DHW", "CRW_BAA_7D_MAX"], rows: [["2026-12-26T12:00:00Z", -8.325, 116.025, 30, 1, 2, 1]] } };
 function lingkungan(url: string): Response {
+  if (url.includes("celestrak")) return new Response((orbit as unknown as Orbit[]).find((o) => url.includes(String(o.id)))!.baris.join("\r\n"));
+  if (url.includes("erddap")) return Response.json(laut);
   if (url.includes("flood-api")) return Response.json(Array.from({ length: new Set(Object.values(LAHAN).map((l) => String(l.sungai))).size }, () => ({ daily: { time: ["2026-12-26", "2026-12-27", "2026-12-28"], river_discharge: [1, 2, 3] } })));
   if (url.includes("precipitation")) return Response.json(Array.from({ length: KECAMATAN.length }, () => ({ hourly: { time: Array.from({ length: 144 }, (_, i) => 1798156800 + i * 3600), precipitation: Array.from({ length: 144 }, () => 1) } })));
   if (url.includes("marine-api")) return Response.json(seri(["wave_height", "wave_direction", "wave_period"], 8));
@@ -81,9 +86,11 @@ async function catat(arsip: Arsip, kunci?: string): Promise<string[]> {
   return diminta.filter((u) => !u.includes("bmkg"));
 }
 
-it("tetap menyimpan ombak, udara, dan titik panas saat BMKG menolak", async () => {
+it("tetap menyimpan ombak, udara, titik panas, orbit, dan suhu laut saat BMKG menolak", async () => {
   const arsip = buatArsip();
-  expect(await catat(arsip, "KUNCI-TES")).toHaveLength(9);
+  expect(await catat(arsip, "KUNCI-TES")).toHaveLength(13);
+  expect(JSON.parse(arsip.salinan("orbit")!)).toMatchObject({ status: "terbaru", data: orbit });
+  expect(JSON.parse(arsip.salinan("suhu-laut")!)).toMatchObject({ status: "terbaru", data: { hari: "2026-12-26", kotak: [[116.025, -8.325, 30, 1, 2, 1]] } });
   expect(JSON.parse(arsip.salinan("laut")!)).toMatchObject({ status: "terbaru", data: { gili: { ombak: [1], angin: [1] } } });
   expect(JSON.parse(arsip.salinan("udara")!).data.selatan.pm25).toEqual([1]);
   expect(arsip.panas().data).toEqual([{ waktu: "2026-12-27T03:10:00.000Z", bujur: 116.3, lintang: -8.5, satelit: "NOAA-21", keyakinan: "tinggi", dayaMw: 4.5 }]);
@@ -91,6 +98,28 @@ it("tetap menyimpan ombak, udara, dan titik panas saat BMKG menolak", async () =
   expect(catatan(arsip).kendala?.some((k) => /Terra dan Aqua/.test(k))).toBe(true);
   // Data model tidak diminta lagi sebelum waktunya.
   expect(await catat(arsip, "KUNCI-TES")).toEqual([]);
+});
+
+it("orbit yang baru didapat sebagian dicoba lagi lebih cepat, dan yang lama tidak hilang", async () => {
+  const arsip = buatArsip();
+  const ronde = async (menjawab: number[]) => {
+    let diminta = 0;
+    await arsip.catatOrbit(async (url) => {
+      diminta++;
+      if (!menjawab.some((id) => url.includes(String(id)))) throw new Error("TimeoutError");
+      return lingkungan(url);
+    });
+    return { diminta, ada: (JSON.parse(arsip.salinan("orbit")).data as Orbit[]).map((o) => o.id) };
+  };
+  const mulai = Date.now();
+  const majukan = (menit: number) => vi.setSystemTime(mulai + menit * 60_000);
+  expect(await ronde([20580])).toEqual({ diminta: 3, ada: [20580] });
+  majukan(120);
+  expect(await ronde([25544])).toEqual({ diminta: 0, ada: [20580] });
+  majukan(126);
+  expect(await ronde([25544, 48274])).toEqual({ diminta: 3, ada: [25544, 48274, 20580] });
+  majukan(126 + 300);
+  expect((await ronde([])).diminta).toBe(0);
 });
 
 it("tanpa key FIRMS, titik panas gagal dengan sebab yang jelas dan yang lain tetap jalan", async () => {

@@ -15,9 +15,12 @@ export function ubinDi(lon: number, lat: number, z: number): LetakUbin {
   return [z, Math.floor(((lon + 180) / 360) * n), Math.floor(((1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2) * n)];
 }
 
+// Citra satelit TomTom, dipakai hanya saat peta didekatkan. Dari jauh citra EOX sudah cukup.
+export const ZOOM_CITRA = { min: 14, maks: 18 };
+
 // Jatah TomTom dipakai bersama semua pengunjung, jadi ubin di luar Lombok ditolak.
-export function ubinLombok([z, x, y]: LetakUbin): boolean {
-  if (z < ZOOM_LALIN.min || z > ZOOM_LALIN.maks) return false;
+export function ubinLombok([z, x, y]: LetakUbin, rentang = ZOOM_LALIN): boolean {
+  if (z < rentang.min || z > rentang.maks) return false;
   const [, x0, y0] = ubinDi(KOTAK.barat, KOTAK.utara, z);
   const [, x1, y1] = ubinDi(KOTAK.timur, KOTAK.selatan, z);
   return x >= x0 && x <= x1 && y >= y0 && y <= y1;

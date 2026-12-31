@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { Arsip, type Ambil } from "../worker/arsip";
-import { JATAH_UBIN, Pergerakan } from "../worker/pergerakan";
+import { JATAH_CITRA, JATAH_CITRA_HARI, JATAH_UBIN, Pergerakan } from "../worker/pergerakan";
 import { basisData } from "./basis";
 import { ubinContoh } from "./ubin-contoh";
 
@@ -129,4 +129,30 @@ it("mencatat lalu lintas hanya di jam sibuk WITA", async () => {
   expect(diminta).toHaveLength(0);
   vi.setSystemTime(new Date("2026-12-27T23:15:00Z"));
   expect(await gerak.ujiJamSibuk(ambil, "K")).toHaveLength(3);
+});
+
+it("citra dekat punya jatah harian dan bulanan sendiri, dan ikut berhenti saat jatah ubin habis", async () => {
+  const { sql, gerak } = buat();
+  const { ambil, diminta } = catatan(() => new Response(new Uint8Array([255, 216]), { headers: { "content-type": "image/jpeg", "cache-control": "max-age=600" } }));
+  const minta = () => gerak.ubinCitra(ambil, "KUNCI-TES", 16, 53906, 34344);
+  expect(await minta()).toMatchObject({ sampai: Date.now() + 600_000 });
+  sql.exec("UPDATE jatah SET jumlah = ? WHERE bulan = 'citra 2026-12-27'", JATAH_CITRA_HARI);
+  expect(await minta()).toEqual({ alasan: "jatah" });
+  vi.setSystemTime(Date.now() + 24 * 60 * MENIT);
+  expect(await minta()).toMatchObject({ isi: expect.anything() });
+  sql.exec("UPDATE jatah SET jumlah = ? WHERE bulan = 'citra 2026-12'", JATAH_CITRA);
+  expect(await minta()).toEqual({ alasan: "jatah" });
+  vi.setSystemTime(new Date("2027-01-02T00:00:00Z"));
+  sql.exec("INSERT INTO jatah VALUES ('2027-01', ?)", JATAH_UBIN);
+  expect(await minta()).toEqual({ alasan: "jatah" });
+  expect(diminta).toHaveLength(2);
+});
+
+it("citra dekat menolak luar Lombok, tanpa key, dan jawaban yang bukan gambar", async () => {
+  const { gerak } = buat();
+  const { ambil, diminta } = catatan(() => Response.json({ galat: "contoh" }));
+  expect(await gerak.ubinCitra(ambil, "KUNCI-TES", 16, 1, 1)).toEqual({ alasan: "gagal" });
+  expect(await gerak.ubinCitra(ambil, undefined, 16, 53906, 34344)).toEqual({ alasan: "gagal" });
+  expect(diminta).toHaveLength(0);
+  expect(await gerak.ubinCitra(ambil, "KUNCI-TES", 16, 53906, 34344)).toEqual({ alasan: "gagal" });
 });

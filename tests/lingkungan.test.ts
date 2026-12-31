@@ -96,12 +96,12 @@ describe("status Rinjani", () => {
 });
 
 describe("mode", () => {
-  it("tidak pernah menyalakan lebih dari empat lapisan", () => {
+  it("tidak pernah menyalakan lebih dari lima lapisan", () => {
     for (const daftar of Object.values(LAPISAN_MODE)) expect(daftar.length).toBeLessThanOrEqual(LAPISAN_MAKS);
   });
-  it("memberi tahu begitu lapisan kelima menyala", () => {
+  it("memberi tahu begitu lapisan keenam menyala", () => {
     const lapisan = lapisanUntuk("bencana");
     expect(catatanLapisan(lapisan)).toBe("");
-    expect(catatanLapisan({ ...lapisan, cuaca: true })).toMatch(/^5 lapisan menyala/);
+    expect(catatanLapisan({ ...lapisan, cuaca: true })).toMatch(/^6 lapisan menyala/);
   });
 });

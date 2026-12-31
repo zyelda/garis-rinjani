@@ -163,6 +163,20 @@ export class Pemantau extends DurableObject<Env> {
     return this.pergerakan.ubinLalin(ambil, this.env.TOMTOM_KEY, z, x, y);
   }
 
+  async ubinCitra(z: number, x: number, y: number): Promise<JawabanUbin> {
+    return this.pergerakan.ubinCitra(ambil, this.env.TOMTOM_KEY, z, x, y);
+  }
+
+  async orbit(): Promise<string> {
+    await this.arsip.catatOrbit(ambil);
+    return this.arsip.salinan("orbit");
+  }
+
+  async suhuLaut(): Promise<string> {
+    await this.arsip.catatSuhuLaut(ambil);
+    return this.arsip.salinan("suhu-laut");
+  }
+
   async lapor(tautan: string): Promise<boolean> {
     return this.pergerakan.lapor(tautan);
   }
@@ -208,11 +222,13 @@ function awalRekaman(tanggal: string): number | null {
   return awal <= hariIni && awal > hariIni - SIMPAN_HARI * HARI ? awal : null;
 }
 
-async function kirimUbin(env: Env, letak: number[]): Promise<Response> {
-  const jawaban = await pemantau(env).ubinLalin(letak[0]!, letak[1]!, letak[2]!);
+async function kirimUbin(env: Env, jenis: string, letak: number[]): Promise<Response> {
+  const [z, x, y] = letak as [number, number, number];
+  const citra = jenis === "citra";
+  const jawaban = await (citra ? pemantau(env).ubinCitra(z, x, y) : pemantau(env).ubinLalin(z, x, y));
   if ("alasan" in jawaban) return Response.json({ alasan: jawaban.alasan }, { status: 503, headers: { "Cache-Control": "no-store" } });
   const sisa = Math.max(0, Math.floor((jawaban.sampai - Date.now()) / 1000));
-  return new Response(jawaban.isi, { headers: { "Content-Type": "application/x-protobuf", "Cache-Control": sisa ? `private, max-age=${sisa}` : "no-store" } });
+  return new Response(jawaban.isi, { headers: { "Content-Type": citra ? "image/jpeg" : "application/x-protobuf", "Cache-Control": sisa ? `private, max-age=${sisa}` : "no-store" } });
 }
 
 export default {
@@ -222,8 +238,12 @@ export default {
     if (permintaan.method !== "GET") return new Response("Metode tidak didukung", { status: 405 });
     const simpan = (detik: number) => ({ headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": detik ? `public, max-age=${detik}` : "no-store" } });
     const objek = pemantau(env);
-    const ubin = pathname.match(/^\/api\/lalin\/(\d{1,2})\/(\d{1,6})\/(\d{1,6})$/);
-    if (ubin) return kirimUbin(env, ubin.slice(1).map(Number));
+    const ubin = pathname.match(/^\/api\/(lalin|citra)\/(\d{1,2})\/(\d{1,6})\/(\d{1,6})$/);
+    if (ubin) {
+      // Situs lain tidak boleh memakai jatah TomTom lewat browser pengunjungnya.
+      if ((permintaan.headers.get("sec-fetch-site") ?? "same-origin") !== "same-origin") return Response.json({ galat: "Asal permintaan ditolak" }, { status: 403 });
+      return kirimUbin(env, ubin[1]!, ubin.slice(2).map(Number));
+    }
     if (pathname.startsWith("/api/hari/")) {
       const awal = awalRekaman(pathname.slice("/api/hari/".length));
       if (awal === null) return Response.json({ galat: `Arsip hanya memuat ${SIMPAN_HARI} hari terakhir` }, { status: 404 });
@@ -242,6 +262,10 @@ export default {
       case "/api/berita":
       case "/api/genangan":
         return new Response(await objek.salinan(pathname.slice(5) as JenisSalinan), simpan(300));
+      case "/api/orbit":
+        return new Response(await objek.orbit(), simpan(1800));
+      case "/api/suhu-laut":
+        return new Response(await objek.suhuLaut(), simpan(1800));
       case "/api/penerbangan":
         return Response.json(await objek.penerbangan(), simpan(60));
       case "/api/lalin":

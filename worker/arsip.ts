@@ -6,7 +6,9 @@ import {
 } from "../bersama/lingkungan";
 import { ATRIBUSI_BERITA } from "../bersama/berita";
 import { ATRIBUSI_GENANGAN, alamatGenangan, potongDeret, potongGenangan, tanggalIso, uraiGenangan } from "../bersama/genangan";
+import { ATRIBUSI_ORBIT, SATELIT, alamatOrbit, uraiOrbit, type Orbit } from "../bersama/orbit";
 import { ATRIBUSI_BANDARA } from "../bersama/penerbangan";
+import { ALAMAT_SUHU_LAUT, ATRIBUSI_SUHU_LAUT, uraiSuhuLaut } from "../bersama/suhu-laut";
 import type { CatatanArsip, DeretLaut, DeretUdara, Gempa, Hasil, Peringatan, TitikPanas } from "../bersama/tipe";
 
 export type Ambil = (url: string) => Promise<Response>;
@@ -27,14 +29,20 @@ const ULANG_MODEL_MS = 55 * MENIT;
 const ULANG_PANAS_MS = 25 * MENIT;
 // Satu ronde genangan memakai 93 dari 10.000 panggilan gratis Open-Meteo per hari, jadi cukup tiga jam sekali.
 const ULANG_GENANGAN_MS = 175 * MENIT;
+// CelesTrak memblokir alamat yang mengunduh berkas yang sama lebih dari sekali dalam dua jam.
+const ULANG_ORBIT_MS = 6 * 60 * MENIT;
+const JEDA_ORBIT_MS = 125 * MENIT;
+// Data NOAA terbit sekali sehari.
+const ULANG_SUHU_LAUT_MS = 6 * 60 * MENIT;
+const JEDA_SUHU_LAUT_MS = 30 * MENIT;
 // Batas umur sebelum statusnya ditulis terlambat. Yang tidak disebut memakai 20 menit.
-const SEGAR_MS: Record<string, number> = { laut: 180 * MENIT, udara: 180 * MENIT, panas: 180 * MENIT, berita: 90 * MENIT, genangan: 400 * MENIT };
+const SEGAR_MS: Record<string, number> = { laut: 180 * MENIT, udara: 180 * MENIT, panas: 180 * MENIT, berita: 90 * MENIT, genangan: 400 * MENIT, orbit: 2 * HARI, "suhu-laut": HARI };
 const PANAS_MS = 3 * HARI;
 // Langkah prakiraan berjarak 3 jam. Satu langkah di luar tepi hari diperlukan untuk jam di dekat tengah malam.
 const LANGKAH_MS = 3 * 60 * MENIT;
-const KOSONG = { laut: "{}", udara: "{}", berita: "[]", genangan: '{"hujan":{},"debit":{}}' };
-const ATRIBUSI: Record<string, string> = { laut: ATRIBUSI_LAUT, udara: ATRIBUSI_UDARA, panas: ATRIBUSI_PANAS, berita: ATRIBUSI_BERITA, penerbangan: ATRIBUSI_BANDARA, genangan: ATRIBUSI_GENANGAN };
-export type JenisSalinan = "laut" | "udara" | "berita" | "genangan";
+const KOSONG = { laut: "{}", udara: "{}", berita: "[]", genangan: '{"hujan":{},"debit":{}}', orbit: "[]", "suhu-laut": "null" };
+const ATRIBUSI: Record<string, string> = { laut: ATRIBUSI_LAUT, udara: ATRIBUSI_UDARA, panas: ATRIBUSI_PANAS, berita: ATRIBUSI_BERITA, penerbangan: ATRIBUSI_BANDARA, genangan: ATRIBUSI_GENANGAN, orbit: ATRIBUSI_ORBIT, "suhu-laut": ATRIBUSI_SUHU_LAUT };
+export type JenisSalinan = "laut" | "udara" | "berita" | "genangan" | "orbit" | "suhu-laut";
 
 const tunggu = (ms: number) => new Promise((lanjut) => setTimeout(lanjut, ms));
 export const awalHariWita = (kini: number) => Math.floor((kini + WITA_MS) / HARI) * HARI - WITA_MS;
@@ -53,6 +61,7 @@ export class Arsip {
       CREATE TABLE IF NOT EXISTS ambilan (jenis TEXT PRIMARY KEY, berhasil INTEGER, galat TEXT) WITHOUT ROWID;
       CREATE TABLE IF NOT EXISTS salinan (jenis TEXT PRIMARY KEY, isi TEXT) WITHOUT ROWID;
       CREATE TABLE IF NOT EXISTS panas (kunci TEXT PRIMARY KEY, waktu INTEGER, isi TEXT) WITHOUT ROWID;
+      CREATE TABLE IF NOT EXISTS dicoba (jenis TEXT PRIMARY KEY, pada INTEGER) WITHOUT ROWID;
       CREATE TABLE IF NOT EXISTS slot (pada INTEGER PRIMARY KEY) WITHOUT ROWID;
       CREATE TABLE IF NOT EXISTS harian (jenis TEXT, hari TEXT, isi TEXT, PRIMARY KEY (jenis, hari)) WITHOUT ROWID;
       CREATE INDEX IF NOT EXISTS langkah_waktu ON langkah (waktu);
@@ -61,7 +70,7 @@ export class Arsip {
 
   async catat(ambil: Ambil, kunciFirms?: string): Promise<void> {
     const segarkan = () => this.siap.clear();
-    await Promise.all([this.catatBmkg(ambil).finally(segarkan), this.catatLingkungan(ambil, kunciFirms).finally(segarkan)]);
+    await Promise.all([this.catatBmkg(ambil).finally(segarkan), this.catatLingkungan(ambil, kunciFirms).finally(segarkan), this.catatOrbit(ambil), this.catatSuhuLaut(ambil)]);
   }
 
   private sekali(kunci: string, susun: () => string): string {
@@ -106,6 +115,36 @@ export class Arsip {
     if (this.umur("panas") > ULANG_PANAS_MS) await this.coba("panas", () => this.catatPanas(ambil, kunciFirms));
     this.sql.exec("DELETE FROM panas WHERE waktu < ?", Date.now() - SIMPAN_HARI * HARI);
     this.sql.exec("DELETE FROM harian WHERE hari < ?", tanggalIso(Date.now() - SIMPAN_HARI * HARI));
+  }
+
+  // Percobaan yang gagal ikut dicatat, supaya jedanya tetap berlaku setelah server dinyalakan ulang.
+  private bolehCoba(jenis: string, ulang: number, jeda: number): boolean {
+    const pada = this.sql.exec<{ pada: number }>("SELECT pada FROM dicoba WHERE jenis = ?", jenis).toArray()[0]?.pada ?? 0;
+    if (this.umur(jenis) < ulang || Date.now() - pada < jeda) return false;
+    this.sql.exec("INSERT OR REPLACE INTO dicoba VALUES (?, ?)", jenis, Date.now());
+    return true;
+  }
+
+  async catatOrbit(ambil: Ambil): Promise<void> {
+    const lama = JSON.parse(this.isiSalinan("orbit")) as Orbit[];
+    // CelesTrak kadang hanya menjawab sebagian. Yang belum lengkap dicoba lagi lebih cepat.
+    if (!this.bolehCoba("orbit", lama.length < SATELIT.length ? JEDA_ORBIT_MS : ULANG_ORBIT_MS, JEDA_ORBIT_MS)) return;
+    await this.coba("orbit", async () => {
+      const hasil = await Promise.allSettled(SATELIT.map(async ({ id }) => uraiOrbit(await this.baca(ambil, alamatOrbit(id)), id)));
+      const baru = hasil.flatMap((h) => (h.status === "fulfilled" ? [h.value] : []));
+      const gagal = hasil.find((h) => h.status === "rejected");
+      if (!baru.length) throw gagal!.reason;
+      const isi = SATELIT.flatMap(({ id }) => [...baru, ...lama].find((o) => o.id === id) ?? []);
+      this.sql.exec("INSERT OR REPLACE INTO salinan VALUES ('orbit', ?)", JSON.stringify(isi));
+      return gagal ? String(gagal.reason).slice(0, 100) : "";
+    });
+  }
+
+  async catatSuhuLaut(ambil: Ambil): Promise<void> {
+    if (!this.bolehCoba("suhu-laut", ULANG_SUHU_LAUT_MS, JEDA_SUHU_LAUT_MS)) return;
+    await this.coba("suhu-laut", async () => {
+      this.sql.exec("INSERT OR REPLACE INTO salinan VALUES ('suhu-laut', ?)", JSON.stringify(uraiSuhuLaut(JSON.parse(await this.baca(ambil, ALAMAT_SUHU_LAUT)))));
+    });
   }
 
   private async catatPanas(ambil: Ambil, kunci?: string): Promise<string> {
@@ -278,8 +317,12 @@ export class Arsip {
   }
 
   // Disambung sebagai teks, sama seperti prakiraan.
+  private isiSalinan(jenis: JenisSalinan): string {
+    return this.sql.exec<{ isi: string }>("SELECT isi FROM salinan WHERE jenis = ?", jenis).toArray()[0]?.isi ?? KOSONG[jenis];
+  }
+
   salinan(jenis: JenisSalinan): string {
-    const isi = this.sql.exec<{ isi: string }>("SELECT isi FROM salinan WHERE jenis = ?", jenis).toArray()[0]?.isi ?? KOSONG[jenis];
+    const isi = this.isiSalinan(jenis);
     const { data: _, ...kepala } = this.bungkus(jenis, null, null);
     return `${JSON.stringify(kepala).slice(0, -1)},"data":${isi}}`;
   }
