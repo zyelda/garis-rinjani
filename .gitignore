@@ -8,3 +8,8 @@ dist/
 laporan/
 test-results/
 playwright-report/
+
+# Data mentah dan Python untuk Jelajah
+jelajah/unduhan/
+jelajah/.venv/
+__pycache__/

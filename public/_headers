@@ -1,2 +1,18 @@
 /citra/*
   Cache-Control: public, max-age=31536000, immutable
+/jelajah/manifest.json
+  Cache-Control: no-cache
+/jelajah/gempa/*
+  Cache-Control: public, max-age=31536000, immutable
+/jelajah/hutan/*
+  Cache-Control: public, max-age=31536000, immutable
+/jelajah/longsor/*
+  Cache-Control: public, max-age=31536000, immutable
+/jelajah/bangunan/*
+  Cache-Control: public, max-age=31536000, immutable
+/jelajah/penduduk/*
+  Cache-Control: public, max-age=31536000, immutable
+/jelajah/citra/*
+  Cache-Control: public, max-age=31536000, immutable
+/jelajah/karang/*
+  Cache-Control: public, max-age=31536000, immutable

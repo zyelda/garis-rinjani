@@ -1,0 +1,2 @@
+# Isi berkas Jelajah dicocokkan dengan sidik di manifest, jadi akhir barisnya tidak boleh diubah Git.
+public/jelajah/** -text
