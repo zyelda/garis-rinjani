@@ -15,13 +15,18 @@ Mode antislop: DURING. Setelah Fase 4: AFTER.
 - `npm run typecheck`, `npm run build`
 - `npm run cek:kontras`: rasio kontras token DESIGN.md
 - `npm run uji:sumber`: panggil semua sumber data, hasil di `laporan/`
+- `python jelajah/siapkan.py`: olah semua data Jelajah dari nol, atau sebut idnya untuk satu data. Perlu `pip install -r jelajah/requirements.txt`
+- `python jelajah/periksa_titik.py`: bandingkan lima titik acak tiap data Jelajah dengan sumbernya
 - `npm run deploy`: build lalu kirim ke Cloudflare
 
 ## Struktur
 
 - `src/`: aplikasi. `main.ts` merangkai, `peta.ts` dan `lapisan.ts` MapLibre, `data.ts` pengambilan data, `panel.ts` isi lembar, `lembar.ts` letak dan gerak pop up, `garis.ts` kontrol waktu, `hari.ts` pilihan hari, `luring.ts` peta tersimpan, `matahari.ts` cahaya, `ubin-lombok.ts` memotong ubin ke zona Lombok, `sw.js` mode luring
 - `src/` untuk lapisan: `mode.ts` empat mode, `citra.ts` mengatur `awan.ts` dan `cahaya-malam.ts` (keduanya membaca `gibs.ts`), `panel-lingkungan.ts` lembar laut, udara, titik panas, dan Rinjani
-- `src/gerak.ts` memuat `pergerakan.ts` setelah peta siap. Isinya `berita.ts`, `lalin.ts`, `genangan.ts`, dan `pesawat.ts` (dibantu `lintasan.ts`), masing-masing mengurus lapisan dan lembarnya sendiri
+- `src/gerak.ts` memuat `pergerakan.ts` setelah peta siap. Isinya `berita.ts`, `lalin.ts`, `genangan.ts`, `pesawat.ts` (dibantu `lintasan.ts`), `cctv.ts`, `laporan.ts`, `hujan-satelit.ts`, `orbit.ts`, dan `radio.ts`, masing-masing mengurus lapisan dan lembarnya sendiri
+- `src/tampilan.ts`: tampilan Satelit, Klasik, dan Lalu lintas, citra dekat, dan bangunan 3D
+- `src/cerita.ts` nama dan alamat cerita, `src/jelajah/` isinya: `jelajah.ts` membuka dan melepas, `manifest.ts`, `petak.ts` protokol `jelajah://`, `komponen.ts` penggeser tahun dan legenda, lalu satu berkas per cerita
+- `jelajah/`: pengolah data (Python). Data mentahnya di `jelajah/unduhan/`, tidak ikut git. Hasilnya di `public/jelajah/`, bernama versi
 - `data/rinjani.json`: status Rinjani, diisi manual. Caranya di `docs/SUMBER-DATA.md`
 - `bersama/`: tipe, pembaca BMKG, pembaca Open-Meteo dan FIRMS (`lingkungan.ts`), berita (`berita.ts`, `tempat.ts` kamus nama tempat), papan bandara (`penerbangan.ts`), ubin TomTom (`lalin.ts`), hitungan genangan (`genangan.ts` dan `genangan.json`), dan daftar kecamatan. Dipakai situs dan Worker
 - `worker/`: API, arsip 30 hari, dan pencatat uji sumber (Durable Object). `pergerakan.ts` berita, laporan lokasi, papan bandara, dan jatah TomTom. `/api/hari/TANGGAL` berisi rekaman satu hari
@@ -32,7 +37,7 @@ Mode antislop: DURING. Setelah Fase 4: AFTER.
 - `tests/`: tes logika. `tests/layar/`: tes browser, data contohnya di `contoh.ts`, alat bersamanya di `alat.ts`
 - `docs/SUMBER-DATA.md`: status, batas, dan lisensi tiap sumber
 - `docs/KEPUTUSAN.md`: keputusan dan alasannya
-- `docs/FASE-0.md` sampai `docs/FASE-4.md`: hasil uji tiap fase
+- `docs/FASE-0.md` sampai `docs/FASE-5.md`: hasil uji tiap fase
 
 ## Aturan kerja
 
@@ -58,6 +63,7 @@ Mode antislop: DURING. Setelah Fase 4: AFTER.
 - Data kosong ditulis "Belum ada data", jangan "Aman".
 - `cameraForBounds` ikut menghitung ruang lembar yang tersisa. Pakai `absolutePadding`.
 - Di atas peta hanya ada ikon Menu, Cari, dan Setelan. Fitur baru masuk ke pop up (`#lembar`), bukan panel tetap atau panel samping.
+- Pop up di tengah menutup peta yang diburamkan (`#tirai`). Kontrol yang mengubah peta memanggil `intip()`, dan cerita Jelajah memakai letak `tepi`. Tes yang memotret peta menyembunyikan `.tirai`.
 - Laptop pengembang punya 7,4 GB RAM. Tes browser paling banyak dua pekerja, lebih dari itu peramban mati.
 - Wrangler dev bisa kehilangan `dist/` setelah build ulang dan menjawab 404. Nyalakan ulang wrangler.
 - Daftar waktu NASA bisa menyebut citra awan yang gambarnya masih kosong. `awan.ts` menolaknya, jangan dihapus.
@@ -74,4 +80,11 @@ Mode antislop: DURING. Setelah Fase 4: AFTER.
 - Nama wadah dan bentuk kunci di `luring.ts` dan `sw.js` harus sama. Ubin TomTom tidak boleh ikut tersimpan.
 - Potensi genangan bukan peringatan: tanpa warna kuning, jingga, merah, dan tanpa bilah di atas peta.
 - Satu peringatan BMKG berisi bidang untuk seluruh NTB. Gambar lewat `bidangLombok`, supaya Sumbawa tidak ikut tampil.
+- `satellite.js` diimpor lewat `satelit-js.ts`. Jalan masuk utamanya membawa WASM dan menggagalkan build.
+- Lapisan dan sumber peta milik cerita dipasang lewat `Papan`, supaya semuanya terlepas saat cerita ditutup.
+- Folder `public/jelajah/` jangan diubah dengan tangan. Tes membandingkan isinya dengan sidik di manifest.
+- Dua langkah `siapkan.py` jangan dijalankan bersamaan, karena keduanya menulis manifest.
+- Tes mode luring memakai Worker sungguhan. Kalau `/api/prakiraan` masih kosong, panggil `/__scheduled?cron=*/15+*+*+*+*` tiga kali dulu.
+- Kedalaman gempa tepat 10 km adalah angka bawaan USGS, jadi ditulis tidak pasti.
+- Peta karang diunduh manual oleh pemilik proyek. Jangan membuat pengunduhnya.
 - Cloudflare mengalihkan `/sumber.html` ke `/sumber`. Tautan dan service worker harus memakai `/sumber`.

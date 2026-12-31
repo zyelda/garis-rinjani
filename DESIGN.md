@@ -137,11 +137,17 @@ HP dirancang lebih dulu, 360px ke atas. Peta memenuhi layar, dan yang menetap di
 
 Yang lain muncul hanya saat dibutuhkan: peringatan aktif dan gempa baru di bawah ikon, tombol kembali ke jam sekarang saat peta menampilkan jam lain, dan satu baris jam citra di atas atribusi saat awan atau cahaya malam tampak.
 
-Empat mode, Garis Rinjani, dan ringkasan data ada di Menu. Semuanya, termasuk detail tempat, muncul pada satu pop up mengambang di bawah ikon, dan hilang seluruhnya saat ditutup. Tidak boleh ada dua pop up bertumpuk.
+Empat mode, tiga tampilan peta (Satelit, Klasik, Lalu lintas), Garis Rinjani, ringkasan data, dan empat cerita Jelajah ada di Menu. Semuanya, termasuk detail tempat, muncul pada satu pop up di tengah layar, dan hilang seluruhnya saat ditutup. Tidak boleh ada dua pop up bertumpuk.
 
-Pop up selalu menyisakan peta di sekelilingnya dan tidak pernah menutupi atribusi. Di HP tegak lebarnya selebar layar dikurangi tepi 8px, tingginya sekitar setengah layar. Di layar lebar lebarnya 384px. Di HP mendatar ia berdiri di samping ikon, karena layarnya terlalu pendek untuk ditumpuk. Pop up ditutup lewat ikonnya sendiri, tombol Tutup, Escape, tombol Kembali HP, atau ketukan di laut.
+Pop up berdiri di tengah, di atas peta yang diburamkan dan diredupkan, supaya isinya lapang dan perhatian tidak terbagi. Ikon, peringatan, dan atribusi tetap tajam dan tidak pernah tertutup. Di HP tegak lebarnya selebar layar dikurangi tepi 8px, tingginya paling banyak 76 persen layar. Di layar lebar lebarnya 672px. Di HP mendatar ia berdiri di samping ikon dengan sisi kiri yang disisakan sama lebar. Pop up ditutup lewat ikonnya sendiri, tombol Tutup, Escape, tombol Kembali HP, atau ketukan di luar kotaknya.
+
+Dua hal menjaga peta tetap berguna. Buramnya terangkat sebentar saat jam, mode, tampilan, atau letak peta diubah dari pop up. Detail yang punya letak punya tombol "Lihat di peta", yang menutup pop up dan membiarkan kamera di tempat itu.
+
+Cerita Jelajah pengecualian: pop up-nya di tepi dan petanya tidak diburamkan, karena isi ceritanya adalah peta itu sendiri. Lebarnya 384px di layar lebar dan setinggi setengah layar di HP.
 
 Hanya Pulau Lombok dan gili-gilinya yang digambar. Laut di sekitarnya polos.
+
+Selama cerita Jelajah terbuka, hanya data ceritanya yang tampil. Cahayanya tidak mengikuti jam: peta diredupkan di belakang data, dan memakai cahaya siang untuk citra dan bangunan. Isinya bukan tentang jam ini, dan data harus sama terbacanya siang maupun malam.
 
 Kartu kecamatan disusun seperti catatan lapangan: satu bacaan utama besar, lalu baris-baris berpembatas tipis. Bukan kisi kotak statistik seragam. Bacaan utama mengikuti mode: suhu pada Harian, peringatan pada Bencana, ombak pada Wisata pesisir.
 
@@ -149,7 +155,7 @@ Hormati safe area. Semua sasaran sentuh minimal 48px.
 
 ## Elevation & Depth
 
-Kedalaman datang dari medan peta, bukan dari antarmuka. Panel berwarna padat, tanpa kaca buram, karena blur berat di HP dan mengurangi keterbacaan di luar ruangan. Pemisah berupa garis 1px. Satu bayangan lembut hanya untuk pop up, karena hanya ia yang mengambang di atas peta.
+Kedalaman datang dari medan peta, bukan dari antarmuka. Panel berwarna padat, tanpa kaca buram, supaya teksnya terbaca di luar ruangan. Satu-satunya blur adalah peta di belakang pop up, atas permintaan pemilik proyek, untuk memisahkan yang dibaca dari latarnya. Pada setelan kurangi transparansi, blur diganti peredup yang lebih pekat. Pemisah berupa garis 1px. Satu bayangan lembut hanya untuk pop up, karena hanya ia yang mengambang di atas peta.
 
 ## Shapes
 
@@ -157,7 +163,7 @@ Kontrol bersudut 8px. Pop up dan baris ikon bersudut 14px, karena keduanya menga
 
 ## Motion & Micro-interaction
 
-Gerak hanya terjadi bila ada yang berubah di dunia nyata atau pengguna menyentuh sesuatu. Cahaya bergeser halus saat waktu diubah. Gempa baru menyebar tiga gelombang lalu diam. Pesawat meluncur di antara dua posisi yang tercatat, paling lama 60 detik, lalu diam, memudar, dan ditulis "posisi terakhir". Awan maju per citra. Hujan turun hanya saat prakiraan titik yang dilihat memang hujan. Hujan dan pesawat adalah dua gerak yang berlangsung lama, jadi keduanya bisa dimatikan di Setelan.
+Gerak hanya terjadi bila ada yang berubah di dunia nyata atau pengguna menyentuh sesuatu. Cahaya bergeser halus saat waktu diubah. Gempa baru menyebar tiga gelombang lalu diam. Pesawat meluncur di antara dua posisi yang tercatat, paling lama 60 detik, lalu diam, memudar, dan ditulis "posisi terakhir". Awan maju per citra. Hujan turun hanya saat prakiraan titik yang dilihat memang hujan. Hujan dan pesawat adalah dua gerak yang berlangsung lama, jadi keduanya bisa dimatikan di Setelan. Tahun di Jelajah hanya berjalan setelah tombol Putar ditekan, berhenti di tahun terakhir, dan bisa dijeda.
 
 Gerak kecil dan alasannya. Semuanya sekali jalan dan paling lama 450ms:
 
@@ -191,7 +197,11 @@ Tombol menyebut hasilnya: "Lihat di MAGMA Indonesia", "Laporkan lokasi salah". T
 - Baris data: nama, nilai, satuan, sumber, waktu.
 - Status data: teks "terbaru", "terlambat", atau "gagal" dengan bentuk berbeda.
 - Peringatan: tingkat, wilayah, masa berlaku, tautan resmi. Tidak bisa tertutup panel lain.
-- Pemilih mode: empat label teks. Aktif ditandai garis tebal dan aksen.
+- Pemilih mode: empat label teks. Aktif ditandai garis tebal dan aksen. Pemilih tampilan peta dan bagian cerita memakai bentuk yang sama.
+- Penggeser tahun: garis lurus dengan satu batang per tahun atau hari, jarum aksen, dan tombol Putar atau Jeda. Tinggi batang selalu punya arti yang ditulis di bawahnya. Garis bergelombang Garis Rinjani tetap khusus untuk 24 jam.
+- Pembanding citra: dua tanggal digabung di peta dengan satu garis batas. Tanggalnya tertulis di kedua sisi garis dan di kepala lembar. Digeser dari lembar, juga dengan panah keyboard.
+- Legenda cerita: satu baris warna dengan satuannya, atau daftar kecil bila kelasnya punya nama. Sumber dan keterbatasan ada di bagian Asal data tiap cerita.
+- Warna cerita: penduduk, pertumbuhan, dan suhu laut memakai satu warna Segara dari gelap ke terang. Hutan memakai tinta netral. Gempa, longsor, dan tekanan panas boleh hangat. Ingatan 2018 dibuka dengan satu kalimat, tanpa suara, tanpa guncangan, dan tidak berputar sendiri.
 - Fokus keyboard: garis luar 3px aksen dengan jarak 2px.
 - Memuat: teks yang menyebut data apa yang diambil. Tanpa kerangka abu-abu berkilau.
 

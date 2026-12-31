@@ -63,3 +63,19 @@
 | 27 Des 2026 | Debit tinggi tanpa hujan setempat dihitung setingkat lebih rendah | Pada musim hujan debit di atas biasanya itu lumrah. Dengan data asli 27 Desember pukul 16.30, aturan lama menandai 41 dari 54 kecamatan, aturan baru 13. |
 | 27 Des 2026 | Bidang peringatan BMKG di luar Lombok tidak digambar | Satu peringatan mencakup seluruh NTB, sedangkan pemilik proyek meminta pulau tetangga tidak tampil. Daftar kecamatannya sejak awal hanya Lombok. |
 | 27 Des 2026 | Hujan dan pesawat punya satu sakelar gerak di Setelan | Keduanya bergerak lebih dari lima detik, jadi harus bisa dihentikan tanpa mematikan lapisannya. |
+| 31 Des 2026 | Fase 5 berisi 18 fitur dikerjakan sekaligus | Permintaan pemilik proyek. Commit dan deploy tetap menunggu perintah tersendiri. |
+| 31 Des 2026 | Tampilan peta dipilih di Menu, dan disimpan di perangkat | Di atas peta tetap hanya ada tiga ikon. |
+| 31 Des 2026 | Citra dekat TomTom lewat Worker, dengan jatah 90.000 ubin sebulan dan 6.000 sehari | Key tidak terlihat pengunjung, dan citra paling banyak memakai separuh jatah bersama sehingga lalu lintas tetap kebagian. Kalau habis, citra 10 meter tetap tampil dan sebabnya ditulis. |
+| 31 Des 2026 | Kamera lalu lintas hanya menautkan ke portal Dishub | Menampilkan videonya di situs ini perlu izin Dinas Perhubungan Kota Mataram. |
+| 31 Des 2026 | Awan siang 1 km dipakai mulai matahari 20 derajat | Di bawah itu citranya gelap dan berbintik. Kalau gagal, inframerah jam yang sama yang tampil. |
+| 31 Des 2026 | Batas lapisan menyala naik dari 4 ke 5 | Laporan warga masuk ke mode Bencana, dan mode itu tidak boleh langsung menampilkan peringatan terlalu banyak lapisan. |
+| 31 Des 2026 | Hujan satelit hanya menyala kalau diminta | Datanya telat sekitar enam jam, jadi pada jam sekarang selalu kosong. Ada tombol untuk pindah ke jam terbarunya. |
+| 31 Des 2026 | satellite.js hanya diimpor bagian hitungnya | Jalan masuk utamanya membawa WASM yang tidak dipakai dan menggagalkan build. |
+| 31 Des 2026 | Data Jelajah berupa berkas statis bernama versi, dibuat `jelajah/siapkan.py` | Tidak ada server baru, aman disimpan browser selamanya, dan data yang tidak lolos pemeriksaan tidak menimpa versi lama. |
+| 31 Des 2026 | Petak vektor Jelajah satu berkas per petak, bukan PMTiles | Tidak bergantung pada unduhan sebagian, dan daftar petaknya ada di manifest sehingga petak kosong tidak diminta. |
+| 31 Des 2026 | Cahaya peta tetap selama cerita Jelajah terbuka | Di siang hari citra yang terang menenggelamkan data hutan dan gempa. |
+| 31 Des 2026 | Penduduk ditampilkan sebagai urutan, bukan jumlah jiwa | Jumlah jiwa Kontur untuk Lombok lebih rendah dari data resmi. |
+| 31 Des 2026 | Bidang hutan dan longsor ditebalkan saat peta jauh | Satu bidang lebih kecil dari satu titik layar. Penebalannya hilang di zoom 12 dan dijelaskan di bawah legendanya. |
+| 31 Des 2026 | Pop up pindah ke tengah layar dan peta di belakangnya diburamkan. Menggantikan pop up di bawah ikon dan larangan blur | Permintaan pemilik proyek, supaya isinya lebih luas. Blur hanya di satu lapisan itu. |
+| 31 Des 2026 | Cerita Jelajah tetap di tepi tanpa blur, dan blur terangkat sebentar saat jam, mode, atau tampilan diubah | Yang dibaca di sana adalah petanya. |
+| 31 Des 2026 | Detail tempat mendapat tombol "Lihat di peta" | Pop up di tengah menutupi tempat yang sedang dibahas. |
