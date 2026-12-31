@@ -84,7 +84,11 @@ export function teksCitraAwan(waktu: Date): string {
 const tombolNyala = (nama: "awan" | "cahaya", teks: string) => h("button", { type: "button", class: "tombol", "data-kunci": `nyala-${nama}`, click: () => aksi.nyalakan(nama) }, teks);
 
 export function isiAwan(waktu: Date): Node[] {
-  const penjelasan = catatan("Citra inframerah satelit Himawari. Makin dingin puncak awannya, makin putih. Awan rendah yang hangat bisa tidak tampak.");
+  const penjelasan = catatan(
+    keadaanAwan.tampil !== null && keadaanAwan.siang
+      ? "Citra cahaya tampak satelit Himawari, sekitar 1 km. Setelah matahari rendah, yang dipakai citra inframerah sekitar 2,4 km."
+      : "Citra inframerah satelit Himawari, sekitar 2,4 km. Makin dingin puncak awannya, makin putih. Awan rendah yang hangat bisa tidak tampak.",
+  );
   if (!setelan.lapisan.awan) return [penjelasan, tombolNyala("awan", "Tampilkan awan di peta")];
   const akhir = keadaanAwan.tampil ?? keadaanAwan.terbaru;
   const lama = citraLama(waktu.getTime()) && !keadaanAwan.gagal;

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { buka, bukaMenu, gulirKe, kontrolKecil, lebar, petaDiam, pikselWarna, pilihMode, potret, tanpaGalat, tanpaGalatKode, tanpaLuberan, tungguDiam } from "./alat";
+import { buka, bukaMenu, gulirKe, kontrolKecil, lihatDiPeta, petaDiam, pikselWarna, pilihMode, potret, tanpaGalat, tanpaGalatKode, tanpaLuberan, tungguDiam } from "./alat";
 import { KINI, KOSONG, LENGKAP, berita, pasangContoh, pesawat } from "./contoh";
 
 test.use({ serviceWorkers: "block" });
@@ -15,18 +15,9 @@ async function tutupMenu(halaman: Page): Promise<void> {
   await tungguDiam(halaman, 800);
 }
 
-// Peta digeser sedikit supaya pandangannya tetap di titik itu setelah lembar ditutup, lalu tengah peta diketuk.
 async function ketukTengah(halaman: Page, geser: [number, number] = [0, 0]): Promise<void> {
   const peta = (await halaman.locator("#wadah-peta").boundingBox())!;
-  const lembar = (await halaman.locator("#lembar").boundingBox())!;
-  if (lebar()) await halaman.mouse.move(lembar.x / 2, peta.height / 2);
-  else await halaman.mouse.move(peta.width / 2, (lembar.y + lembar.height + peta.height) / 2);
-  await halaman.mouse.wheel(0, -40);
-  await tungguDiam(halaman, 700);
-  await halaman.keyboard.press("Escape");
-  await halaman.keyboard.press("Escape");
-  await expect(halaman.locator("#lembar")).toBeHidden();
-  await tungguDiam(halaman);
+  await lihatDiPeta(halaman);
   await halaman.mouse.click(peta.width / 2 + geser[0], peta.height / 2 + geser[1]);
 }
 
@@ -60,7 +51,7 @@ test("lalu lintas tergambar untuk saat ini, diringkas per kota, dan disembunyika
 
   // Setelah dimatikan, tidak ada ubin yang diminta lagi walau petanya digeser.
   await page.locator("#buka-atur").click();
-  await page.getByLabel("Lalu lintas").uncheck();
+  await page.getByLabel("Lalu lintas", { exact: true }).uncheck();
   await tungguDiam(page, 800);
   const sebelum = ubin.length;
   expect(sebelum).toBeGreaterThan(0);

@@ -201,21 +201,41 @@ body {
   color: var(--redup);
 }
 
+/* Atribusi dan peringatan berdiri di atas tirai, supaya keduanya tetap terbaca. */
+.tirai {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  background: rgb(8 18 16 / 32%);
+  backdrop-filter: blur(8px);
+}
+
+.tirai[data-keadaan="tutup"] {
+  visibility: hidden;
+  opacity: 0;
+}
+
+.tirai[data-keadaan="intip"] {
+  opacity: 0;
+}
+
+/* Sisi bawahnya cukup untuk atribusi dua baris, yaitu saat jam citra awan ikut tertulis. */
 .ruang-lembar {
   position: absolute;
   z-index: 2;
-  inset: calc(var(--dasar-atas, 58px) + 8px) calc(var(--kanan-aman) + 8px) calc(var(--bawah-aman) + 44px) calc(var(--kiri-aman) + 8px);
+  inset: calc(var(--dasar-atas, 58px) + 8px) calc(var(--kanan-aman) + 8px) calc(var(--bawah-aman) + 56px) calc(var(--kiri-aman) + 8px);
   pointer-events: none;
 }
 
 .lembar {
   position: absolute;
-  top: 0;
-  right: 0;
+  inset: 0;
   display: flex;
   flex-direction: column;
-  width: min(100%, 440px);
-  max-height: min(100%, max(50vh, 24rem));
+  width: min(100%, 42rem);
+  height: fit-content;
+  max-height: min(100%, max(76vh, 24rem));
+  margin: auto;
   overflow: hidden;
   border: 1px solid var(--garis);
   border-radius: var(--sudut-lembar);
@@ -224,8 +244,17 @@ body {
   pointer-events: auto;
 }
 
+/* Cari dan Setelan bertinggi tetap, supaya kotaknya tidak melompat saat isinya tiba atau bertambah. */
 .lembar[data-posisi="penuh"] {
-  max-height: 100%;
+  height: 100%;
+  max-height: min(100%, 46rem);
+}
+
+.lembar[data-letak="tepi"] {
+  inset: 0 0 auto auto;
+  width: min(100%, 440px);
+  max-height: min(100%, max(50vh, 24rem));
+  margin: 0;
 }
 
 .lembar[data-posisi="tutup"] {
@@ -303,6 +332,10 @@ summary {
 
 .isi-lembar {
   padding: 0 16px;
+}
+
+.baris-peta {
+  padding: 12px 16px 0;
 }
 
 .bagian {
@@ -622,7 +655,7 @@ input[type="search"] {
 }
 
 .mode {
-  padding: 0 16px;
+  padding: 0 16px 8px;
 }
 
 .pilih-mode {
@@ -878,6 +911,11 @@ input[type="search"] {
   max-width: min(440px, 100vw - 16px);
 }
 
+/* Atribusi yang dibuka naik ke atas pop up, supaya terbaca utuh. */
+.bawah:has(.sumber[open]) {
+  z-index: 2;
+}
+
 #ke-sekarang {
   position: relative;
   z-index: 1;
@@ -935,6 +973,283 @@ input[type="search"] {
   padding: 0 8px 8px;
 }
 
+/* Tampilan peta, menumpang gaya pemilih mode. Letaknya di bawah jam, supaya jam tetap terlihat di HP mendatar. */
+.tampilan {
+  border-bottom: 1px solid var(--garis);
+}
+
+.judul-tampilan {
+  padding: 16px 0 0;
+  color: var(--redup);
+}
+
+/* Pemilih di dalam cerita. Namanya panjang, jadi kolomnya mengikuti teks dan boleh turun baris. */
+.pilih-mode.panjang {
+  display: flex;
+  flex-wrap: wrap;
+  padding-top: 8px;
+}
+
+.pilih-mode.panjang button {
+  flex: 1 1 auto;
+  padding: 0 10px;
+}
+
+/* Penggeser tahun: garis lurus bertanda. Garis Rinjani tetap khusus untuk 24 jam. */
+.kepala-tahun {
+  display: flex;
+  gap: 12px;
+  align-items: end;
+  justify-content: space-between;
+}
+
+.kepala-tahun label,
+.kepala-tahun output {
+  display: block;
+}
+
+.isi-tombol {
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+  vertical-align: middle;
+}
+
+.garis-tahun {
+  --tepi: 14px;
+  position: relative;
+  height: 92px;
+  margin-top: 8px;
+}
+
+.isi-tahun {
+  position: absolute;
+  inset: 0 var(--tepi) 24px;
+  border-bottom: 1px solid var(--redup);
+}
+
+.isi-tahun > span {
+  position: absolute;
+  left: calc(var(--ke) * 100%);
+}
+
+.batang {
+  bottom: 0;
+  width: clamp(2px, calc(70% / var(--jumlah)), 14px);
+  height: calc(var(--tinggi) * 56px);
+  background: var(--redup);
+  opacity: 0.55;
+  transform: translateX(-50%);
+}
+
+.batang.pilih {
+  background: var(--aksen);
+  opacity: 1;
+}
+
+.jarum {
+  top: 0;
+  bottom: -7px;
+  width: 2px;
+  background: var(--aksen);
+  transform: translateX(-50%);
+}
+
+.jarum::after {
+  content: "";
+  position: absolute;
+  bottom: -7px;
+  left: 50%;
+  width: 14px;
+  height: 14px;
+  border: 2px solid var(--permukaan);
+  border-radius: 50%;
+  background: var(--aksen);
+  transform: translateX(-50%);
+}
+
+.tanda-tahun {
+  top: 0;
+  bottom: 0;
+  border-left: 1.5px dashed var(--redup);
+}
+
+.isi-tahun > .sumbu {
+  top: calc(100% + 8px);
+  color: var(--redup);
+  font-size: 0.8125rem;
+  line-height: 1.2;
+  white-space: nowrap;
+  transform: translateX(calc(var(--ke) * -100%));
+  font-feature-settings: "tnum" 1;
+}
+
+.garis-tahun input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  background: none;
+  appearance: none;
+  touch-action: pan-y;
+}
+
+.garis-tahun input::-webkit-slider-runnable-track {
+  height: 92px;
+}
+
+.garis-tahun input::-moz-range-track {
+  height: 92px;
+  background: none;
+}
+
+.garis-tahun input::-webkit-slider-thumb {
+  width: 28px;
+  height: 92px;
+  background: none;
+  appearance: none;
+}
+
+.garis-tahun input::-moz-range-thumb {
+  width: 28px;
+  height: 92px;
+  border: 0;
+  background: none;
+}
+
+.garis-tahun input:focus-visible {
+  outline-offset: -3px;
+}
+
+/* Legenda. Tepinya menjaga warna paling terang tetap terlihat di tema siang. */
+.legenda {
+  padding: 4px 0;
+  list-style: none;
+}
+
+.legenda li {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  min-height: 28px;
+  line-height: 1.35;
+}
+
+.contoh-warna {
+  flex: none;
+  width: 24px;
+  height: 14px;
+  border: 1px solid var(--redup);
+  border-radius: 4px;
+}
+
+.contoh-warna.hampa {
+  border-width: 2.5px;
+}
+
+.jalur-warna {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  padding: 6px 0;
+  font-size: 0.875rem;
+}
+
+.jalur-warna .warna {
+  display: flex;
+  flex: 1;
+  height: 14px;
+  overflow: hidden;
+  border: 1px solid var(--redup);
+  border-radius: 4px;
+}
+
+.warna > span {
+  flex: 1;
+}
+
+/* Pembanding dua citra. */
+.dua-tanggal {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px 12px;
+  padding-bottom: 12px;
+}
+
+.dua-tanggal label,
+.pilih-acuan label {
+  font-size: 0.875rem;
+  font-weight: 550;
+}
+
+.dua-tanggal select,
+.pilih-acuan select {
+  min-width: 0;
+  min-height: 48px;
+  padding: 0 8px;
+  border: 1px solid var(--redup);
+  border-radius: var(--sudut);
+  background: var(--permukaan);
+  color: var(--tinta);
+  font: 500 1rem/1.2 Archivo, system-ui, sans-serif;
+}
+
+.pilih-acuan {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+
+.pilih-acuan select {
+  flex: 1;
+}
+
+.geser-citra {
+  display: block;
+  width: 100%;
+  height: 48px;
+  margin: 0;
+  accent-color: var(--aksen);
+}
+
+/* Kubah langit untuk jalur satelit. */
+.kubah {
+  display: block;
+  width: min(100%, 300px);
+  height: auto;
+  margin: 4px auto 0;
+  aspect-ratio: 300 / 260;
+}
+
+.kubah text {
+  fill: var(--redup);
+  font-size: 13px;
+}
+
+.ufuk,
+.separuh {
+  fill: none;
+  stroke: var(--redup);
+}
+
+.separuh {
+  stroke-dasharray: 2 5;
+}
+
+.jalur {
+  fill: none;
+  stroke: var(--aksen);
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+
+.panah-jalur {
+  fill: var(--aksen);
+  stroke: var(--permukaan);
+  stroke-width: 1;
+}
+
 .maplibregl-canvas:focus-visible {
   outline: 3px solid var(--aksen);
   outline-offset: -3px;
@@ -958,7 +1273,9 @@ input[type="search"] {
     color: var(--aksen);
   }
 
-  .pilih-hari select:hover {
+  .pilih-hari select:hover,
+  .dua-tanggal select:hover,
+  .pilih-acuan select:hover {
     border-color: var(--aksen);
     box-shadow: 0 0 0 1px var(--aksen);
   }
@@ -972,6 +1289,8 @@ input[type="search"] {
 .tombol-baris:active,
 .pilihan:active,
 .pilih-hari select:active,
+.dua-tanggal select:active,
+.pilih-acuan select:active,
 summary:active,
 .peringatan-aktif:active {
   background: var(--garis);
@@ -979,20 +1298,35 @@ summary:active,
 
 @media (min-width: 640px) {
   .lembar {
+    max-height: min(100%, 46rem);
+  }
+
+  .lembar[data-letak="tepi"] {
     width: min(100%, 24rem);
     max-height: min(100%, 40rem);
   }
 }
 
-/* Layar pendek tidak cukup tinggi untuk ikon dan pop up bertumpuk, jadi pop up berdiri di samping ikon. */
+/* Layar pendek tidak cukup tinggi untuk ikon dan pop up bertumpuk, jadi pop up berdiri di samping ikon.
+   Sisi kirinya disisakan sama lebar, supaya tetap di tengah layar. */
 @media (min-width: 640px) and (max-height: 480px) {
   .ruang-lembar {
     top: calc(var(--atas-aman) + 8px);
-    right: calc(var(--kanan-aman) + 184px);
-    bottom: calc(var(--bawah-aman) + 8px);
+    right: calc(max(var(--kiri-aman), var(--kanan-aman)) + 184px);
+    left: calc(max(var(--kiri-aman), var(--kanan-aman)) + 184px);
   }
 
   .lembar {
+    max-height: 100%;
+  }
+
+  .ruang-lembar:has([data-letak="tepi"]) {
+    right: calc(var(--kanan-aman) + 184px);
+    bottom: calc(var(--bawah-aman) + 8px);
+    left: calc(var(--kiri-aman) + 8px);
+  }
+
+  .lembar[data-letak="tepi"] {
     width: min(100%, 360px, 46vw);
     max-height: 100%;
   }
@@ -1005,11 +1339,32 @@ summary:active,
     right: auto;
     left: calc(var(--kiri-aman) + 8px);
     justify-items: start;
+  }
+
+  body:has(.lembar[data-letak="tepi"]:not([data-posisi="tutup"])) .bawah {
     max-width: max(220px, 100vw - 184px - min(360px, 46vw) - 24px);
   }
 }
 
+/* Pengguna yang mengurangi efek tembus pandang mendapat peredup yang lebih pekat tanpa blur. */
+@media (prefers-reduced-transparency: reduce) {
+  .tirai {
+    background: rgb(8 18 16 / 60%);
+    backdrop-filter: none;
+  }
+}
+
 @media (prefers-reduced-motion: no-preference) {
+  .tirai {
+    transition: opacity 200ms ease-out;
+  }
+
+  .tirai[data-keadaan="tutup"] {
+    transition:
+      opacity 160ms ease-out,
+      visibility 0s 160ms;
+  }
+
   .tombol,
   .ikon-atas .ikon {
     transition: transform 120ms ease-out;

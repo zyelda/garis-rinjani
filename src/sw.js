@@ -90,15 +90,18 @@ self.addEventListener("fetch", (e) => {
   const alamat = new URL(e.request.url);
   if (e.request.method !== "GET") return;
   const milikSendiri = alamat.origin === location.origin;
-  if (ASAL_PETA.includes(alamat.origin) || (milikSendiri && alamat.pathname.startsWith("/citra/"))) {
+  // Berkas Jelajah punya nama versi, jadi yang pernah dibuka aman dipakai lagi tanpa sinyal.
+  if (ASAL_PETA.includes(alamat.origin) || (milikSendiri && /^\/(citra\/|jelajah\/[a-z]+\/)/.test(alamat.pathname))) {
     if (e.request.cache !== "force-cache") e.respondWith(ubinPeta(e, kunciPeta(alamat)));
     return;
   }
   if (!milikSendiri) return;
   if (alamat.pathname.startsWith("/api/")) {
     if (alamat.pathname.startsWith("/api/hari/")) e.waitUntil(pangkasArsip());
-    // Ubin lalu lintas hanya berlaku semenit, dan TomTom tidak mengizinkannya disimpan lebih lama.
-    if (alamat.pathname !== "/api/uji" && !alamat.pathname.startsWith("/api/lalin")) e.respondWith(jaringanDulu(e.request, DATA));
+    // Ubin lalu lintas dan citra dekat berasal dari TomTom, yang tidak mengizinkannya disimpan.
+    if (alamat.pathname !== "/api/uji" && !/^\/api\/(lalin|citra)/.test(alamat.pathname)) e.respondWith(jaringanDulu(e.request, DATA));
+  } else if (alamat.pathname === "/jelajah/manifest.json") {
+    e.respondWith(jaringanDulu(e.request, DATA));
   } else if (e.request.mode === "navigate") {
     const kunci = alamat.pathname.startsWith("/sumber") ? "/sumber" : "/";
     e.respondWith(jaringanDulu(e.request, KERANGKA, kunci));

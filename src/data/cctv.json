@@ -1,0 +1,128 @@
+[
+ {
+  "id": "T1",
+  "nama": "Simpang 4 Sweta",
+  "bujur": 116.146975,
+  "lintang": -8.591199,
+  "kamera": 1
+ },
+ {
+  "id": "T2",
+  "nama": "Simpang 3 Sweta",
+  "bujur": 116.146984,
+  "lintang": -8.593843,
+  "kamera": 1
+ },
+ {
+  "id": "T3",
+  "nama": "Simpang 3 Turide",
+  "bujur": 116.149385,
+  "lintang": -8.605277,
+  "kamera": 1
+ },
+ {
+  "id": "T4",
+  "nama": "Simpang 4 Dasan Cermen",
+  "bujur": 116.127551,
+  "lintang": -8.613228,
+  "kamera": 1
+ },
+ {
+  "id": "B1",
+  "nama": "Simpang 4 Rembiga",
+  "bujur": 116.109297,
+  "lintang": -8.562503,
+  "kamera": 1
+ },
+ {
+  "id": "B2",
+  "nama": "Bundaran Tugu Pesawat",
+  "bujur": 116.103646,
+  "lintang": -8.563636,
+  "kamera": 1
+ },
+ {
+  "id": "B3",
+  "nama": "Pelican Udayana",
+  "bujur": 116.102811,
+  "lintang": -8.571216,
+  "kamera": 2
+ },
+ {
+  "id": "B4",
+  "nama": "Simpang 4 BI",
+  "bujur": 116.10181,
+  "lintang": -8.581252,
+  "kamera": 1
+ },
+ {
+  "id": "B5",
+  "nama": "Simpang 4 Walikota",
+  "bujur": 116.108718,
+  "lintang": -8.582868,
+  "kamera": 1
+ },
+ {
+  "id": "B6",
+  "nama": "Simpang 4 Kamboja",
+  "bujur": 116.10839,
+  "lintang": -8.584443,
+  "kamera": 1
+ },
+ {
+  "id": "B7",
+  "nama": "Simpang 4 AMM",
+  "bujur": 116.101473,
+  "lintang": -8.582999,
+  "kamera": 2
+ },
+ {
+  "id": "B8",
+  "nama": "Simpang 4 Airlangga",
+  "bujur": 116.101087,
+  "lintang": -8.584771,
+  "kamera": 1
+ },
+ {
+  "id": "B9",
+  "nama": "Simpang 4 Tanah Aji",
+  "bujur": 116.100864,
+  "lintang": -8.594694,
+  "kamera": 5
+ },
+ {
+  "id": "B10",
+  "nama": "Epicentrum",
+  "bujur": 116.104145,
+  "lintang": -8.59484,
+  "kamera": 1
+ },
+ {
+  "id": "B11",
+  "nama": "Simpang 4 Taman",
+  "bujur": 116.107775,
+  "lintang": -8.594775,
+  "kamera": 2
+ },
+ {
+  "id": "B12",
+  "nama": "Simpang 4 Golkar",
+  "bujur": 116.112818,
+  "lintang": -8.594304,
+  "kamera": 5
+ },
+ {
+  "id": "B13",
+  "nama": "Simpang 4 Pagesangan",
+  "bujur": 116.101625,
+  "lintang": -8.599421,
+  "kamera": 5
+ },
+ {
+  "id": "B14",
+  "nama": "Bundaran Tugu Metro",
+  "bujur": 116.097536,
+  "lintang": -8.619258,
+  "kamera": 1
+ }
+]

@@ -1,4 +1,5 @@
 import type { StatusData } from "../bersama/tipe";
+import type { IdCerita } from "./cerita";
 import { hariArsip, keadaan, statusData, terekam, type Jenis } from "./data";
 import { h } from "./dom";
 import { ikon } from "./ikon";
@@ -9,7 +10,8 @@ export type Pilihan =
   | { jenis: "ringkasan" | "cari" | "atur" | "rinjani" | "bandara" | "video" }
   | { jenis: "kecamatan"; kode: string }
   | { jenis: "gempa" | "panas"; kunci: string }
-  | { jenis: "peringatan" | "laut" | "udara" | "berita"; id: string }
+  | { jenis: "peringatan" | "laut" | "udara" | "berita" | "laporan" | "cctv" | "satelit"; id: string }
+  | { jenis: "cerita"; id: IdCerita }
   | { jenis: "pesawat"; hex: string };
 
 export const NAMA_JENIS: Record<Jenis, string> = {
@@ -29,8 +31,9 @@ export interface AksiLembar {
   pilih: (p: Pilihan) => void;
   nyalakan: (nama: NamaLapisan, nyala?: boolean) => void;
   putarAwan: () => void;
+  keWaktu: (waktu: Date) => void;
 }
-export const aksi: AksiLembar = { pilih: () => {}, nyalakan: () => {}, putarAwan: () => {} };
+export const aksi: AksiLembar = { pilih: () => {}, nyalakan: () => {}, putarAwan: () => {}, keWaktu: () => {} };
 
 export const koma = (n: number, desimal = 1) => n.toLocaleString("id-ID", { maximumFractionDigits: desimal });
 export const bagian = (judul: string, ...isi: (Node | string | null | false)[]) => h("section", { class: "bagian" }, h("h3", {}, judul), ...isi);

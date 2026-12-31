@@ -12,7 +12,7 @@ const LAPIS = 12;
 // Ketinggian 0 m dalam kode warna terrarium.
 const LAUT_MEDAN = "rgb(128 0 0)";
 
-async function potong(jenis: JenisUbin, asli: Blob, z: number, x: number, y: number): Promise<ImageBitmap> {
+export async function potong(jenis: JenisUbin, asli: Blob, z: number, x: number, y: number): Promise<ImageBitmap> {
   const gambar = await createImageBitmap(asli, { colorSpaceConversion: "none" });
   const kanvas = document.createElement("canvas");
   const sisi = (kanvas.width = kanvas.height = gambar.width);

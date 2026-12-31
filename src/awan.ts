@@ -1,18 +1,25 @@
 import type { ImageSource, Map as PetaMapLibre } from "maplibre-gl";
-import { alamatDomain, alamatPotongan, alphaAwan, citraSebelum, kecerahanAwan, meterMercator, sudutKotak, uraiDomain, type Kotak, type Rentang } from "./gibs";
+import { MATAHARI_AWAN_SIANG, alamatDomain, alamatPotongan, alphaAwan, alphaAwanSiang, citraSebelum, kecerahanAwan, meterMercator, sudutKotak, uraiDomain, type Kotak, type Rentang } from "./gibs";
 import { JARAK_CITRA_MAKS_MS, citraLama, keadaanAwan } from "./keadaan-citra";
+import { posisiMatahari } from "./matahari";
 
 const LAPISAN = "Himawari_AHI_Band13_Clean_Infrared";
+const LAPISAN_SIANG = "Himawari_AHI_Band3_Red_Visible_1km";
 // Lebih luas dari pulau, supaya awan yang datang terlihat dan tepinya memudar jauh dari pantai.
 const KOTAK: Kotak = [113.9, -10.6, 118.7, -6.6];
 // Setara ukuran piksel aslinya, 2,4 km.
 const LEBAR = 218;
-const TINGGI = Math.round((LEBAR * (meterMercator(0, KOTAK[3])[1] - meterMercator(0, KOTAK[1])[1])) / (meterMercator(KOTAK[2], 0)[0] - meterMercator(KOTAK[0], 0)[0]));
+const tinggiUntuk = (lebar: number) => Math.round((lebar * (meterMercator(0, KOTAK[3])[1] - meterMercator(0, KOTAK[1])[1])) / (meterMercator(KOTAK[2], 0)[0] - meterMercator(KOTAK[0], 0)[0]));
+const TINGGI = tinggiUntuk(LEBAR);
+// Ukuran piksel asli cahaya tampak di GIBS, 1,2 km. Diminta lebih besar hanya menghasilkan piksel kembar yang kotak-kotak.
+const LEBAR_SIANG = 437;
+const TINGGI_SIANG = tinggiUntuk(LEBAR_SIANG);
 const PERBESAR = 3;
+const PERBESAR_SIANG = 2;
 const TEPI = 0.16;
 const MENIT = 60_000;
 const ULANG_DAFTAR_MS = 5 * MENIT;
-const SIMPANAN_MAKS = 24;
+const SIMPANAN_MAKS = 16;
 const LAMA_PUTAR_MS = 3 * 60 * MENIT;
 
 let daftar: Rentang[] = [];
@@ -24,6 +31,33 @@ const simpanan = new Map<number, Promise<HTMLCanvasElement | null>>();
 // Daftar waktu NASA kadang memuat jam yang gambarnya belum terisi. Isinya: jam citra, dan kapan ditemukan kosong.
 const kosong = new Map<number, number>();
 const KOSONG_MAKS = 0.02;
+
+const pudar = (n: number, panjang: number) => Math.min(1, Math.min(n, panjang - n) / (panjang * TEPI));
+
+function olahSiang(gambar: ImageBitmap, ketinggian: number): HTMLCanvasElement | null {
+  const kanvas = document.createElement("canvas");
+  [kanvas.width, kanvas.height] = [LEBAR_SIANG * PERBESAR_SIANG, TINGGI_SIANG * PERBESAR_SIANG];
+  const c = kanvas.getContext("2d", { willReadFrequently: true })!;
+  c.imageSmoothingQuality = "high";
+  c.drawImage(gambar, 0, 0, kanvas.width, kanvas.height);
+  gambar.close();
+  const isi = c.getImageData(0, 0, kanvas.width, kanvas.height);
+  const d = isi.data;
+  let bolong = 0;
+  for (let y = 0; y < kanvas.height; y++) {
+    for (let x = 0; x < kanvas.width; x++) {
+      const i = (y * kanvas.width + x) * 4;
+      // Jam yang belum terisi dijawab NASA dengan hitam pekat atau transparan.
+      if (d[i + 3] === 0 || d[i] === 0) bolong++;
+      const tebal = alphaAwanSiang(d[i]!, ketinggian);
+      d[i] = d[i + 1] = d[i + 2] = 195 + 60 * tebal;
+      d[i + 3] = tebal * pudar(x, kanvas.width) * pudar(y, kanvas.height) * 255;
+    }
+  }
+  if (bolong > kanvas.width * kanvas.height * KOSONG_MAKS) return null;
+  c.putImageData(isi, 0, 0);
+  return kanvas;
+}
 
 function olah(gambar: ImageBitmap): HTMLCanvasElement | null {
   const kecil = document.createElement("canvas");
@@ -55,7 +89,6 @@ function olah(gambar: ImageBitmap): HTMLCanvasElement | null {
   b.imageSmoothingQuality = "high";
   b.drawImage(kecil, 0, 0, besar.width, besar.height);
   const isi = b.getImageData(0, 0, besar.width, besar.height);
-  const pudar = (n: number, panjang: number) => Math.min(1, Math.min(n, panjang - n) / (panjang * TEPI));
   for (let y = 0; y < besar.height; y++) {
     for (let x = 0; x < besar.width; x++) {
       const i = (y * besar.width + x) * 4;
@@ -77,16 +110,30 @@ function lembutkan(nilai: Float32Array, langkah: number, panjang: number): void 
   }
 }
 
+async function unduhCitra(lapisan: string, waktu: number, lebar: number, tinggi: number): Promise<ImageBitmap> {
+  const r = await fetch(alamatPotongan(lapisan, waktu, KOTAK, lebar, tinggi), { signal: AbortSignal.timeout(20_000) });
+  if (!r.ok || !r.headers.get("content-type")?.startsWith("image/")) throw new Error(`Citra awan menjawab HTTP ${r.status}`);
+  return createImageBitmap(await r.blob());
+}
+
+const dariSiang = new WeakSet<HTMLCanvasElement>();
+async function siapkanCitra(waktu: number): Promise<HTMLCanvasElement | null> {
+  const { ketinggian } = posisiMatahari(new Date(waktu));
+  if (ketinggian >= MATAHARI_AWAN_SIANG) {
+    // Kalau citra siangnya belum ada atau gagal, inframerah untuk jam yang sama tetap bisa dipakai.
+    const siang = await unduhCitra(LAPISAN_SIANG, waktu, LEBAR_SIANG, TINGGI_SIANG).then((g) => olahSiang(g, ketinggian)).catch(() => null);
+    if (siang) {
+      dariSiang.add(siang);
+      return siang;
+    }
+  }
+  return olah(await unduhCitra(LAPISAN, waktu, LEBAR, TINGGI));
+}
+
 function ambilCitra(waktu: number): Promise<HTMLCanvasElement | null> {
   const ada = simpanan.get(waktu);
   if (ada) return ada;
-  const baru = fetch(alamatPotongan(LAPISAN, waktu, KOTAK, LEBAR, TINGGI), { signal: AbortSignal.timeout(20_000) })
-    .then((r) => {
-      if (!r.ok || !r.headers.get("content-type")?.startsWith("image/")) throw new Error(`Citra awan menjawab HTTP ${r.status}`);
-      return r.blob();
-    })
-    .then((isi) => createImageBitmap(isi))
-    .then(olah);
+  const baru = siapkanCitra(waktu);
   simpanan.set(waktu, baru);
   baru.then((kanvas) => kanvas ?? simpanan.delete(waktu), () => simpanan.delete(waktu));
   if (simpanan.size > SIMPANAN_MAKS) simpanan.delete(simpanan.keys().next().value!);
@@ -96,6 +143,7 @@ function ambilCitra(waktu: number): Promise<HTMLCanvasElement | null> {
 function gambar(waktu: number | null, kanvas?: HTMLCanvasElement): void {
   keadaanAwan.tampil = waktu;
   if (kanvas) {
+    keadaanAwan.siang = dariSiang.has(kanvas);
     if (!peta.getSource("awan")) {
       peta.addSource("awan", { type: "image", coordinates: sudutKotak(KOTAK) });
       peta.addLayer({ id: "awan", type: "raster", source: "awan", paint: { "raster-fade-duration": 0, "raster-opacity": 0.82 } }, "kecamatan-isi");

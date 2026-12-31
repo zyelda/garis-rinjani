@@ -43,7 +43,11 @@
       <dl>
         <div class="butir">
           <dt>Awan</dt>
-          <dd>Citra inframerah satelit Himawari dari <a href="https://www.earthdata.nasa.gov/engage/open-data-services-software/earthdata-developer-portal/gibs-api">NASA GIBS</a>, tiap 10 menit, biasanya tampil 30 sampai 60 menit setelah difoto. Suhu dinginnya diubah menjadi putih transparan dan tepinya dilembutkan. Awan rendah yang hangat bisa tidak tampak.</dd>
+          <dd>Citra satelit Himawari dari <a href="https://www.earthdata.nasa.gov/engage/open-data-services-software/earthdata-developer-portal/gibs-api">NASA GIBS</a>, tiap 10 menit, biasanya tampil 30 sampai 60 menit setelah difoto. Saat matahari cukup tinggi yang dipakai cahaya tampak, sekitar 1 km per titik. Pagi, sore, dan malam memakai inframerah: suhu dinginnya diubah menjadi putih transparan, dan awan rendah yang hangat bisa tidak tampak.</dd>
+        </div>
+        <div class="butir">
+          <dt>Hujan dari satelit</dt>
+          <dd>GPM IMERG dari <a href="https://gpm.nasa.gov/data/imerg">NASA</a>, lewat NASA GIBS. Perkiraan satelit tiap 30 menit, satu kotak sekitar 10 km, dan telat sekitar enam jam. Angkanya dibaca dari warna resmi gambarnya.</dd>
         </div>
         <div class="butir">
           <dt>Cahaya malam</dt>
@@ -69,9 +73,17 @@
           <dt>Status Gunung Rinjani</dt>
           <dd>Disalin manual dari <a href="https://magma.esdm.go.id/v1/gunung-api/tingkat-aktivitas">MAGMA Indonesia</a> (PVMBG, Badan Geologi) beserta tanggal pengecekannya. Kabar penutupan jalur pendakian dari berita yang ditautkan di lembarnya.</dd>
         </div>
+        <div class="butir">
+          <dt>Laporan bencana dari warga</dt>
+          <dd><a href="https://petabencana.id">PetaBencana.id</a>, lisensi <a href="https://creativecommons.org/licenses/by-nc/4.0/">CC BY-NC 4.0</a>. Ditulis warga dalam tujuh hari terakhir dan belum tentu diperiksa petugas. Tanpa laporan bukan berarti tidak ada kejadian.</dd>
+        </div>
+        <div class="butir">
+          <dt>Satelit yang melintas</dt>
+          <dd>Unsur orbit dari <a href="https://celestrak.org">CelesTrak</a>, diambil beberapa kali sehari. Lintasannya dihitung di perangkatmu dengan <a href="https://github.com/shashwatak/satellite-js">satellite.js</a> (MIT), jadi ini hitungan dan bukan pengamatan.</dd>
+        </div>
       </dl>
 
-      <h2>Lalu lintas, penerbangan, dan berita</h2>
+      <h2>Lalu lintas, penerbangan, berita, dan radio</h2>
       <dl>
         <div class="butir">
           <dt>Lalu lintas</dt>
@@ -93,6 +105,14 @@
           <dt>Video berita</dt>
           <dd>Pemutar resmi YouTube dari kanal media di atas dan <a href="https://www.youtube.com/channel/UCiQz8EbFymKk0psRGELIQIA">Lombok Post</a>. Baru dimuat setelah medianya dipilih, dan sejak itu berlaku <a href="https://policies.google.com/privacy">aturan privasi Google</a>.</dd>
         </div>
+        <div class="butir">
+          <dt>Kamera lalu lintas</dt>
+          <dd>Letak simpang dari <a href="https://cctv.mataramkota.go.id/cctv">portal CCTV Dinas Perhubungan Kota Mataram</a>. Videonya tidak ditampilkan di sini, hanya ditautkan ke portalnya.</dd>
+        </div>
+        <div class="butir">
+          <dt>Radio</dt>
+          <dd>Siaran langsung dari server Insania FM, Mandalika Radio, dan Mataram Radio City. Hak siarnya milik stasiun masing-masing. Baru tersambung setelah stasiunnya dipilih.</dd>
+        </div>
       </dl>
 
       <h2>Peta</h2>
@@ -102,12 +122,16 @@
           <dd><a href="https://cloudless.eox.at">EOxCloudless</a> by <a href="https://eox.at">EOX IT Services GmbH</a> (Contains modified Copernicus Sentinel data 2024). Lisensi <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/">CC BY-NC-SA 4.0</a>. Gabungan citra tahun 2024, bukan foto hari ini. Ubin untuk tampilan awal disimpan di situs ini, sisanya diambil langsung dari EOX. Citranya diubah: dipotong hanya untuk Lombok dengan tepi laut yang diperhalus, dan terangnya mengikuti matahari.</dd>
         </div>
         <div class="butir">
+          <dt>Citra dekat</dt>
+          <dd><a href="https://www.tomtom.com">© TomTom</a>, Satellite. Tampil setelah peta didekatkan, dan tanggal pemotretannya tidak disebutkan. Berhenti sendiri kalau jatah gratisnya hampir habis, lalu citra EOX yang tampil.</dd>
+        </div>
+        <div class="butir">
           <dt>Ketinggian</dt>
           <dd><a href="https://mapterhorn.com/attribution">© Mapterhorn</a>, untuk Lombok berasal dari Copernicus GLO-30 (© DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved). Dipakai untuk medan 3D, bayangan bukit, dan bentuk Garis Rinjani. Medan ditinggikan 1,2 kali supaya terbaca, dan dipotong hanya untuk Lombok.</dd>
         </div>
         <div class="butir">
           <dt>Jalan dan nama tempat</dt>
-          <dd><a href="https://openfreemap.org">OpenFreeMap</a>, <a href="https://www.openmaptiles.org/">© OpenMapTiles</a>, data <a href="https://www.openstreetmap.org/copyright">© kontributor OpenStreetMap</a>, lisensi ODbL.</dd>
+          <dd><a href="https://openfreemap.org">OpenFreeMap</a>, <a href="https://www.openmaptiles.org/">© OpenMapTiles</a>, data <a href="https://www.openstreetmap.org/copyright">© kontributor OpenStreetMap</a>, lisensi ODbL. Dipakai juga untuk tampilan Klasik dan bangunan 3D. Hampir semua bangunannya belum punya data tinggi, jadi tingginya perkiraan.</dd>
         </div>
         <div class="butir">
           <dt>Peta tanpa sinyal</dt>
@@ -116,6 +140,39 @@
         <div class="butir">
           <dt>Batas dan nama wilayah</dt>
           <dd><a href="https://github.com/cahyadsn/wilayah_boundaries">wilayah_boundaries oleh cahya dsn</a>, lisensi MIT, kode sesuai Kepmendagri No 300.2.2-2430 Tahun 2025. Garis batas disederhanakan dan bukan acuan hukum.</dd>
+        </div>
+      </dl>
+
+      <h2>Jelajah Lombok</h2>
+      <p>Datanya diolah sekali lalu disimpan di situs ini. Periode, versi, dan keterbatasannya tertulis di tiap cerita.</p>
+      <dl>
+        <div class="butir">
+          <dt>Gempa 2018 dan sejarahnya</dt>
+          <dd><a href="https://earthquake.usgs.gov/">U.S. Geological Survey</a>, bebas dipakai. Gempa kecil dan gempa lama tidak lengkap.</dd>
+        </div>
+        <div class="butir">
+          <dt>Longsor 2018</dt>
+          <dd>Ferrario (2018), lewat USGS ScienceBase, <a href="https://doi.org/10.5066/P13ZYHUZ">doi.org/10.5066/P13ZYHUZ</a>, CC0. Dipetakan dari citra setelah gempa Agustus 2018.</dd>
+        </div>
+        <div class="butir">
+          <dt>Tutupan pohon hilang</dt>
+          <dd>Source: <a href="https://glad.earthengine.app/view/global-forest-change">Hansen/UMD/Google/USGS/NASA</a>, lisensi <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Penyebab hilangnya tidak dicatat.</dd>
+        </div>
+        <div class="butir">
+          <dt>Citra sebelum dan sesudah</dt>
+          <dd>Contains modified Copernicus Sentinel data 2018, 2020, 2024, 2026. Satu titik gambar mewakili 10 meter.</dd>
+        </div>
+        <div class="butir">
+          <dt>Bangunan Mataram dan pertumbuhan</dt>
+          <dd><a href="https://sites.research.google/gr/open-buildings/">Google Open Buildings</a> v3 dan 2.5D Temporal, lisensi <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Tinggi dan pertumbuhannya perkiraan komputer dari citra satelit.</dd>
+        </div>
+        <div class="butir">
+          <dt>Kepadatan penduduk</dt>
+          <dd><a href="https://data.humdata.org/dataset/kontur-population-indonesia">Kontur Population</a>, lisensi <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Yang ditampilkan hanya urutan dari jarang ke padat, karena jumlah jiwanya untuk Lombok lebih rendah dari data resmi.</dd>
+        </div>
+        <div class="butir">
+          <dt>Suhu laut dan tekanan panas karang</dt>
+          <dd><a href="https://coralreefwatch.noaa.gov/">NOAA Coral Reef Watch</a>, data terbuka, harian, satu kotak sekitar 5 km. Ini ukuran risiko, bukan pengamatan karangnya.</dd>
         </div>
       </dl>
 

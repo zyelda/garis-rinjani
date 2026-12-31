@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { TITIK_LAUT, TITIK_UDARA } from "../../bersama/lingkungan";
-import { buka, bukaMenu, gulirKe, kontrolKecil, lebar, petaDiam, pilihMode, potret, tanpaGalat, tanpaLuberan, tungguDiam } from "./alat";
+import { bedaPiksel, buka, bukaMenu, gulirKe, kontrolKecil, lebar, lihatDiPeta, petaDiam, pilihMode, potret, tanpaGalat, tanpaLuberan, tungguDiam } from "./alat";
 import { KINI, LENGKAP, pasangContoh, pasangNasa } from "./contoh";
 
 test.use({ serviceWorkers: "block" });
@@ -123,17 +123,17 @@ test("isi yang berganti di tengah ketukan tidak menghilangkan ketukannya", async
   tanpaGalat(page);
 });
 
-test("lapisan kelima diberi tahu di menu dan setelan", async ({ page }) => {
+test("lapisan keenam diberi tahu di menu dan setelan", async ({ page }) => {
   await buka(page);
   await bukaMenu(page);
   await pilihMode(page, "Bencana");
   const isi = page.locator("#isi-lembar");
   await isi.locator("summary", { hasText: "Cahaya malam" }).click();
   await isi.getByRole("button", { name: "Tampilkan cahaya malam di peta" }).click();
-  await expect(page.locator("#catatan-mode")).toContainText("5 lapisan menyala");
+  await expect(page.locator("#catatan-mode")).toContainText("6 lapisan menyala");
   await expect(isi).toContainText("Tampak setelah matahari terbenam. Jam peta kini 12.30 WITA");
   await page.locator("#buka-atur").click();
-  await expect(isi.getByText("5 lapisan menyala")).toBeVisible();
+  await expect(isi.getByText("6 lapisan menyala")).toBeVisible();
   await page.getByLabel("Titik panas").uncheck();
   await expect(isi.getByText("lapisan menyala")).toBeHidden();
   tanpaGalat(page);
@@ -161,19 +161,9 @@ test("lembar laut, udara, titik panas, dan Rinjani lengkap dengan sumbernya", as
     expect(await kontrolKecil(page)).toEqual([]);
     await potret(page, `lembar-${String(nama).replace(/\W+/g, "-").toLowerCase()}`);
 
-    // Peta diperbesar di titik itu, lembar ditutup, lalu ikonnya diketuk langsung.
+    // Pop up ditutup dengan kamera tetap di titik itu, lalu ikonnya diketuk langsung.
     const peta = (await page.locator("#wadah-peta").boundingBox())!;
-    const samping = test.info().project.name === "desktop";
-    const lembar = (await page.locator("#lembar").boundingBox())!;
-    const tengah = samping ? { x: lembar.x / 2, y: peta.height / 2 } : { x: peta.width / 2, y: (lembar.y + lembar.height + peta.height) / 2 };
-    await page.mouse.move(tengah.x, tengah.y);
-    await page.mouse.wheel(0, -40);
-    await tungguDiam(page, 700);
-    await page.keyboard.press("Escape");
-    await expect(tempat).toHaveText("Pulau Lombok");
-    await page.keyboard.press("Escape");
-    await expect(page.locator("#lembar")).toBeHidden();
-    await tungguDiam(page);
+    await lihatDiPeta(page);
     await page.mouse.click(peta.width / 2, peta.height / 2);
     await expect(tempat).toHaveText(nama);
     await page.keyboard.press("Escape");
@@ -228,15 +218,31 @@ test("pandangan yang diatur sendiri tidak dikembalikan saat lembar ditutup", asy
   };
   await expect(catatanCitra(page)).toHaveText("Awan 12.00 WITA, NASA");
   const awal = await petaDiam(page);
+  // Di balik tirai buram peta tidak ikut bergerak.
+  await bukaMenu(page);
+  await roda();
+  await tungguDiam(page, 600);
+  await page.locator("#buka-menu").click();
+  await expect(page.locator("#lembar")).toBeHidden();
+  await tungguDiam(page, 600);
+  expect((await petaDiam(page)).equals(awal), "di balik tirai").toBe(true);
   for (const gerak of lebar() ? [null, roda] : [null, roda, cubit]) {
-    await page.locator("#buka-menu").click();
-    await expect(page.locator("#lembar")).toHaveAttribute("data-posisi", "setengah");
+    await bukaMenu(page);
+    const cerita = page.locator("#isi-lembar").getByRole("button", { name: /^Hutan Rinjani/ });
+    await gulirKe(cerita);
+    await cerita.click();
+    await expect(page.locator("#lembar")).toHaveAttribute("data-letak", "tepi");
+    await expect(page.locator("#ket-lembar")).not.toBeEmpty();
+    await tungguDiam(page, 600);
     if (gerak) await gerak();
     await tungguDiam(page, 600);
-    await page.locator("#buka-menu").click();
+    await page.keyboard.press("Escape");
+    await page.keyboard.press("Escape");
     await expect(page.locator("#lembar")).toBeHidden();
     await tungguDiam(page, 600);
-    expect((await petaDiam(page)).equals(awal), gerak?.name ?? "tanpa gerak").toBe(gerak === null);
+    const beda = await bedaPiksel(page, awal, await petaDiam(page));
+    if (gerak) expect(beda, gerak.name).toBeGreaterThan(5000);
+    else expect(beda, "tanpa gerak").toBeLessThan(100);
     if (gerak) {
       await page.reload();
       await expect(page.locator("#pesan")).toBeHidden({ timeout: 25_000 });

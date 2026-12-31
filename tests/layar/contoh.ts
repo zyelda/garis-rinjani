@@ -114,10 +114,19 @@ export function ubinLalin(alamat: string): Buffer {
   return Buffer.from(ubinContoh(RUAS.map(([tingkat, lat]) => ({ tingkat, garis: [titikUbin(116.2, lat), titikUbin(116.42, lat)] }))));
 }
 
-export type Isi = Partial<Record<"gempa" | "peringatan" | "prakiraan" | "laut" | "udara" | "panas" | "berita" | "penerbangan" | "lalin" | "pesawat" | "arsip" | "genangan", unknown>>;
-export const LENGKAP: Isi = { gempa: hasil(gempa), peringatan: hasil(peringatan), prakiraan: hasil(prakiraan), laut: hasil(laut), udara: hasil(udara), panas: hasil(panas), berita: hasil(berita), penerbangan: hasil(penerbangan), lalin: { ...hasil(lalin), alasan: null }, pesawat: { ...hasil([]), sumber: "adsb.lol" }, arsip, genangan: hasil(genangan) };
-export const KOSONG: Isi = { gempa: hasil([]), peringatan: hasil([]), prakiraan: hasil({}), laut: hasil({}), udara: hasil({}), panas: hasil([]), berita: hasil([]), penerbangan: hasil([]), lalin: { ...hasil([]), alasan: null }, pesawat: { ...hasil([]), sumber: "adsb.lol" }, arsip: { sejak: null, gempa: 0, peringatan: 0, prakiraan: 0, slotHariIni: [] }, genangan: hasil({ hujan: {}, debit: {} }) };
-export const LAMA: Isi = { gempa: hasil(gempa, 180), peringatan: hasil(peringatan, 180), prakiraan: hasil(prakiraan, 180), laut: hasil(laut, 240), udara: hasil(udara, 240), panas: hasil(panas, 240), berita: hasil(berita, 240), penerbangan: hasil(penerbangan, 240), lalin: { ...hasil(lalin, 240), alasan: "gagal" }, pesawat: { ...hasil([], 240), sumber: "adsb.lol" }, arsip, genangan: hasil(genangan, 600) };
+// Unsur orbit contohnya bertanggal 30 Desember, masih dalam batas umur yang diterima situs.
+const orbit = JSON.parse(readFileSync("tests/orbit-contoh.json", "utf8")) as unknown[];
+const kotakLaut = Array.from({ length: 400 }, (_, i) => [115.775 + (i % 20) * 0.05, -9.125 + Math.floor(i / 20) * 0.05] as const);
+export const suhuLaut = (hari = "2026-12-26") => ({ hari, kotak: kotakLaut.filter(([x, y]) => x < 116.05 || y < -8.9).map(([x, y], i) => [+x.toFixed(3), +y.toFixed(3), 29 + (i % 10) / 10, 1.2, 5, i % 5]) });
+export const laporanWarga = [
+  { geometry: { coordinates: [116.28, -8.62] }, properties: { pkey: "101", created_at: "2026-12-27T01:00:00Z", disaster_type: "flood", text: "Contoh laporan untuk tes" } },
+  { geometry: { coordinates: [118.7, -8.5] }, properties: { pkey: "102", created_at: "2026-12-27T02:00:00Z", disaster_type: "wind", text: "Di luar Lombok" } },
+];
+
+export type Isi = Partial<Record<"orbit" | "suhu-laut" | "gempa" | "peringatan" | "prakiraan" | "laut" | "udara" | "panas" | "berita" | "penerbangan" | "lalin" | "pesawat" | "arsip" | "genangan", unknown>>;
+export const LENGKAP: Isi = { orbit: hasil(orbit), "suhu-laut": hasil(suhuLaut()), gempa: hasil(gempa), peringatan: hasil(peringatan), prakiraan: hasil(prakiraan), laut: hasil(laut), udara: hasil(udara), panas: hasil(panas), berita: hasil(berita), penerbangan: hasil(penerbangan), lalin: { ...hasil(lalin), alasan: null }, pesawat: { ...hasil([]), sumber: "adsb.lol" }, arsip, genangan: hasil(genangan) };
+export const KOSONG: Isi = { orbit: hasil([]), "suhu-laut": hasil(null), gempa: hasil([]), peringatan: hasil([]), prakiraan: hasil({}), laut: hasil({}), udara: hasil({}), panas: hasil([]), berita: hasil([]), penerbangan: hasil([]), lalin: { ...hasil([]), alasan: null }, pesawat: { ...hasil([]), sumber: "adsb.lol" }, arsip: { sejak: null, gempa: 0, peringatan: 0, prakiraan: 0, slotHariIni: [] }, genangan: hasil({ hujan: {}, debit: {} }) };
+export const LAMA: Isi = { orbit: hasil(orbit, 600), "suhu-laut": hasil(suhuLaut("2026-12-18"), 240), gempa: hasil(gempa, 180), peringatan: hasil(peringatan, 180), prakiraan: hasil(prakiraan, 180), laut: hasil(laut, 240), udara: hasil(udara, 240), panas: hasil(panas, 240), berita: hasil(berita, 240), penerbangan: hasil(penerbangan, 240), lalin: { ...hasil(lalin, 240), alasan: "gagal" }, pesawat: { ...hasil([], 240), sumber: "adsb.lol" }, arsip, genangan: hasil(genangan, 600) };
 
 // Server mencatat dari 10.00 sampai 20.00 WITA pada 26 Desember, dan tidak mencatat hari-hari sebelumnya.
 const KEMARIN = Date.parse("2026-12-26T00:00:00+08:00");
@@ -166,6 +175,11 @@ function png(lebar: number, tinggi: number, warna: (x: number, y: number) => [nu
 const abu = (n: number): [number, number, number, number] => [n, n, n, 255];
 // Satu gumpalan awan yang bergeser ke timur mengikuti jamnya, dan gambar tanpa isi seperti yang sesekali dikirim NASA.
 const awanContoh = (jam: number) => png(218, 184, (x, y) => (Math.hypot(x - 90 - jam, y - 80) < 24 ? [0, 0, 115, 255] : abu(110)));
+// Citra cahaya tampak: laut cerah gelap, awannya putih.
+const awanSiangContoh = (jam: number) => png(437, 368, (x, y) => abu(Math.hypot(x - 180 - jam, y - 160) < 48 ? 225 : 25));
+const warnaHujan = JSON.parse(readFileSync("src/data/warna-hujan.json", "utf8")) as number[];
+// Hujan 1 mm per jam di utara Rinjani, dan ubin tanpa isi yang berarti tidak ada hujan.
+const HUJAN_SATELIT = png(256, 256, (x, y) => (x > 170 && x < 190 && y > 100 && y < 140 ? [warnaHujan[40]! >> 16, (warnaHujan[40]! >> 8) & 255, warnaHujan[40]! & 255, 255] : [0, 0, 0, 0]));
 const TANPA_ISI = png(218, 184, () => [0, 0, 0, 0]);
 const CAHAYA = png(256, 256, (x, y) => abu(90 + ((x + y) % 120)));
 const GELAP = png(256, 256, () => abu(4));
@@ -179,11 +193,12 @@ export async function pasangNasa(halaman: Page, { awanKosong = [], malamGelap = 
     const alamat = decodeURIComponent(rute.request().url());
     const headers = { "access-control-allow-origin": "*" };
     if (alamat.endsWith(".xml")) {
-      const domain = alamat.includes("Himawari") ? "2026-12-25T18:00:00Z/2026-12-25T23:50:00Z/PT10M,2026-12-26/2026-12-27T02:30:00Z/PT10M,2026-12-27T02:50:00Z/2026-12-27T04:00:00Z/PT10M" : "2026-12-10/2026-12-25/P1D";
+      const domain = alamat.includes("IMERG") ? "2026-12-25/2026-12-26T22:00:00Z/PT30M" : alamat.includes("Himawari") ? "2026-12-25T18:00:00Z/2026-12-25T23:50:00Z/PT10M,2026-12-26/2026-12-27T02:30:00Z/PT10M,2026-12-27T02:50:00Z/2026-12-27T04:00:00Z/PT10M" : "2026-12-10/2026-12-25/P1D";
       return rute.fulfill({ headers, contentType: "text/xml", body: `<Domains><Domain>${domain}</Domain></Domains>` });
     }
+    if (alamat.includes("IMERG")) return rute.fulfill({ headers, contentType: "image/png", body: HUJAN_SATELIT });
     const jam = alamat.match(/TIME=\d{4}-\d\d-\d\dT(\d\d):(\d\d)/);
-    const isi = jam ? (awanKosong.includes(`${jam[1]}:${jam[2]}`) ? TANPA_ISI : awanContoh(Number(jam[1]) * 6 + Number(jam[2]) / 10)) : malamGelap.some((t) => alamat.includes(t)) ? GELAP : CAHAYA;
+    const isi = jam ? (awanKosong.includes(`${jam[1]}:${jam[2]}`) ? TANPA_ISI : (alamat.includes("Band3") ? awanSiangContoh : awanContoh)(Number(jam[1]) * 6 + Number(jam[2]) / 10)) : malamGelap.some((t) => alamat.includes(t)) ? GELAP : CAHAYA;
     return rute.fulfill({ headers, contentType: "image/png", body: isi });
   });
 }
@@ -222,6 +237,9 @@ export async function pasangContoh(halaman: Page, isi: Isi | "gagal", luar: "kos
   });
   await halaman.route("**/api/hari/*", (rute) => (isi === "gagal" ? rute.abort() : rute.fulfill({ json: rekaman(rute.request().url().slice(-10)) })));
   await halaman.route("**/api/lalin/*/*/*", (rute) => (isi === "gagal" ? rute.abort() : rute.fulfill({ contentType: "application/x-protobuf", body: ubinLalin(rute.request().url()) })));
+  await halaman.route("**/api/citra/*/*/*", (rute) => (isi === "gagal" ? rute.abort() : rute.fulfill({ contentType: "image/png", body: CAHAYA })));
+  await halaman.route("https://data.petabencana.id/**", (rute) => (isi === "gagal" ? rute.abort() : rute.fulfill({ headers: { "access-control-allow-origin": "*" }, json: { statusCode: 200, result: { type: "FeatureCollection", features: isi === KOSONG ? [] : laporanWarga } } })));
+  await halaman.route(/celestrak\.org|galuhmedia|mandalikafm|siar\.us/, (rute) => rute.abort());
   await halaman.route("https://www.bmkg.go.id/**", (rute) => {
     if (luar === "gagal") return rute.abort();
     return rute.fulfill({ headers: { "access-control-allow-origin": "*" }, body: rute.request().url().includes("alerts") ? "<rss></rss>" : "{}" });

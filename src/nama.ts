@@ -4,15 +4,18 @@ import type { NamaMode } from "./mode";
 export const NAMA_LAPISAN: Record<NamaLapisan, string> = {
   cuaca: "Prakiraan cuaca per kecamatan",
   awan: "Awan dari satelit",
+  hujan: "Hujan dari satelit (telat sekitar enam jam)",
   laut: "Ombak dan angin laut",
   udara: "Kualitas udara",
   gempa: "Gempa di sekitar Lombok",
   peringatan: "Wilayah peringatan dini",
+  laporan: "Laporan bencana dari warga",
   panas: "Titik panas",
   genangan: "Potensi genangan (indikatif)",
   rinjani: "Status Gunung Rinjani",
   cahaya: "Cahaya malam",
   lalin: "Lalu lintas",
+  cctv: "Kamera lalu lintas Mataram",
   berita: "Berita per lokasi",
   pesawat: "Pesawat dan Bandara Lombok",
 };

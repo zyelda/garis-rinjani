@@ -3,17 +3,20 @@ import type { PilihanKualitas } from "./kualitas";
 import { lapisanUntuk, type NamaMode } from "./mode";
 
 export type Tema = "otomatis" | "terang" | "gelap";
+export type NamaTampilan = "satelit" | "klasik" | "lalin";
 export interface Setelan {
   tema: Tema;
   kualitas: PilihanKualitas;
   // Gerak yang berlangsung lama: tetes hujan dan pesawat yang meluncur.
   gerak: boolean;
   mode: NamaMode;
+  tampilan: NamaTampilan;
+  bangunan: boolean;
   lapisan: Record<NamaLapisan, boolean>;
 }
 
 const KUNCI = "garis-rinjani";
-const AWAL: Setelan = { tema: "otomatis", kualitas: "otomatis", gerak: true, mode: "harian", lapisan: lapisanUntuk("harian") };
+const AWAL: Setelan = { tema: "otomatis", kualitas: "otomatis", gerak: true, mode: "harian", tampilan: "satelit", bangunan: true, lapisan: lapisanUntuk("harian") };
 
 function baca(): Setelan {
   try {

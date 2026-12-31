@@ -92,13 +92,14 @@ test("kontrol waktu, lembar, dan gerak peta bekerja", async ({ page }) => {
   await expect(sekarang).toBeDisabled();
   expect(await kontrolKecil(page)).toEqual([]);
 
-  // Pop up berdiri di bawah peringatan, dan menyisakan peta serta atribusinya.
+  // Pop up berdiri di tengah, di bawah peringatan, dan tidak menutupi atribusinya.
   await tungguDiam(page, 400);
   const [kotak, peringatan, sumber] = [(await lembar.boundingBox())!, (await page.locator("#peringatan-aktif").boundingBox())!, (await page.locator(".sumber").boundingBox())!];
   expect(kotak.y).toBeGreaterThanOrEqual(peringatan.y + peringatan.height);
   expect(kotak.y + kotak.height).toBeLessThanOrEqual(sumber.y);
   expect(kotak.x).toBeGreaterThanOrEqual(8);
   expect(kotak.x + kotak.width).toBeLessThanOrEqual(page.viewportSize()!.width - 8);
+  expect(Math.abs(kotak.x + kotak.width / 2 - page.viewportSize()!.width / 2)).toBeLessThanOrEqual(1);
   await page.locator("#tutup-lembar").click();
   await expect(lembar).toHaveAttribute("data-posisi", "tutup");
   await expect(lembar).toBeHidden();
@@ -106,12 +107,11 @@ test("kontrol waktu, lembar, dan gerak peta bekerja", async ({ page }) => {
 
   await page.locator("#buka-atur").click();
   await tungguDiam(page);
-  const peta = page.locator("#peta canvas.maplibregl-canvas");
   for (const nama of ["Perbesar peta", "Perkecil peta", "Hadapkan ke utara", "Seluruh pulau"]) {
-    const sebelum = nama.endsWith("peta") ? await peta.screenshot() : null;
+    const sebelum = nama.endsWith("peta") ? await petaDiam(page) : null;
     await page.getByRole("button", { name: nama }).click();
     await page.waitForTimeout(900);
-    if (sebelum) expect((await peta.screenshot()).equals(sebelum), nama).toBe(false);
+    if (sebelum) expect((await petaDiam(page)).equals(sebelum), nama).toBe(false);
   }
   tanpaGalat(page);
 });
@@ -192,16 +192,15 @@ test("kecamatan, peringatan, gempa, dan cari", async ({ page }) => {
 test("menutup kartu mengembalikan peta, dan kartu berikutnya tetap terbuka", async ({ page }) => {
   await buka(page);
   const judul = page.locator("#judul-lembar");
-  const peta = page.locator("#peta canvas.maplibregl-canvas");
   const lembar = page.locator("#lembar");
   await tungguDiam(page, 600);
   const awal = await page.evaluate(() => history.length);
   await page.locator("#peringatan-aktif").click();
   await tungguDiam(page);
-  const mendekat = await peta.screenshot();
+  const mendekat = await petaDiam(page);
   await page.keyboard.press("Escape");
   await tungguDiam(page);
-  expect((await peta.screenshot()).equals(mendekat)).toBe(false);
+  expect((await petaDiam(page)).equals(mendekat)).toBe(false);
 
   await page.locator("#peringatan-aktif").click();
   await page.evaluate(() => {
@@ -255,11 +254,57 @@ test("tiga ikon membuka pop up yang tumbuh dari tombolnya dan saling menggantika
   await expect(page.locator("#tutup-lembar")).toHaveText("Tutup");
   await expect(page.locator("#buka-menu")).toHaveAttribute("aria-expanded", "false");
 
-  // Ketukan di laut menutup pop up, seperti mengetuk di luar kotak.
+  // Ketukan di luar kotak menutup pop up.
   await tungguDiam(page);
-  const layar = page.viewportSize()!;
-  await page.mouse.click(12, lebar() ? 12 : layar.height - 70);
+  await page.mouse.click(12, 12);
   await expect(lembar).toBeHidden();
+  tanpaGalat(page);
+});
+
+test("peta buram di balik pop up, terangkat saat jamnya diubah, dan tajam selama cerita", async ({ page }) => {
+  // Hujan yang bergerak membuat dua potret peta yang sama selalu berbeda.
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await buka(page);
+  const tirai = page.locator("#tirai");
+  await expect(tirai).toBeHidden();
+  await bukaMenu(page);
+  await expect(tirai).toHaveAttribute("data-keadaan", "buram");
+  expect(await tirai.evaluate((e) => getComputedStyle(e).backdropFilter)).toBe("blur(8px)");
+  await tungguDiam(page, 600);
+  await potret(page, "tengah-menu");
+  await page.locator("#penggeser").focus();
+  await page.keyboard.press("ArrowRight");
+  await expect(tirai).toHaveAttribute("data-keadaan", "intip");
+  await tungguDiam(page, 400);
+  await potret(page, "tengah-intip");
+  await expect(tirai).toHaveAttribute("data-keadaan", "buram");
+
+  // Atribusi dan ikon berdiri di atas tirai, jadi keduanya tetap bisa diketuk.
+  await page.locator(".sumber summary").click();
+  await expect(page.locator(".sumber")).toHaveAttribute("open", "");
+  await page.locator(".sumber summary").click();
+  const cerita = page.locator("#isi-lembar").getByRole("button", { name: /^Hutan Rinjani/ });
+  await gulirKe(cerita);
+  await cerita.click();
+  await expect(tirai).toBeHidden();
+  await tungguDiam(page);
+  await potret(page, "tepi-cerita");
+  await page.keyboard.press("Escape");
+  await expect(tirai).toHaveAttribute("data-keadaan", "buram");
+  await page.keyboard.press("Escape");
+  await expect(tirai).toBeHidden();
+
+  await page.locator("#peringatan-aktif").click();
+  await tungguDiam(page);
+  await potret(page, "tengah-detail");
+  const dekat = await petaDiam(page);
+  await page.getByRole("button", { name: "Lihat di peta" }).click();
+  await expect(page.locator("#lembar")).toBeHidden();
+  await tungguDiam(page);
+  expect((await petaDiam(page)).equals(dekat), "kamera dan bidang peringatannya tetap").toBe(true);
+  await page.locator("#buka-cari").click();
+  await tungguDiam(page, 600);
+  await potret(page, "tengah-cari");
   tanpaGalat(page);
 });
 
@@ -290,9 +335,9 @@ test("HP mendatar membuka pop up di samping ikon", async ({ page }) => {
   await tungguDiam(page);
   const [lembar, ikon] = [(await page.locator("#lembar").boundingBox())!, (await page.locator(".ikon-atas").boundingBox())!];
   expect(lembar.x + lembar.width).toBeLessThan(ikon.x);
-  expect(lembar.x).toBeGreaterThan(200);
+  expect(Math.abs(lembar.x + lembar.width / 2 - page.viewportSize()!.width / 2)).toBeLessThanOrEqual(1);
   const atribusi = (await page.locator(".sumber").boundingBox())!;
-  expect(atribusi.x + atribusi.width).toBeLessThanOrEqual(lembar.x);
+  expect(lembar.y + lembar.height).toBeLessThanOrEqual(atribusi.y);
   await expect(page.locator("#penggeser")).toBeInViewport();
   const label = await page.locator("#garis text").evaluateAll((daftar) => daftar.map((e) => e.getBoundingClientRect()).map(({ left, right }) => ({ left, right })).sort((a, b) => a.left - b.left));
   for (let i = 1; i < label.length; i++) expect(label[i]!.left).toBeGreaterThan(label[i - 1]!.right + 4);
@@ -318,7 +363,7 @@ test("setelan mengubah peta dan tersimpan", async ({ page }) => {
 
   // Cahaya malam tidak tampak siang hari, jadi diuji sendiri di lapisan.spec.ts.
   for (const [nama, awal] of [["Prakiraan cuaca per kecamatan", true], ["Awan dari satelit", true], ["Ombak dan angin laut", false], ["Kualitas udara", false], ["Gempa di sekitar Lombok", false], ["Wilayah peringatan dini", false], ["Titik panas", false], ["Status Gunung Rinjani", false], ["Lalu lintas", true], ["Berita per lokasi", true], ["Pesawat dan Bandara Lombok", false]] as const) {
-    const kotak = page.getByLabel(nama);
+    const kotak = page.getByLabel(nama, { exact: true });
     await expect(kotak).toBeChecked({ checked: awal });
     const sebelum = await petaDiam(page);
     await kotak.evaluate((e: HTMLInputElement) => e.click());
@@ -537,7 +582,7 @@ test("urutan Tab mengikuti urutan tampilan", async ({ page }) => {
       jejak.push(
         await page.evaluate(() => {
           const e = document.activeElement as HTMLElement;
-          return e.id || e.className || (e.closest("#pilih-mode") && e.textContent) || e.tagName;
+          return e.id || e.className || (e.closest(".pilih-mode") && e.textContent) || e.tagName;
         }),
       );
     }
@@ -551,7 +596,7 @@ test("urutan Tab mengikuti urutan tampilan", async ({ page }) => {
   await page.locator("#penggeser").fill("900");
   await expect(page.locator("#sekarang")).toBeEnabled();
   await page.locator("#judul-lembar").focus();
-  expect(await jejakTab("penggeser")).toEqual(["tutup-lembar", "Harian", "Bencana", "Wisata", "Malam", "sekarang", "penggeser"]);
+  expect(await jejakTab("Lalu lintas")).toEqual(["tutup-lembar", "Harian", "Bencana", "Wisata", "Malam", "sekarang", "penggeser", "hari-lalu", "hari", "hari-depan", "Satelit", "Klasik", "Lalu lintas"]);
 });
 
 test("ubin yang gagal sesaat dicoba ulang tanpa pesan", async ({ page }) => {

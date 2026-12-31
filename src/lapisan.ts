@@ -10,7 +10,7 @@ import { IKON, ikonCuaca, type NamaIkon } from "./ikon";
 import { KAWAH_BARUJARI, RINJANI, levelRinjani, lingkaran, rinjaniBasi } from "./rinjani";
 import { bidangLombok } from "./zona";
 
-export type NamaLapisan = "cuaca" | "awan" | "laut" | "udara" | "gempa" | "peringatan" | "panas" | "rinjani" | "cahaya" | "lalin" | "berita" | "pesawat" | "genangan";
+export type NamaLapisan = "cuaca" | "awan" | "hujan" | "laut" | "udara" | "gempa" | "peringatan" | "laporan" | "panas" | "rinjani" | "cahaya" | "lalin" | "cctv" | "berita" | "pesawat" | "genangan";
 const ISI_LAPISAN: Record<NamaLapisan, string[]> = {
   cuaca: ["cuaca"],
   gempa: ["gempa", "gempa-nama", "gelombang"],
@@ -22,7 +22,10 @@ const ISI_LAPISAN: Record<NamaLapisan, string[]> = {
   // Dua lapisan gambar ini diatur modulnya sendiri, awan.ts dan cahaya-malam.ts.
   awan: [],
   cahaya: [],
-  // Empat ini diatur pergerakan.ts, yang baru dimuat setelah peta siap.
+  // Yang di bawah ini diatur pergerakan.ts, yang baru dimuat setelah peta siap.
+  hujan: [],
+  laporan: [],
+  cctv: [],
   lalin: [],
   berita: [],
   pesawat: [],

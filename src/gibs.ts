@@ -69,6 +69,12 @@ export function kecerahanAwan(r: number, g: number, b: number): number {
 }
 export const alphaAwan = (kecerahan: number) => halus(138, 236, kecerahan);
 
+// Di bawah ketinggian ini citra cahaya tampak terlalu gelap dan berbintik, jadi yang dipakai inframerah.
+export const MATAHARI_AWAN_SIANG = 20;
+// Himawari Band 3 meredup mengikuti ketinggian matahari. Diukur 30 Desember 2026: awan paling putih 117 pada pukul 08.00, 233 pada 12.00, dan 141 pada 16.00 WITA.
+// Setelah dibagi sinus ketinggiannya, laut dan darat cerah berada di bawah 45.
+export const alphaAwanSiang = (abu: number, ketinggianMatahari: number) => halus(42, 185, abu / Math.sin((ketinggianMatahari * Math.PI) / 180));
+
 // Lampu tampak penuh setelah senja sipil dan hilang saat matahari terbit.
 export const nyalaLampu = (ketinggianMatahari: number) => 1 - halus(-8, 0, ketinggianMatahari);
 export { halus };

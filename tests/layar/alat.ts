@@ -42,17 +42,25 @@ export const tungguDiam = (halaman: Page, ms = 1200) =>
       }),
     ms,
   );
+// Pop up menutupi peta, jadi tempatnya dilihat lewat tombolnya. Kameranya harus tetap di sana.
+export async function lihatDiPeta(halaman: Page): Promise<void> {
+  await halaman.getByRole("button", { name: "Lihat di peta" }).click();
+  await expect(halaman.locator("#lembar")).toBeHidden();
+  await tungguDiam(halaman);
+}
 export const lebar = () => test.info().project.name === "desktop";
 export async function bukaMenu(halaman: Page): Promise<void> {
   await halaman.locator("#buka-menu").click();
   await expect(halaman.locator("#lembar")).toHaveAttribute("data-posisi", "setengah");
 }
 
+const HANYA_PETA = "#atas, .bawah, .tirai, #lembar { visibility: hidden !important }";
+
 // Peta dianggap diam kalau dua potret berurutan sama persis.
 export async function petaDiam(halaman: Page): Promise<Buffer> {
   const peta = halaman.locator("#peta canvas.maplibregl-canvas");
-  // Ikon dan bilah di atas peta ikut terpotret, padahal yang dibandingkan hanya petanya.
-  const potretPeta = () => peta.screenshot({ style: "#atas, .bawah { visibility: hidden }" });
+  // Pop up, tirai buramnya, ikon, dan bilah ikut terpotret, padahal yang dibandingkan hanya petanya.
+  const potretPeta = () => peta.screenshot({ style: HANYA_PETA });
   let lama = await potretPeta();
   for (let i = 0; i < 12; i++) {
     await halaman.waitForTimeout(250);
@@ -62,9 +70,27 @@ export async function petaDiam(halaman: Page): Promise<Buffer> {
   }
   return lama;
 }
+// Jumlah piksel yang jelas berbeda. Kamera yang pergi lalu kembali menyisakan beda pembulatan di beberapa piksel.
+export const bedaPiksel = (halaman: Page, a: Buffer, b: Buffer): Promise<number> =>
+  halaman.evaluate(
+    async (daftar) => {
+      const [satu, dua] = await Promise.all(
+        daftar.map(async (isi) => {
+          const gambar = await createImageBitmap(await (await fetch(`data:image/png;base64,${isi}`)).blob());
+          const kanvas = new OffscreenCanvas(gambar.width, gambar.height).getContext("2d")!;
+          kanvas.drawImage(gambar, 0, 0);
+          return kanvas.getImageData(0, 0, gambar.width, gambar.height).data;
+        }),
+      );
+      let jumlah = 0;
+      for (let i = 0; i < satu!.length; i += 4) if (Math.abs(satu![i]! - dua![i]!) + Math.abs(satu![i + 1]! - dua![i + 1]!) + Math.abs(satu![i + 2]! - dua![i + 2]!) > 24) jumlah++;
+      return jumlah;
+    },
+    [a.toString("base64"), b.toString("base64")],
+  );
 // Jumlah piksel peta yang warnanya hampir sama, untuk memastikan garis lalu lintas benar-benar tergambar.
 export async function pikselWarna(halaman: Page, warna: [number, number, number]): Promise<number> {
-  const potretPeta = await halaman.screenshot({ style: "#atas, .bawah { visibility: hidden }" });
+  const potretPeta = await halaman.screenshot({ style: HANYA_PETA });
   return halaman.evaluate(
     async ([isi, [r, g, b]]) => {
       const gambar = await createImageBitmap(await (await fetch(`data:image/png;base64,${isi}`)).blob());

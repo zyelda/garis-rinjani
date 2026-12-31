@@ -2,6 +2,7 @@ import { KECAMATAN } from "../bersama/bmkg";
 import type { Gempa, Kecamatan, Langkah, Peringatan } from "../bersama/tipe";
 import { bagian, baris, barisStatus, belumAda, catatan, dicek, duaBaris, koma, lencana, penafian, sebabKosong, tautan, tombolBaris, type Pilihan } from "./bagian";
 import { JARAK_DEKAT_KM, gempaDekat, hariArsip, keadaan, keadaanKini, kunciGempa, kunciPanas, langkahPada, lautPada, lengkapiPrakiraan, panasPada, peringatanPada, terekam } from "./data";
+import { CERITA, type IdCerita } from "./cerita";
 import { ambilEl, h } from "./dom";
 import { isiGerak, modulGerak } from "./gerak";
 import { ikon, ikonCuaca, kodeHujan } from "./ikon";
@@ -82,9 +83,16 @@ function isiKecamatan(k: Kecamatan, waktu: Date): Node[] {
   ];
 }
 
-const lipatan = (kunci: string, judul: string, isi: Node[]) => {
-  const el = h("details", { toggle: (e) => ((e.target as HTMLDetailsElement).open ? terbuka.add(kunci) : terbuka.delete(kunci)) }, h("summary", { "data-kunci": kunci }, judul), ...isi);
+// Isi berupa fungsi baru disusun saat lipatannya dibuka, supaya data yang tidak dibaca tidak ikut diunduh.
+const lipatan = (kunci: string, judul: string, isi: Node[] | (() => Node[])) => {
+  const el = h("details", { toggle: () => {
+    if (!el.open) return void terbuka.delete(kunci);
+    terbuka.add(kunci);
+    if (typeof isi === "function" && el.childElementCount === 1) el.append(...isi());
+  } }, h("summary", { "data-kunci": kunci }, judul));
   el.open = terbuka.has(kunci);
+  if (typeof isi !== "function") el.append(...isi);
+  else if (el.open) el.append(...isi());
   return el;
 };
 
@@ -124,7 +132,13 @@ const TOPIK: Partial<Record<NamaLapisan, [judul: string, isi: (waktu: Date) => N
   berita: ["Berita Lombok", (waktu) => isiGerak("berita", (m) => m.isiBeritaRingkas(waktu))],
   lalin: ["Lalu lintas", (waktu) => isiGerak("lalu lintas", (m) => m.isiLalin(waktu))],
   pesawat: ["Pesawat dan Bandara Lombok", (waktu) => isiGerak("pesawat", (m) => m.isiPesawatRingkas(waktu))],
+  hujan: ["Hujan dari satelit", (waktu) => isiGerak("hujan satelit", (m) => m.isiHujanSatelit(waktu))],
+  laporan: ["Laporan bencana dari warga", (waktu) => isiGerak("laporan warga", (m) => m.isiLaporan(waktu))],
+  cctv: ["Kamera lalu lintas Mataram", () => isiGerak("kamera lalu lintas", (m) => m.isiCctv())],
 };
+const DITUNDA: NamaLapisan[] = ["hujan", "laporan", "cctv"];
+const JUDUL_SATELIT = "Satelit yang melintas";
+const isiSatelit = () => isiGerak("satelit melintas", (m) => m.isiOrbit());
 
 function isiRingkasan(waktu: Date): Node[] {
   const kena = peringatanPada(waktu);
@@ -134,7 +148,14 @@ function isiRingkasan(waktu: Date): Node[] {
   return [
     bagian("Peringatan dini", kena.length ? h("div", {}, ...kena.map(kotakPeringatan)) : belumAda("peringatan", `Tidak ada peringatan untuk Lombok pada daftar BMKG untuk ${kapanWita(waktu)}.${dicek("peringatan")}`)),
     ...utama.map((nama) => bagian(TOPIK[nama]![0], ...TOPIK[nama]![1](waktu))),
-    bagian("Data lain", ...lain.map((nama) => lipatan(`topik-${nama}`, TOPIK[nama]![0], TOPIK[nama]![1](waktu)))),
+    ...(setelan.mode === "malam" ? [bagian(JUDUL_SATELIT, ...isiSatelit())] : []),
+    bagian("Jelajah Lombok", h("div", {}, ...(Object.keys(CERITA) as IdCerita[]).map((id) => tombolBaris(`cerita-${id}`, { jenis: "cerita", id }, duaBaris(CERITA[id].nama, CERITA[id].tentang))))),
+    bagian(
+      "Data lain",
+      ...lain.map((nama) => lipatan(`topik-${nama}`, TOPIK[nama]![0], DITUNDA.includes(nama) ? () => TOPIK[nama]![1](waktu) : TOPIK[nama]![1](waktu))),
+      ...(setelan.mode === "malam" ? [] : [lipatan("topik-satelit", JUDUL_SATELIT, isiSatelit)]),
+      lipatan("topik-radio", "Radio Lombok", () => isiGerak("radio", (m) => m.isiRadio())),
+    ),
     bagian(
       "Cara membaca Garis Rinjani",
       h("p", {}, "Bentuknya garis langit Lombok dari barat ke timur, dipakai sebagai sumbu 24 jam. Matahari atau bulan berdiri setinggi letaknya di langit."),
@@ -235,14 +256,19 @@ function kepalaKecamatan(k: Kecamatan, waktu: Date): Kepala {
   return { tempat, judul, bacaan: l?.[1] == null ? "Belum ada data" : `${l[1]}°`, keterangan: l?.[3] || tanpaPrakiraan(waktu) };
 }
 
+const NAMA_GERAK: Partial<Record<Pilihan["jenis"], string>> = { berita: "berita", bandara: "papan bandara", pesawat: "pesawat", video: "video", laporan: "laporan warga", cctv: "kamera lalu lintas", satelit: "satelit melintas" };
+
 function susunGerak(pilihan: Pilihan, waktu: Date): { kepala: Kepala; isi: () => Node[] } | null {
-  if (pilihan.jenis !== "berita" && pilihan.jenis !== "bandara" && pilihan.jenis !== "pesawat" && pilihan.jenis !== "video") return null;
+  if (!Object.hasOwn(NAMA_GERAK, pilihan.jenis)) return null;
   const m = modulGerak();
-  const nama = pilihan.jenis === "bandara" ? "papan bandara" : pilihan.jenis;
+  const nama = NAMA_GERAK[pilihan.jenis]!;
   if (!m) return { kepala: { tempat: "Pulau Lombok", judul: nama.replace(/^./, (c) => c.toUpperCase()), bacaan: "Belum ada data", keterangan: "Bagian ini belum selesai dimuat" }, isi: () => isiGerak(nama, () => []) };
   if (pilihan.jenis === "berita") return { kepala: m.kepalaBerita(pilihan.id, waktu), isi: () => m.isiBeritaLokasi(pilihan.id, waktu) };
   if (pilihan.jenis === "pesawat") return { kepala: m.kepalaPesawat(pilihan.hex, waktu), isi: () => m.isiPesawat(pilihan.hex, waktu) };
   if (pilihan.jenis === "video") return { kepala: m.kepalaVideo(), isi: m.isiVideo };
+  if (pilihan.jenis === "laporan") return { kepala: m.kepalaLaporan(pilihan.id), isi: () => m.isiLaporanSatu(pilihan.id) };
+  if (pilihan.jenis === "cctv") return { kepala: m.kepalaCctv(pilihan.id), isi: () => m.isiCctvSatu(pilihan.id) };
+  if (pilihan.jenis === "satelit") return { kepala: m.kepalaOrbit(pilihan.id), isi: () => m.isiOrbitSatu(pilihan.id) };
   return { kepala: m.kepalaBandara(waktu), isi: () => m.isiBandara(waktu) };
 }
 
@@ -302,16 +328,18 @@ export function gambarPanel(pilihan: Pilihan, waktu: Date, versiData: string): v
   const gulung = ambilEl("gulung-lembar");
   if (gambarTerakhir === "ringkasan") gulirRingkasan = gulung.scrollTop;
   gambarTerakhir = pilihan.jenis;
-  if (pilihan.jenis === "cari" || pilihan.jenis === "atur") {
-    tandaTerakhir = pilihan.jenis;
-    gulung.scrollTop = 0;
+  // Isi ketiganya disusun modulnya sendiri. Letak gulirnya hanya dikembalikan saat baru dibuka.
+  if (pilihan.jenis === "cari" || pilihan.jenis === "atur" || pilihan.jenis === "cerita") {
+    const ini = pilihan.jenis === "cerita" ? `cerita-${pilihan.id}` : pilihan.jenis;
+    if (tandaTerakhir !== ini) gulung.scrollTop = 0;
+    tandaTerakhir = ini;
     return;
   }
   const { kepala, isi } = susun(pilihan, waktu);
   ambilEl("tempat").textContent = kepala.tempat;
   // Isi hanya disusun ulang bila ada yang berubah, supaya menggeser waktu tetap ringan.
   // Lembar video tidak disusun ulang saat data lain tiba, karena videonya akan mulai dari awal.
-  const tanda = JSON.stringify(pilihan.jenis === "video" ? [pilihan, kepala] : [pilihan, kepala, versiData, setelan.mode, setelan.lapisan.awan, tandaAwan(), setelan.lapisan.cahaya, setelan.lapisan.genangan, terekam(), keadaanCahaya, peringatanPada(waktu).map((p) => p.id), panasPada(waktu).length, Math.round(waktu.getTime() / (pilihan.jenis === "bandara" ? 300_000 : 3_600_000))]);
+  const tanda = JSON.stringify(pilihan.jenis === "video" ? [pilihan, kepala] : [pilihan, kepala, versiData, setelan.mode, setelan.tampilan, setelan.lapisan, tandaAwan(), terekam(), keadaanCahaya, peringatanPada(waktu).map((p) => p.id), panasPada(waktu).length, Math.round(waktu.getTime() / (pilihan.jenis === "bandara" ? 300_000 : 3_600_000))]);
   if (tanda === tandaTerakhir) return;
   const pilihanSama = tandaTerakhir.startsWith(`[${JSON.stringify(pilihan)}`);
   if (ditekan && pilihanSama) {

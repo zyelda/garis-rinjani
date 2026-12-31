@@ -42,6 +42,26 @@ function pilihanRadio<T extends string>(nama: string, judul: string, nilai: T, i
   );
 }
 
+function pilihanBangunan(ganti: () => void): HTMLElement {
+  const kotak = h("input", {
+    type: "checkbox",
+    name: "bangunan",
+    change: () => {
+      setelan.bangunan = kotak.checked;
+      simpanSetelan();
+      ganti();
+    },
+  });
+  kotak.checked = setelan.bangunan;
+  return h(
+    "fieldset",
+    { class: "bagian" },
+    h("legend", {}, "Bangunan"),
+    h("label", { class: "pilihan" }, kotak, h("span", {}, "Bangunan 3D saat peta didekatkan")),
+    h("p", { class: "meta catatan" }, "Denahnya dari OpenStreetMap. Tingginya perkiraan, karena hampir semuanya belum diukur. Tidak tampil pada kualitas ringan."),
+  );
+}
+
 function pilihanGerak(ganti: () => void): HTMLElement {
   const dilarang = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const kotak = h("input", {
@@ -169,6 +189,7 @@ export function bukaAtur(aksi: AksiAtur): void {
       aksi.gantiKualitas();
       document.querySelector('input[name="kualitas"][value="otomatis"] + span')!.textContent = kualitas()[0]![1];
     }),
+    pilihanBangunan(aksi.gantiLapisan),
     pilihanGerak(aksi.gantiLapisan),
     h(
       "section",

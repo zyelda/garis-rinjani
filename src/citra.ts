@@ -1,21 +1,26 @@
 import type { Map as PetaMapLibre } from "maplibre-gl";
 import { ambilEl } from "./dom";
-import { keadaanAwan, keadaanCahaya } from "./keadaan-citra";
+import { keadaanAwan, keadaanCahaya, keadaanHujan } from "./keadaan-citra";
 import { tanggalIsi } from "./rinjani";
-import { setelan } from "./setelan";
 import { jamWita, sehariWita, tanggalWita } from "./waktu";
 
 let awan: typeof import("./awan") | null = null;
 let cahaya: typeof import("./cahaya-malam") | null = null;
+export interface NyalaCitra {
+  awan: boolean;
+  cahaya: boolean;
+}
+let nyala: NyalaCitra = { awan: false, cahaya: false };
 
 // Pengolah gambarnya baru dimuat saat lapisannya dinyalakan pertama kali.
-export async function aturCitra(peta: PetaMapLibre, waktu: () => Date, saatBerubah: (hanyaPutaran: boolean) => void): Promise<void> {
+export async function aturCitra(peta: PetaMapLibre, waktu: () => Date, baru: NyalaCitra, saatBerubah: (hanyaPutaran: boolean) => void): Promise<void> {
+  nyala = baru;
   const tugas: Promise<unknown>[] = [];
-  if (setelan.lapisan.awan && !awan) tugas.push(import("./awan").then((m) => (awan = m)));
-  if (setelan.lapisan.cahaya && !cahaya) tugas.push(import("./cahaya-malam").then((m) => (cahaya = m)));
+  if (nyala.awan && !awan) tugas.push(import("./awan").then((m) => (awan = m)));
+  if (nyala.cahaya && !cahaya) tugas.push(import("./cahaya-malam").then((m) => (cahaya = m)));
   for (const hasil of await Promise.allSettled(tugas)) if (hasil.status === "rejected") console.warn("Pengolah citra gagal dimuat", hasil.reason);
-  awan?.nyalakanAwan(peta, setelan.lapisan.awan, waktu(), saatBerubah);
-  cahaya?.nyalakanCahaya(peta, setelan.lapisan.cahaya, () => saatBerubah(false));
+  awan?.nyalakanAwan(peta, nyala.awan, waktu(), saatBerubah);
+  cahaya?.nyalakanCahaya(peta, nyala.cahaya, () => saatBerubah(false));
 }
 
 export const putarAwan = () => void awan?.putarAwan();
@@ -29,11 +34,13 @@ export function perbaruiCitra(waktu: Date, ketinggianMatahari: number, terang: n
   tulisCatatan();
 }
 
+const jamCitra = (ms: number) => `${sehariWita(new Date(ms), new Date()) ? "" : `${tanggalWita(new Date(ms))} `}${jamWita(new Date(ms))}`;
+
 // Jam citra selalu tampak di peta, karena awannya bisa berumur setengah jam lebih.
 export function tulisCatatan(): void {
-  const { tampil } = keadaanAwan;
   const isi: string[] = [];
-  if (setelan.lapisan.awan && tampil !== null) isi.push(`Awan ${sehariWita(new Date(tampil), new Date()) ? "" : `${tanggalWita(new Date(tampil))} `}${jamWita(new Date(tampil))}, NASA`);
+  if (nyala.awan && keadaanAwan.tampil !== null) isi.push(`Awan ${jamCitra(keadaanAwan.tampil)}, NASA`);
+  if (keadaanHujan.tampil !== null) isi.push(`Hujan perkiraan satelit, sekitar 10 km, pukul ${jamCitra(keadaanHujan.tampil)}`);
   if (keadaanCahaya.terlihat && keadaanCahaya.tanggal) isi.push(`Cahaya malam ${tanggalWita(tanggalIsi(keadaanCahaya.tanggal)).split(", ")[1]}, ilustrasi satelit sekitar 500 m`);
   const el = ambilEl("catatan-citra");
   const teks = isi.join(". ");

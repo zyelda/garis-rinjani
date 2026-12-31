@@ -10,8 +10,9 @@ pasangUbinLombok();
 
 const BATAS_PUSAT = { barat: 115.8, selatan: -8.97, timur: 116.75, utara: -8.2 };
 const PULAU: [number, number, number, number] = [115.82, -8.96, 116.74, -8.21];
-const PITCH_AWAL = 50;
+export const PITCH_AWAL = 50;
 const ZOOM_MIN = 7.5;
+const ZOOM_MAKS = 18;
 const PEMBESARAN_MEDAN = 1.2;
 const PITCH_MAKS = 65;
 
@@ -123,7 +124,7 @@ export function buatPeta(wadah: HTMLElement): PetaMapLibre {
     zoom: 8,
     pitch: PITCH_AWAL,
     minZoom: ZOOM_MIN,
-    maxZoom: 15,
+    maxZoom: ZOOM_MAKS,
     maxPitch: PITCH_MAKS,
     attributionControl: false,
     // maxBounds memaksa zoom mendekat di layar tegak sampai pulau terpotong, jadi yang dijepit titik pusatnya.
@@ -132,7 +133,7 @@ export function buatPeta(wadah: HTMLElement): PetaMapLibre {
         jepit(titik.lng, BATAS_PUSAT.barat, BATAS_PUSAT.timur),
         jepit(titik.lat, BATAS_PUSAT.selatan, BATAS_PUSAT.utara),
       ),
-      zoom: jepit(zoom, ZOOM_MIN, 15),
+      zoom: jepit(zoom, ZOOM_MIN, ZOOM_MAKS),
     }),
     locale: {
       "Map.Title": "Peta 3D Lombok",
